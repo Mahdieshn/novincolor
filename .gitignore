@@ -1,0 +1,21 @@
+# Python / Django
+.venv/
+__pycache__/
+*.pyc
+db.sqlite3
+backend/staticfiles/
+backend/media/
+
+# Env
+.env
+
+# Node / Nuxt
+node_modules/
+.nuxt/
+.output/
+.data/
+
+# IDE / OS
+.idea/
+.vscode/
+.DS_Store
