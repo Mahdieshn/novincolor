@@ -3,13 +3,13 @@ import re
 from django.core.exceptions import ValidationError
 
 # Persian (U+06F0..) and Arabic-Indic (U+0660..) digits -> ASCII.
-_DIGITS = str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "01234567890123456789")
+DIGIT_TABLE = str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "01234567890123456789")
 _MOBILE_RE = re.compile(r"^09\d{9}$")
 
 
 def normalize_phone(value: str) -> str:
     """Return an Iranian mobile number as 09xxxxxxxxx or raise ValidationError."""
-    phone = str(value).translate(_DIGITS)
+    phone = str(value).translate(DIGIT_TABLE)
     phone = re.sub(r"[\s\-()]", "", phone)
     if phone.startswith("+98"):
         phone = "0" + phone[3:]

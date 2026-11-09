@@ -59,3 +59,22 @@ class User(AbstractBaseUser, PermissionsMixin):
     @property
     def full_name(self):
         return f"{self.first_name} {self.last_name}".strip()
+
+
+class OTP(models.Model):
+    """A one-time login code. Only a keyed hash of the code is stored."""
+
+    phone = models.CharField(max_length=11, db_index=True)
+    channel = models.CharField(max_length=20)
+    code_hash = models.CharField(max_length=64)
+    ip = models.GenericIPAddressField(null=True, blank=True, db_index=True)
+    created_at = models.DateTimeField(default=timezone.now, db_index=True)
+    expires_at = models.DateTimeField()
+    attempts = models.PositiveSmallIntegerField(default=0)
+    used_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.phone} via {self.channel} at {self.created_at:%Y-%m-%d %H:%M}"

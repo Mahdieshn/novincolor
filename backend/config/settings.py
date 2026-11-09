@@ -140,7 +140,24 @@ MEDIA_ROOT = BASE_DIR / "media"
 
 REST_FRAMEWORK = {
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
+    "DEFAULT_AUTHENTICATION_CLASSES": ["accounts.authentication.CsrfSessionAuthentication"],
 }
+
+# Customer sessions last 30 days.
+SESSION_COOKIE_AGE = 60 * 60 * 24 * 30
+
+# One-time login codes. Channels are enabled by name; "console" prints the code
+# in the server log and only works with DEBUG=True.
+OTP_CHANNELS = {"console": "accounts.channels.ConsoleChannel"}
+OTP_DEFAULT_CHANNEL = env("OTP_DEFAULT_CHANNEL", default="console")
+OTP_LENGTH = 6
+OTP_TTL = 120  # seconds a code stays valid
+OTP_MAX_ATTEMPTS = 5  # wrong guesses before a code is dead
+OTP_RESEND_COOLDOWN = 60  # seconds between requests for one number
+OTP_MAX_PER_PHONE_HOUR = env.int("OTP_MAX_PER_PHONE_HOUR", default=5)
+OTP_MAX_PER_IP_HOUR = env.int("OTP_MAX_PER_IP_HOUR", default=20)
+# Set True only behind Nginx, which must send X-Forwarded-For.
+USE_X_FORWARDED_FOR = env.bool("USE_X_FORWARDED_FOR", default=False)
 
 CORS_ALLOWED_ORIGINS = env("CORS_ALLOWED_ORIGINS")
 CORS_ALLOW_CREDENTIALS = True
