@@ -1,11 +1,26 @@
 import csv
 
 from django.contrib import admin, messages
-from django.http import HttpResponse
+from django.http import Http404, HttpResponse
+from django.shortcuts import get_object_or_404
+from django.template.response import TemplateResponse
+from django.urls import path, reverse
 from django.utils import timezone
+from django.utils.html import format_html
 
 from .checkout import advance_order, cancel_order
+from .invoice import fa_digits, fa_money, jalali_date, jalali_time
 from .models import Order, OrderItem, Payment
+
+# Printed on every invoice. Same facts as frontend/app/content/site.ts.
+SHOP = {
+    "name": "نوین‌کالر",
+    "tagline": "novincolor.com",
+    "phone": "۰۲۱-۴۶۸۳۲۱۰۹",
+    "email": "info@novincolor.com",
+    "telegram": "t.me/novin_color",
+    "address": "شهر قدس، خیابان مفتح شمالی، خیابان گلستان، پلاک ۷۸، طبقه همکف",
+}
 
 # A spreadsheet runs a cell as a formula if it starts with one of these.
 _FORMULA_START = ("=", "+", "-", "@", "\t", "\r")
@@ -59,7 +74,7 @@ class PaymentAdmin(admin.ModelAdmin):
 
 @admin.register(Order)
 class OrderAdmin(admin.ModelAdmin):
-    list_display = ["number", "public_id", "status", "first_name", "last_name", "phone", "total", "created_at"]
+    list_display = ["number", "public_id", "status", "first_name", "last_name", "phone", "total", "created_at", "invoice_link"]
     list_filter = ["status", "created_at"]
     search_fields = ["number", "public_id", "phone", "last_name", "payment_reference"]
     date_hierarchy = "created_at"
@@ -77,6 +92,54 @@ class OrderAdmin(admin.ModelAdmin):
 
     def has_delete_permission(self, request, obj=None):
         return False
+
+    @admin.display(description="فاکتور")
+    def invoice_link(self, obj):
+        return format_html('<a href="{}" target="_blank" rel="noopener">فاکتور</a>', reverse("admin:orders_order_invoice", args=[obj.pk]))
+
+    def get_urls(self):
+        custom = [path("<int:pk>/invoice/", self.admin_site.admin_view(self.invoice_view), name="orders_order_invoice")]
+        return custom + super().get_urls()
+
+    def invoice_view(self, request, pk):
+        """A5 invoice for printing or saving as PDF from the browser. The customer-facing code is
+        `public_id`; the internal `number` is deliberately not printed."""
+        if not self.has_view_permission(request):
+            raise Http404
+        order = get_object_or_404(Order.objects.prefetch_related("items"), pk=pk)
+        rows = [
+            {
+                "index": fa_digits(i),
+                "name": item.name,
+                "quantity": fa_digits(item.quantity),
+                "unit_price": fa_money(item.unit_price),
+                "line_total": fa_money(item.line_total),
+            }
+            for i, item in enumerate(order.items.all(), start=1)
+        ]
+        if order.status == Order.Status.CANCELLED:
+            stamp, stamp_class = "لغوشده", "cancelled"
+        elif order.status == Order.Status.PENDING_PAYMENT:
+            stamp, stamp_class = "پرداخت‌نشده", "unpaid"
+        else:
+            stamp, stamp_class = "پرداخت‌شده", "paid"
+        context = {
+            **self.admin_site.each_context(request),
+            "order": order,
+            "shop": SHOP,
+            "code": order.public_id,
+            "date": jalali_date(order.created_at),
+            "time": jalali_time(order.created_at),
+            "phone": fa_digits(order.phone),
+            "postal": fa_digits(order.postal_code),
+            "payment_ref": order.payment_reference,
+            "rows": rows,
+            "subtotal": fa_money(order.subtotal),
+            "stamp": stamp,
+            "stamp_class": stamp_class,
+            "back_url": reverse("admin:orders_order_change", args=[order.pk]),
+        }
+        return TemplateResponse(request, "orders/invoice.html", context)
 
     def _advance(self, request, queryset, target):
         done = 0
