@@ -60,7 +60,7 @@ Browser ──► Nuxt :3000 ──► server/middleware/django-proxy.ts ──�
 | --- | --- |
 | URLs | All under `/api/`, **with a trailing slash**: `/api/products/`. Without it Django redirects, and a redirect loses a POST body. |
 | Format | JSON in and out (`Content-Type: application/json`). Field names are `snake_case`. |
-| Money | **Integer toman**, e.g. `4990000`. Never floats or strings. Formatting is the frontend's job. |
+| Money | **Integer toman**, e.g. `4990000`. Never floats or strings. This is the project's one official unit: every price, total and fee in the API is toman, and you never convert to rial. Formatting for display is the frontend's job. (The backend converts to rial only inside bank adapters, in `backend/core/money.py`.) |
 | Dates | ISO 8601 in UTC, e.g. `2026-11-13T12:37:58.365201Z`. Convert to Jalali/local on the frontend. |
 | Phone numbers | Any common format is accepted on input (`0912...`, `+98912...`, Persian digits). Always returned as `09xxxxxxxxx`. |
 | Images | Relative paths such as `/media/products/2026/11/x.jpg`, already percent-encoded. Use as-is in `src`. |
@@ -476,7 +476,38 @@ Paginated `OrderSummary`, newest first. `401` when signed out (a guest token doe
 - `?token=<access_token>`: `OrderDetail` without `customer`, `shipping`, `note`, `payment`.
 - Anything else, including an expired token and another user's order: `404` (never `403`).
 
-Payment (`POST /api/orders/<number>/pay/`) is not built yet; see [API_DRAFTS.md](API_DRAFTS.md). Until it exists the order stays `pending_payment`.
+#### `POST /api/orders/<number>/pay/` (CSRF)
+
+Start paying an order. Body: `{ "gateway": "saderat", "access_token": "k3J9..." }`. `access_token` is needed only for guests; a signed-in owner uses the session. Enabled gateway codes are decided by the shop (`PAYMENT_GATEWAYS`); in development only `"dev"` exists (a fake bank page, see below).
+
+`200`:
+
+```json
+{ "method": "POST", "url": "https://bank.example/pay", "fields": { "Token": "abc123" } }
+```
+
+Banks differ, so handle the generic form:
+
+- `method: "GET"`: `window.location.href = url` (`fields` is empty).
+- `method: "POST"`: build a hidden `<form method="POST" action="url">` with one hidden input per entry in `fields`, and submit it.
+
+Errors: `404` unknown order or no access, `400` unknown or disabled gateway, `409` the order is not waiting for payment (already paid or cancelled), `502` the bank is unreachable (show the Persian `detail`, let the shopper retry).
+
+**The return trip is not an API call.** The bank sends the browser to the backend (`/api/payments/callback/<gateway>/`), which verifies the payment with the bank, updates the order and redirects to the frontend:
+
+```
+/payment/result?order=NC-100245&status=success&token=k3J9...
+/payment/result?status=failed                      (no order known)
+```
+
+Rules for the `/payment/result` page:
+
+- `status` is **only a hint** for the first paint. Read the truth from `GET /api/orders/<number>/?token=...` and show that (`status: "paid"` means success).
+- The `token` in this URL is a **new** access token (24 hours) and **replaces the one from checkout**, which stops working. Replace what you keep in `sessionStorage` with it, then remove it from the address bar (`history.replaceState`) so it is not shared or logged further.
+- A failed payment leaves the order `pending_payment`. Offer "try again" and call `pay/` again with the new token.
+- Unpaid orders are cancelled automatically after about an hour and their stock is released; a retry then gets `409`.
+
+**Developing without a bank:** with `DEBUG=True` the gateway `"dev"` returns `{method: "GET", url: "/api/payments/dev-bank/?..."}`. That page is a fake bank with "success" and "failure" links that go through the real callback. It does not exist in production.
 
 ### Auth (`/api/auth/`)
 

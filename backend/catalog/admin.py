@@ -30,6 +30,8 @@ class ProductAdmin(admin.ModelAdmin):
     prepopulated_fields = {"slug": ("name",)}
     filter_horizontal = ("categories",)
     list_select_related = ("brand",)
+    list_editable = ("stock", "price", "sale_price")
+    actions = ["activate", "deactivate"]
     inlines = [ProductImageInline]
     fieldsets = (
         (None, {"fields": ("name", "slug", "status", "sort_order")}),
@@ -38,3 +40,11 @@ class ProductAdmin(admin.ModelAdmin):
         ("محتوا", {"fields": ("short_description", "description", "attributes")}),
         ("سئو", {"fields": ("seo_title", "seo_description")}),
     )
+
+    @admin.action(description="فعال کردن محصولات انتخاب‌شده")
+    def activate(self, request, queryset):
+        self.message_user(request, f"{queryset.update(status=Product.Status.ACTIVE)} محصول فعال شد.")
+
+    @admin.action(description="غیرفعال کردن محصولات انتخاب‌شده")
+    def deactivate(self, request, queryset):
+        self.message_user(request, f"{queryset.update(status=Product.Status.INACTIVE)} محصول غیرفعال شد.")

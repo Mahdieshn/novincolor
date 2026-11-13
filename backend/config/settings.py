@@ -63,6 +63,7 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "accounts.admin_gate.AdminGateMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
@@ -179,6 +180,17 @@ OTP_MAX_PER_IP_HOUR = env.int("OTP_MAX_PER_IP_HOUR", default=20)
 # Set True only behind Nginx, which must send X-Forwarded-For.
 USE_X_FORWARDED_FOR = env.bool("USE_X_FORWARDED_FOR", default=False)
 
+# Two-step gate in front of /admin/ (see accounts/admin_gate.py). Set ADMIN_GATE_ENABLED=False for local work.
+ADMIN_GATE_ENABLED = env.bool("ADMIN_GATE_ENABLED", default=True)
+ADMIN_GATE_MINUTES = env.int("ADMIN_GATE_MINUTES", default=60)
+ADMIN_GATE_MAX_FAILS = env.int("ADMIN_GATE_MAX_FAILS", default=5)
+
+# Online payment. PAYMENT_GATEWAYS is a comma-separated list of gateway codes (see orders/payments).
+# "dev" is a fake bank and is ignored unless DEBUG=True.
+PAYMENT_GATEWAYS = env.list("PAYMENT_GATEWAYS", default=["dev"] if DEBUG else [])
+# Public address of the site as the bank's browser redirect sees it (used to build callback URLs).
+PUBLIC_BASE_URL = env("PUBLIC_BASE_URL", default="http://localhost:3000").rstrip("/")
+
 CORS_ALLOWED_ORIGINS = env("CORS_ALLOWED_ORIGINS")
 CORS_ALLOW_CREDENTIALS = True
 CSRF_TRUSTED_ORIGINS = env("CSRF_TRUSTED_ORIGINS")
@@ -198,3 +210,9 @@ MAILERS = {
         "BACKEND": "django.core.mail.backends.console.EmailBackend",
     },
 }
+
+# Password hashing is deliberately slow; make it fast when running the test suite.
+import sys  # noqa: E402
+
+if "test" in sys.argv:
+    PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]

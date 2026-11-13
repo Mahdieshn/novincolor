@@ -13,7 +13,7 @@ Online store for car paint and polish products. Replaces an existing WordPress/W
 
 | If you are... | Read |
 | --- | --- |
-| Building the **frontend** | [docs/FRONTEND_GUIDE.md](docs/FRONTEND_GUIDE.md) (start here), then [docs/API_DRAFTS.md](docs/API_DRAFTS.md) for the endpoint not built yet (payment) |
+| Building the **frontend** | [docs/FRONTEND_GUIDE.md](docs/FRONTEND_GUIDE.md) (start here), then [docs/API_DRAFTS.md](docs/API_DRAFTS.md) for open API decisions |
 | Looking for the **exact API schema** | [docs/openapi.yaml](docs/openapi.yaml), or Swagger UI at http://localhost:3000/api/docs/ while the backend runs |
 | Wondering **what changed in the API** | [docs/API_CHANGELOG.md](docs/API_CHANGELOG.md) |
 | Working on the **backend** or the roadmap | [PLAN.md](PLAN.md) |
@@ -56,6 +56,7 @@ CSRF_TRUSTED_ORIGINS=http://localhost:3000
 DATABASE_URL=postgres://novincolor:password@localhost:5432/novincolor
 OTP_DEFAULT_CHANNEL=console
 USE_X_FORWARDED_FOR=False
+ADMIN_GATE_ENABLED=False
 ```
 
 `.env.example` describes **production** (`DEBUG=False`, SMS login codes). For local work use the values above: `OTP_DEFAULT_CHANNEL=console` prints login codes in the terminal and only works when `DEBUG=True`.
@@ -84,6 +85,8 @@ Create the tables, then load data (pick one):
 .venv\Scripts\python manage.py import_woocommerce path\to\export.csv
 .venv\Scripts\python manage.py import_woocommerce path\to\export.csv --images    # download images (~70 MB)
 ```
+
+`ADMIN_GATE_ENABLED=False` turns off the production two-step gate in front of `/admin/` (customers get 404 and staff must pass an OTP login plus a password), so locally you can use Django's normal admin login. Leave it `True` on the server.
 
 Optionally create an admin user for `/admin/` (you can also just sign in with a phone number on the site):
 
