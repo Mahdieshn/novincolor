@@ -56,3 +56,26 @@ export interface ProductDetail extends ProductListItem {
   seo_description: string
   updated_at: string // ISO 8601 UTC
 }
+
+export interface CartProblem {
+  code: 'unavailable' | 'out_of_stock' | 'insufficient_stock' | 'price_changed'
+  message: string // Persian, safe to show
+}
+
+export interface CartLine {
+  product: number
+  name: string | null // null when the product is unavailable
+  slug: string | null
+  image: ImageRef | null
+  unit_price: number | null // current price (final_price); null when unavailable
+  quantity: number // as sent
+  line_total: number | null
+  max_quantity: number // how many can be bought now (0 when out of stock / unavailable), capped at 99
+  problems: CartProblem[]
+}
+
+export interface CartValidation {
+  items: CartLine[] // same order as the request
+  subtotal: number // lines that exist and are in stock, at the requested quantity
+  has_problems: boolean
+}
