@@ -11,6 +11,7 @@ from django.utils.html import format_html
 from .checkout import advance_order, cancel_order
 from .invoice import fa_digits, fa_money, jalali_date, jalali_time
 from .models import Order, OrderItem, Payment
+from .reports import ReportForm, build_report
 
 # Printed on every invoice. Same facts as frontend/app/content/site.ts.
 SHOP = {
@@ -98,8 +99,22 @@ class OrderAdmin(admin.ModelAdmin):
         return format_html('<a href="{}" target="_blank" rel="noopener">فاکتور</a>', reverse("admin:orders_order_invoice", args=[obj.pk]))
 
     def get_urls(self):
-        custom = [path("<int:pk>/invoice/", self.admin_site.admin_view(self.invoice_view), name="orders_order_invoice")]
+        custom = [
+            path("report/", self.admin_site.admin_view(self.report_view), name="orders_order_report"),
+            path("<int:pk>/invoice/", self.admin_site.admin_view(self.invoice_view), name="orders_order_invoice"),
+        ]
         return custom + super().get_urls()
+
+    def report_view(self, request):
+        """Pick a date range and a scope (all / category / product / brand); the result is a printable A4 report."""
+        if not self.has_view_permission(request):
+            raise Http404
+        form = ReportForm(request.GET if "go" in request.GET else None)
+        if form.is_bound and form.is_valid():
+            context = {"r": build_report(form.cleaned_data), "shop": SHOP, "back_url": request.path}
+            return TemplateResponse(request, "orders/report.html", context)
+        context = {**self.admin_site.each_context(request), "title": "گزارش فروش", "form": form, "opts": self.opts}
+        return TemplateResponse(request, "orders/report_form.html", context)
 
     def invoice_view(self, request, pk):
         """A5 invoice for printing or saving as PDF from the browser. The customer-facing code is

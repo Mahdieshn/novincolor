@@ -1,0 +1,133 @@
+{% extends "admin/base_site.html" %}
+{% block breadcrumbs %}
+<div class="breadcrumbs"><a href="{% url 'admin:index' %}">خانه</a> &rsaquo; <a href="{% url 'admin:orders_order_changelist' %}">سفارش‌ها</a> &rsaquo; گزارش فروش</div>
+{% endblock %}
+{% block content %}
+<form method="get" id="report-form">
+  <input type="hidden" name="go" value="1">
+  {{ form.non_field_errors }}
+  <fieldset class="module aligned">
+    {% for field in form %}
+    <div class="form-row field-{{ field.name }}" data-field="{{ field.name }}">
+      {{ field.errors }}
+      <div><label for="{{ field.id_for_label }}">{{ field.label }}:</label> {{ field }}</div>
+      {% if field.name == "date_from" or field.name == "date_to" %}<div class="help">روی کادر کلیک کنید تا تقویم شمسی باز شود.</div>{% endif %}
+    </div>
+    {% endfor %}
+  </fieldset>
+  <div class="submit-row"><input type="submit" value="نمایش گزارش (قابل چاپ / PDF)" class="default"></div>
+</form>
+<style>
+  .jdp { position: absolute; z-index: 50; width: 17rem; background: var(--body-bg, #fff); color: var(--body-fg, #222);
+    border: 1px solid var(--border-color, #ccc); border-radius: 8px; box-shadow: 0 6px 24px #0003; padding: .6rem; direction: rtl; font-size: 13px; }
+  .jdp .hd { display: flex; align-items: center; justify-content: space-between; margin-bottom: .4rem; font-weight: 700; }
+  .jdp button { border: 0; background: var(--darkened-bg, #eee); color: inherit; border-radius: 6px; cursor: pointer; padding: .25rem .6rem; font: inherit; }
+  .jdp .grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; text-align: center; }
+  .jdp .grid span { color: var(--body-quiet-color, #777); font-size: 11px; padding: .2rem 0; }
+  .jdp .grid button { padding: .35rem 0; background: transparent; }
+  .jdp .grid button:hover { background: var(--darkened-bg, #eee); }
+  .jdp .grid button.sel { background: #680001; color: #fff; }
+  .jdp .grid button.today { outline: 1px solid #ff9000; }
+  .jdp .ft { margin-top: .4rem; text-align: center; }
+  input.jdp-input { cursor: pointer; direction: ltr; text-align: right; }
+</style>
+<script>
+(function () {
+  var FA = "۰۱۲۳۴۵۶۷۸۹", MONTHS = ["فروردین","اردیبهشت","خرداد","تیر","مرداد","شهریور","مهر","آبان","آذر","دی","بهمن","اسفند"];
+  var WEEK = ["ش","ی","د","س","چ","پ","ج"];
+  function fa(n) { return String(n).replace(/\d/g, function (d) { return FA[d]; }); }
+  function en(s) { return String(s).replace(/[۰-۹]/g, function (d) { return FA.indexOf(d); }).replace(/[٠-٩]/g, function (d) { return d.charCodeAt(0) - 1632; }); }
+  function pad(n) { return (n < 10 ? "0" : "") + n; }
+
+  function g2j(gy, gm, gd) {
+    var gdm = [0,31,59,90,120,151,181,212,243,273,304,334];
+    var gy2 = gm > 2 ? gy + 1 : gy;
+    var days = 355666 + 365*gy + Math.floor((gy2+3)/4) - Math.floor((gy2+99)/100) + Math.floor((gy2+399)/400) + gd + gdm[gm-1];
+    var jy = -1595 + 33 * Math.floor(days / 12053); days %= 12053;
+    jy += 4 * Math.floor(days / 1461); days %= 1461;
+    if (days > 365) { jy += Math.floor((days - 1) / 365); days = (days - 1) % 365; }
+    var jm, jd;
+    if (days < 186) { jm = 1 + Math.floor(days / 31); jd = 1 + days % 31; }
+    else { jm = 7 + Math.floor((days - 186) / 30); jd = 1 + (days - 186) % 30; }
+    return [jy, jm, jd];
+  }
+  function j2g(jy, jm, jd) {
+    jy += 1595;
+    var days = -355668 + 365*jy + Math.floor(jy/33)*8 + Math.floor(((jy%33)+3)/4) + jd + (jm < 7 ? (jm-1)*31 : (jm-7)*30 + 186);
+    var gy = 400 * Math.floor(days / 146097); days %= 146097;
+    if (days > 36524) { days--; gy += 100 * Math.floor(days / 36524); days %= 36524; if (days >= 365) days++; }
+    gy += 4 * Math.floor(days / 1461); days %= 1461;
+    if (days > 365) { gy += Math.floor((days - 1) / 365); days = (days - 1) % 365; }
+    return new Date(gy, 0, days + 1);   // local date; JS rolls the day-of-year into month/day
+  }
+  function monthLen(y, m) {
+    if (m < 7) return 31;
+    if (m < 12) return 30;
+    var d = j2g(y, 12, 30), back = g2j(d.getFullYear(), d.getMonth() + 1, d.getDate());
+    return back[0] === y && back[1] === 12 ? 30 : 29;
+  }
+  function today() { var n = new Date(); return g2j(n.getFullYear(), n.getMonth() + 1, n.getDate()); }
+  function fmt(y, m, d) { return fa(y + "/" + pad(m) + "/" + pad(d)); }
+  function parse(v) {
+    var p = en(v).trim().split(/[\/\-.]/).map(Number);
+    return p.length === 3 && p.every(function (x) { return x > 0; }) && p[0] < 1700 ? p : null;
+  }
+
+  var open = null;
+  function close() { if (open) { open.remove(); open = null; } }
+  document.addEventListener("mousedown", function (e) { if (open && !open.contains(e.target) && !e.target.classList.contains("jdp-input")) close(); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
+
+  function attach(input) {
+    input.classList.add("jdp-input");
+    input.setAttribute("autocomplete", "off");
+    function show() {
+      close();
+      var cur = parse(input.value) || today(), vy = cur[0], vm = cur[1];
+      var box = document.createElement("div"); box.className = "jdp"; open = box;
+      var r = input.getBoundingClientRect();
+      box.style.top = (window.scrollY + r.bottom + 4) + "px";
+      box.style.left = Math.max(8, window.scrollX + r.right - 272) + "px";
+      function draw() {
+        var t = today(), sel = parse(input.value), first = j2g(vy, vm, 1);
+        var offset = (first.getDay() + 1) % 7;  // week starts on Saturday
+        var h = '<div class="hd"><button type="button" data-n="-1">‹</button><span>' + MONTHS[vm-1] + " " + fa(vy) +
+                '</span><button type="button" data-n="1">›</button></div><div class="grid">';
+        WEEK.forEach(function (w) { h += "<span>" + w + "</span>"; });
+        for (var i = 0; i < offset; i++) h += "<span></span>";
+        for (var d = 1; d <= monthLen(vy, vm); d++) {
+          var cls = (sel && sel[0] === vy && sel[1] === vm && sel[2] === d ? "sel " : "") + (t[0] === vy && t[1] === vm && t[2] === d ? "today" : "");
+          h += '<button type="button" class="' + cls + '" data-d="' + d + '">' + fa(d) + "</button>";
+        }
+        box.innerHTML = h + '</div><div class="ft"><button type="button" data-today="1">امروز</button></div>';
+      }
+      box.addEventListener("click", function (e) {
+        var b = e.target.closest("button"); if (!b) return;
+        if (b.dataset.n) { vm += Number(b.dataset.n); if (vm > 12) { vm = 1; vy++; } if (vm < 1) { vm = 12; vy--; } draw(); }
+        else if (b.dataset.d) { input.value = fmt(vy, vm, Number(b.dataset.d)); close(); }
+        else if (b.dataset.today) { var t = today(); input.value = fmt(t[0], t[1], t[2]); close(); }
+      });
+      draw();
+      document.body.appendChild(box);
+    }
+    input.addEventListener("focus", show);
+    input.addEventListener("click", show);
+  }
+
+  var from = document.getElementById("id_date_from"), to = document.getElementById("id_date_to");
+  [from, to].forEach(attach);
+  var t = today();
+  if (!from.value) from.value = fmt(t[0], t[1], 1);
+  if (!to.value) to.value = fmt(t[0], t[1], t[2]);
+
+  var scope = document.getElementById("id_scope");
+  function sync() {
+    ["category", "product", "brand"].forEach(function (n) {
+      document.querySelector('[data-field="' + n + '"]').style.display = scope.value === n ? "" : "none";
+    });
+  }
+  scope.addEventListener("change", sync);
+  sync();
+})();
+</script>
+{% endblock %}

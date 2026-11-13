@@ -1,0 +1,147 @@
+{% load static %}<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>گزارش فروش {{ r.range_from }} تا {{ r.range_to }}</title>
+<style>
+  @font-face { font-family: "Vazirmatn"; font-weight: 100 900; font-display: block;
+    src: url("{% static 'orders/fonts/vazirmatn-arabic-wght-normal.woff2' %}") format("woff2");
+    unicode-range: U+0600-06FF, U+0750-077F, U+FB50-FDFF, U+FE70-FEFF, U+200C-200F, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF; }
+  @font-face { font-family: "Vazirmatn"; font-weight: 100 900; font-display: block;
+    src: url("{% static 'orders/fonts/vazirmatn-latin-wght-normal.woff2' %}") format("woff2");
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+
+  :root { --ink: #24100e; --muted: #7a6560; --line: #e9d8c4; --soft: #fbf7f1; --brand: #680001; --brand-deep: #3d0001; --brand-2: #ff9000; --ivory: #fff7ee; }
+  * { box-sizing: border-box; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { margin: 0; background: #efe6da; color: var(--ink); font: 400 9.5pt/1.7 "Vazirmatn", Tahoma, sans-serif; }
+  .num { direction: ltr; unicode-bidi: isolate; }
+
+  .toolbar { position: sticky; top: 0; z-index: 5; display: flex; gap: .6rem; align-items: center; justify-content: center;
+    padding: .7rem 1rem; background: #fff; border-bottom: 1px solid var(--line); box-shadow: 0 2px 10px #0001; }
+  .toolbar button, .toolbar a { font: 600 .9rem "Vazirmatn", Tahoma, sans-serif; padding: .5rem 1.1rem; border-radius: .6rem;
+    border: 1px solid var(--line); background: #fff; color: var(--ink); cursor: pointer; text-decoration: none; }
+  .toolbar .primary { background: var(--brand); border-color: var(--brand); color: #fff; }
+  .toolbar .toggle { font: 600 .9rem "Vazirmatn", Tahoma, sans-serif; cursor: pointer; user-select: none; }
+  .toolbar .hint { color: var(--muted); font-size: .8rem; }
+  .pages { padding: 1.5rem 0 3rem; }
+
+  .sheet { width: 210mm; min-height: 297mm; margin: 0 auto; background: #fff; padding: 12mm 12mm 10mm; position: relative;
+    box-shadow: 0 6px 30px #3d000022; overflow: hidden; }
+  @page { size: A4 portrait; margin: 0; }
+  @media print {
+    body { background: #fff; }
+    .toolbar { display: none; }
+    .pages { padding: 0; }
+    .sheet { box-shadow: none; margin: 0; width: 210mm; min-height: 297mm; }
+  }
+
+  .accent { position: absolute; inset: 0 0 auto 0; height: 3mm; background: linear-gradient(90deg, var(--brand), var(--brand-2)); }
+  header.top { display: flex; justify-content: space-between; align-items: flex-start; gap: 6mm; margin-top: 2mm; }
+  .logo { height: 11mm; width: auto; aspect-ratio: 3080 / 760; color: var(--brand); display: block; }
+  .title { text-align: left; }
+  .title h2 { margin: 0; font-size: 15pt; font-weight: 800; }
+  .title p { margin: 0; color: var(--muted); font-size: 8pt; }
+
+  .meta { display: grid; grid-template-columns: repeat(2, 1fr); gap: 2.5mm; margin: 5mm 0 4mm; }
+  .meta div { background: var(--soft); border-radius: 2.2mm; padding: 2mm 3mm; }
+  .meta small { display: block; color: var(--muted); font-size: 7.5pt; line-height: 1.4; }
+  .meta b { font-weight: 700; font-size: 9.5pt; }
+  h3 { margin: 5mm 0 2mm; font-size: 10pt; font-weight: 700; color: var(--brand); }
+
+  table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 8.8pt; }
+  thead { display: table-header-group; }
+  th { background: var(--brand); color: #fff; font-weight: 600; font-size: 8pt; padding: 1.7mm 2mm; text-align: right; }
+  th:first-child { border-radius: 0 2mm 2mm 0; } th:last-child { border-radius: 2mm 0 0 2mm; }
+  td { padding: 1.8mm 2mm; border-bottom: 1px solid var(--line); vertical-align: top; }
+  tr { break-inside: avoid; }
+  tbody tr:nth-child(even) td { background: #fdfaf5; }
+  .c { text-align: center; } .e { text-align: left; white-space: nowrap; }
+  td.idx { color: var(--muted); width: 8mm; }
+
+  .totals { margin: 5mm 0 0 auto; width: 75mm; border: 1px solid var(--line); border-radius: 2.5mm; overflow: hidden; break-inside: avoid; }
+  .totals .row { display: flex; justify-content: space-between; padding: 1.6mm 3mm; font-size: 9pt; }
+  .totals .row + .row { border-top: 1px solid var(--line); }
+  .totals .grand { background: linear-gradient(90deg, var(--brand-deep), var(--brand)); color: var(--ivory); font-weight: 800; font-size: 10.5pt; padding: 2.4mm 3mm; }
+  .empty { text-align: center; color: var(--muted); padding: 8mm 0; border: 1px dashed var(--line); border-radius: 2.5mm; }
+  footer { margin-top: 8mm; border-top: 1px solid var(--line); padding-top: 2mm; display: flex; flex-wrap: wrap; gap: .5mm 4mm; justify-content: center; color: var(--muted); font-size: 7.5pt; text-align: center; }
+</style>
+</head>
+<body>
+  <div class="toolbar">
+    <button class="primary" onclick="window.print()">چاپ / ذخیره PDF</button>
+    {% if r.order_rows %}<label class="toggle"><input type="checkbox" id="toggle-orders" checked> نمایش فهرست سفارش‌ها</label>{% endif %}
+    <a href="{{ back_url }}">تغییر فیلترها</a>
+    <span class="hint">در پنجرهٔ چاپ، اندازهٔ کاغذ A4 و «Save as PDF» را انتخاب کنید و حاشیه را «None» بگذارید.</span>
+  </div>
+
+  <div class="pages">
+    <article class="sheet">
+      <div class="accent"></div>
+      <header class="top">
+        <svg class="logo" viewBox="1994 249 3080 760" role="img" aria-label="{{ shop.name }}"><use href="{% static 'orders/logo-sprite.svg' %}#w" transform="translate(1994,248.9) scale(1.45) translate(-772,-2281)"/></svg>
+        <div class="title"><h2>گزارش فروش</h2><p>Sales report</p></div>
+      </header>
+
+      <section class="meta">
+        <div><small>بازهٔ زمانی</small><b>{{ r.range_from }} تا {{ r.range_to }}</b></div>
+        <div><small>موضوع گزارش</small><b>{{ r.scope_title }}</b></div>
+        <div><small>سفارش‌های لحاظ‌شده</small><b>{{ r.status_title }}</b></div>
+        <div><small>تاریخ تهیه گزارش</small><b>{{ r.generated }}</b></div>
+      </section>
+
+      {% if r.order_rows %}
+      <h3>خلاصهٔ فروش به تفکیک کالا</h3>
+      <table>
+        <thead><tr><th class="c">#</th><th>شرح کالا</th><th class="c">تعداد</th><th class="e">مبلغ فروش</th></tr></thead>
+        <tbody>
+          {% for p in r.product_rows %}
+          <tr><td class="idx c">{{ p.index }}</td><td>{{ p.name }}</td><td class="c">{{ p.qty }}</td><td class="e"><b>{{ p.amount }}</b></td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+
+      <div class="totals">
+        <div class="row"><span>تعداد سفارش</span><span>{{ r.order_count }}</span></div>
+        <div class="row"><span>تعداد کالای فروخته‌شده</span><span>{{ r.total_qty }}</span></div>
+        <div class="row grand"><span>جمع فروش (تومان)</span><span>{{ r.total_amount }}</span></div>
+      </div>
+
+      <div id="orders-section">
+      <h3>فهرست سفارش‌ها</h3>
+      <table>
+        <thead><tr><th class="c">#</th><th>کد سفارش</th><th>تاریخ</th><th>مشتری</th><th>وضعیت</th><th class="c">تعداد</th><th class="e">مبلغ</th></tr></thead>
+        <tbody>
+          {% for o in r.order_rows %}
+          <tr><td class="idx c">{{ o.index }}</td><td class="num">{{ o.code }}</td><td>{{ o.date }}</td><td>{{ o.customer }}</td><td>{{ o.status }}</td><td class="c">{{ o.qty }}</td><td class="e">{{ o.amount }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      </div>
+      {% else %}
+      <div class="empty">در این بازه سفارشی با این شرایط پیدا نشد.</div>
+      {% endif %}
+
+      <footer>
+        <span>همهٔ مبالغ به تومان و بدون هزینهٔ ارسال است. در گزارش دسته، محصول و برند فقط اقلام مرتبط حساب می‌شود.</span>
+        <span>{{ shop.name }} · {{ shop.email }} · <span class="num">{{ shop.phone }}</span></span>
+      </footer>
+    </article>
+  </div>
+<script>
+  (function () {
+    var box = document.getElementById("toggle-orders"), sec = document.getElementById("orders-section");
+    if (!box || !sec) return;
+    try { if (localStorage.getItem("report-show-orders") === "0") box.checked = false; } catch (e) {}
+    function apply() {
+      sec.style.display = box.checked ? "" : "none";
+      try { localStorage.setItem("report-show-orders", box.checked ? "1" : "0"); } catch (e) {}
+    }
+    box.addEventListener("change", apply);
+    apply();
+  })();
+</script>
+</body>
+</html>

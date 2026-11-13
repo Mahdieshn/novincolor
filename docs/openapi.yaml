@@ -699,8 +699,13 @@ components:
           type: string
           title: نامک
           maxLength: 255
+        image:
+          type: string
+          nullable: true
+          readOnly: true
       required:
       - id
+      - image
       - name
       - slug
     CartLineInRequest:
@@ -810,6 +815,10 @@ components:
           type: string
           title: نامک
           maxLength: 255
+        image:
+          type: string
+          nullable: true
+          readOnly: true
         product_count:
           type: integer
           readOnly: true
