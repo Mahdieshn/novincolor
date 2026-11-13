@@ -38,6 +38,25 @@ class PaymentInline(admin.TabularInline):
         return False
 
 
+@admin.register(Payment)
+class PaymentAdmin(admin.ModelAdmin):
+    """Read-only list of payment attempts. Filter on "نیاز به بازگشت وجه" to find money that must be refunded by hand."""
+
+    list_display = ["id", "order", "gateway", "amount", "status", "needs_refund", "reference", "created_at"]
+    list_filter = ["needs_refund", "status", "gateway"]
+    search_fields = ["reference", "order__number", "order__public_id", "order__phone"]
+    readonly_fields = [f.name for f in Payment._meta.fields]
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+
 @admin.register(Order)
 class OrderAdmin(admin.ModelAdmin):
     list_display = ["number", "public_id", "status", "first_name", "last_name", "phone", "total", "created_at"]

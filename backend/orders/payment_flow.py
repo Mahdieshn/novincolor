@@ -66,6 +66,8 @@ def settle_payment(payment_id, gateway, params):
             notify_order(order, "paid")
         else:
             # Money arrived for an order that is not waiting for it (cancelled meanwhile, or paid twice).
+            payment.needs_refund = True
+            payment.save(update_fields=["needs_refund"])
             log.error(
                 "Payment %s succeeded but order %s is %s: needs a manual refund", payment.pk, order.number, order.status
             )

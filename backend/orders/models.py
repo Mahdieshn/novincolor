@@ -154,6 +154,8 @@ class Payment(models.Model):
     raw = models.JSONField("پاسخ بانک", default=dict, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     verified_at = models.DateTimeField(null=True, blank=True)
+    # Money arrived for an order that was not waiting for it (cancelled meanwhile, or paid twice): refund by hand.
+    needs_refund = models.BooleanField("نیاز به بازگشت وجه", default=False, db_index=True)
 
     class Meta:
         verbose_name = "پرداخت"

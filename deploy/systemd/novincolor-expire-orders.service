@@ -1,0 +1,11 @@
+# Cancels unpaid orders older than 60 minutes and returns their stock. Run by novincolor-expire-orders.timer.
+# Assumes the project lives in /srv/novincolor, a virtualenv in backend/.venv and a system user "novincolor";
+# change the paths and user if the server differs.
+[Unit]
+Description=Novincolor: cancel stale unpaid orders
+
+[Service]
+Type=oneshot
+User=novincolor
+WorkingDirectory=/srv/novincolor/backend
+ExecStart=/srv/novincolor/backend/.venv/bin/python manage.py expire_orders --minutes 60

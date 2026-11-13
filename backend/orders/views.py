@@ -40,6 +40,7 @@ MAX_ORDERS_PER_PHONE_PER_HOUR = 10
     responses={200: CartOutSerializer, 400: OpenApiResponse(description="Malformed body")},
 )
 @api_view(["POST"])
+@permission_classes([AllowAny])
 def cart_validate(request):
     serializer = CartValidateInSerializer(data=request.data)
     serializer.is_valid(raise_exception=True)

@@ -147,6 +147,12 @@ OTP for 09123456789: 123456
 
 Type any valid Iranian mobile number (`09xxxxxxxxx`); the account is created on first login.
 
+## Server jobs and staff accounts
+
+- Unpaid orders are cancelled (and stock returned) by `manage.py expire_orders --minutes 60`. On the server run it every 10 minutes with the systemd units in `deploy/systemd/` (copy both to `/etc/systemd/system/`, then `systemctl enable --now novincolor-expire-orders.timer`).
+- Staff need a usable password to pass the admin gate. On the server create the first one with `python manage.py createsuperuser` (a staff user without a password cannot enter `/admin/`). A forgotten password: `python manage.py changepassword <phone>`.
+- Money that arrived for an order that was cancelled meanwhile (or paid twice) is flagged: in the admin open Payments and filter "نیاز به بازگشت وجه"; refund it by hand at the bank. Check it daily.
+
 ## SMS
 
 Login codes use an sms.ir template (`SMSIR_API_KEY`, `SMSIR_OTP_TEMPLATE_ID`, `SMSIR_OTP_PARAMETER`). Order messages (paid, processing, shipped) are plain texts sent from our service line (`SMSIR_LINE_NUMBER`); the texts are `SMS_ORDER_TEXTS` in `config/settings.py`. Without the key and line number no SMS is sent. In the admin, save the order's tracking code before running the "shipped" action so it is included in the message.

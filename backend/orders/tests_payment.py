@@ -149,6 +149,20 @@ class PaymentFlowTests(TestCase):
         Order.objects.update(status="cancelled")
         self.assertEqual(self.pay().status_code, 409)
 
+    def test_money_for_a_cancelled_order_is_flagged_for_refund(self):
+        self.pay()
+        Order.objects.update(status="cancelled")  # cancelled while the customer was at the bank
+        with self.assertLogs("orders.payment_flow", level="ERROR"):
+            self.callback(Payment.objects.get().pk, "ok")
+        payment = Payment.objects.get()
+        self.assertEqual((payment.status, payment.needs_refund), ("succeeded", True))
+        self.assertEqual(Order.objects.get().status, "cancelled")
+
+    def test_normal_payment_is_not_flagged(self):
+        self.pay()
+        self.callback(Payment.objects.get().pk, "ok")
+        self.assertFalse(Payment.objects.get().needs_refund)
+
     def test_dev_gateway_disabled_without_debug(self):
         with override_settings(DEBUG=False):
             self.assertEqual(self.pay().status_code, 400)

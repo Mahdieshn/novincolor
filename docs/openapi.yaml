@@ -779,9 +779,7 @@ components:
       properties:
         number:
           type: string
-          nullable: true
-          title: شماره سفارش
-          maxLength: 20
+          readOnly: true
         status:
           allOf:
           - $ref: '#/components/schemas/StatusEnum'
@@ -828,6 +826,7 @@ components:
       - created_at
       - items
       - items_count
+      - number
       - status_label
       - subtotal
       - total
@@ -872,9 +871,7 @@ components:
       properties:
         number:
           type: string
-          nullable: true
-          title: شماره سفارش
-          maxLength: 20
+          readOnly: true
         status:
           allOf:
           - $ref: '#/components/schemas/StatusEnum'
@@ -897,6 +894,7 @@ components:
       required:
       - created_at
       - items_count
+      - number
       - status_label
       - total
     OtpRequested:
