@@ -7,11 +7,17 @@ const props = defineProps<{ number: string }>()
 const number = computed(() => props.number)
 const { fetchOrder, pay, redirectToGateway } = useOrders()
 
-// Gateways the shop enables (draft contract: initially saderat and kish).
-const GATEWAYS = [
-  { value: 'saderat', label: 'بانک صادرات' },
-  { value: 'kish', label: 'کیش' },
-]
+// Gateways the shop enables (runtimeConfig.public.paymentGateways, see nuxt.config.ts).
+const GATEWAY_LABELS: Record<string, string> = {
+  saderat: 'بانک صادرات',
+  kish: 'کیش',
+  dev: 'درگاه آزمایشی (فقط محیط توسعه)',
+}
+const GATEWAYS = useRuntimeConfig().public.paymentGateways
+  .split(',')
+  .map((code) => code.trim())
+  .filter(Boolean)
+  .map((code) => ({ value: code, label: GATEWAY_LABELS[code] ?? code }))
 
 const order = ref<OrderDetail | null>(null)
 const loading = ref(true)

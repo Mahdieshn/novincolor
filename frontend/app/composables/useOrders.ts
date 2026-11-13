@@ -52,7 +52,8 @@ export function useOrders() {
 
   // Banks differ: a GET redirect, or a POST form with hidden fields.
   function redirectToGateway(payment: PayResponse) {
-    const target = new URL(payment.url)
+    // The dev gateway returns a relative URL (/api/payments/dev-bank/...), real banks absolute ones.
+    const target = new URL(payment.url, window.location.origin)
     if (target.protocol !== 'https:' && target.protocol !== 'http:') throw new Error('invalid gateway url')
     if (payment.method === 'GET') {
       window.location.href = target.toString()
