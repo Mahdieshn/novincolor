@@ -8,8 +8,7 @@ from django.db import models
 from django.utils import timezone
 
 TOKEN_LIFETIME = timedelta(hours=24)
-NUMBER_PREFIX = "NC-"
-NUMBER_OFFSET = 1000  # the first order (pk 1) gets NC-1001
+FIRST_ORDER_NUMBER = 1000  # the first order (pk 1) gets number 1000
 # No 0/O/1/I/L: the code is read aloud and typed by customers.
 PUBLIC_ID_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
 PUBLIC_ID_LENGTH = 8
@@ -31,7 +30,7 @@ class Order(models.Model):
         SHIPPED = "shipped", "ارسال‌شده"
         CANCELLED = "cancelled", "لغوشده"
 
-    # "NC-1245". Derived from the primary key right after insert, so it is unique, short and in order.
+    # "1245". Derived from the primary key right after insert, so it is unique, short and in order.
     # INTERNAL: only staff (admin, exports, logs) see it. Customers must never get it, or they could
     # count our orders.
     number = models.CharField("شماره سفارش", max_length=20, unique=True, null=True, blank=True)
@@ -88,7 +87,7 @@ class Order(models.Model):
     def save(self, *args, **kwargs):
         super().save(*args, **kwargs)
         if not self.number:
-            self.number = f"{NUMBER_PREFIX}{NUMBER_OFFSET + self.pk}"
+            self.number = str(FIRST_ORDER_NUMBER + self.pk - 1)
             super().save(update_fields=["number"])
 
     @property

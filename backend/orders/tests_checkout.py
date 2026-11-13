@@ -53,7 +53,7 @@ class CheckoutTests(TestCase):
         self.assertEqual(r.status_code, 201, r.content)
         body = r.json()
         order = Order.objects.get()
-        self.assertEqual(order.number, f"NC-{1000 + order.pk}")  # internal, sequential
+        self.assertEqual(order.number, str(999 + order.pk))  # internal, sequential
         self.assertEqual(body["order"]["number"], order.public_id)  # what the customer sees
         self.assertRegex(order.public_id, r"^[A-HJ-KM-NP-Z2-9]{8}$")
         self.assertNotIn(order.number, r.content.decode())
