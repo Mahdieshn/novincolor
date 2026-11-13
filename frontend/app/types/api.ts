@@ -79,3 +79,61 @@ export interface CartValidation {
   subtotal: number // lines that exist and are in stock, at the requested quantity
   has_problems: boolean
 }
+
+export type OrderStatus =
+  | 'pending_payment' // created, not paid (or payment failed; can retry)
+  | 'paid'
+  | 'processing'
+  | 'shipped'
+  | 'delivered'
+  | 'cancelled'
+
+export interface OrderItem {
+  product: number | null // null if the product was deleted later
+  name: string // snapshot at purchase time
+  slug: string | null
+  image: ImageRef | null
+  unit_price: number
+  quantity: number
+  line_total: number
+}
+
+export interface OrderSummary {
+  number: string // "NC-100245"
+  status: OrderStatus
+  status_label: string // Persian text, show as is
+  created_at: string
+  total: number
+  items_count: number // sum of quantities
+}
+
+export interface OrderDetail extends OrderSummary {
+  paid_at: string | null
+  subtotal: number
+  shipping_cost: number
+  items: OrderItem[]
+  // Only for the signed-in owner (absent when read with an access token):
+  customer?: { first_name: string; last_name: string; phone: string }
+  shipping?: { province: string; city: string; address: string; postal_code: string }
+  note?: string
+  payment?: { gateway: string; reference: string } | null
+}
+
+export interface CheckoutRequest {
+  items: { product: number; quantity: number; price?: number }[]
+  customer: { first_name: string; last_name: string; phone?: string } // phone required for guests
+  shipping: { province: string; city: string; address: string; postal_code: string }
+  note?: string
+}
+
+export interface CheckoutResponse {
+  order: OrderDetail
+  access_token: string // shown once, valid 24 hours
+}
+
+// DRAFT contract (docs/API_DRAFTS.md section 3): POST /api/orders/<number>/pay/ is not built yet.
+export interface PayResponse {
+  method: 'GET' | 'POST'
+  url: string
+  fields: Record<string, string>
+}

@@ -2,74 +2,12 @@
 import { Minus, Plus, Trash2 } from '@lucide/vue'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
-import type { CartLine, CartValidation } from '~/types/api'
+import type { CartLine } from '~/types/api'
 
 useSeoMeta({ title: 'سبد خرید', robots: 'noindex' })
 
 const { items, ready, setQuantity, confirmPrice, remove } = useCart()
-const { api } = useApi()
-
-// The cart is client state. The server only tells us what is really true right now
-// (real prices, stock, problems per line); it never changes quantities itself.
-const result = ref<CartValidation | null>(null)
-const loading = ref(false)
-const errorMessage = ref('')
-const notices = ref<string[]>([])
-
-const lines = computed(() => {
-  const byProduct = new Map<number, CartLine>(result.value?.items.map((l) => [l.product, l]))
-  return items.value.map((item) => ({ item, line: byProduct.get(item.product) }))
-})
-
-const has = (line: CartLine | undefined, code: CartLine['problems'][number]['code']) =>
-  !!line?.problems.some((p) => p.code === code)
-
-// Checkout must be blocked while any line is unavailable, out of stock or over stock.
-const blocked = computed(() =>
-  !result.value
-  || lines.value.some(({ line }) => !line || has(line, 'unavailable') || has(line, 'out_of_stock') || has(line, 'insufficient_stock')),
-)
-const priceChanged = computed(() => lines.value.some(({ line }) => has(line, 'price_changed')))
-
-let seq = 0
-async function validate() {
-  if (!items.value.length) {
-    result.value = null
-    return
-  }
-  const id = ++seq
-  loading.value = true
-  errorMessage.value = ''
-  try {
-    const res = await api<CartValidation>('/api/cart/validate/', {
-      method: 'POST',
-      body: { items: items.value.map(({ product, quantity, price }) => ({ product, quantity, price })) },
-    })
-    if (id !== seq) return
-    result.value = res
-    // Over stock: lower to what is available and tell the shopper (the UI decides, not the server).
-    for (const line of res.items) {
-      if (has(line, 'insufficient_stock') && line.max_quantity > 0) {
-        setQuantity(line.product, line.max_quantity)
-        notices.value.push(`تعداد «${line.name}» به ${formatNumber(line.max_quantity)} (حداکثر موجودی) کاهش یافت.`)
-      }
-    }
-  } catch (e) {
-    if (id === seq) errorMessage.value = toApiError(e).message
-  } finally {
-    if (id === seq) loading.value = false
-  }
-}
-
-// Validate when the cart page opens and (debounced) whenever the cart changes.
-let timer: ReturnType<typeof setTimeout> | undefined
-watch(ready, (value) => { if (value) validate() }, { immediate: true })
-watch(items, () => {
-  if (!ready.value) return
-  clearTimeout(timer)
-  timer = setTimeout(validate, 300)
-}, { deep: true })
-onBeforeUnmount(() => clearTimeout(timer))
+const { result, errorMessage, notices, lines, blocked, priceChanged, validate } = useCartValidation()
 
 function maxFor(line: CartLine | undefined) {
   return line && line.max_quantity > 0 ? Math.min(line.max_quantity, CART_MAX_QUANTITY) : CART_MAX_QUANTITY
@@ -189,8 +127,10 @@ function maxFor(line: CartLine | undefined) {
           <p v-else-if="blocked && result" class="mt-3 text-sm text-destructive">
             ابتدا مشکلات سبد را برطرف کنید.
           </p>
-          <!-- Checkout page is the next step; the button stays disabled until it exists. -->
-          <Button class="mt-4 w-full" size="lg" disabled>ادامه و ثبت سفارش</Button>
+          <Button v-if="blocked || priceChanged" class="mt-4 w-full" size="lg" disabled>ادامه و ثبت سفارش</Button>
+          <Button v-else as-child class="mt-4 w-full" size="lg">
+            <NuxtLink to="/checkout">ادامه و ثبت سفارش</NuxtLink>
+          </Button>
         </div>
       </aside>
     </div>

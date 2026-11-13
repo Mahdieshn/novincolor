@@ -1,0 +1,138 @@
+<script setup lang="ts">
+import { Button } from '@/components/ui/button'
+import { Skeleton } from '@/components/ui/skeleton'
+import type { OrderDetail } from '~/types/api'
+
+useSeoMeta({ title: 'سفارش شما', robots: 'noindex' })
+
+const route = useRoute()
+const number = computed(() => String(route.params.number))
+const { fetchOrder, pay, redirectToGateway } = useOrders()
+
+// Gateways the shop enables (draft contract: initially saderat and kish).
+const GATEWAYS = [
+  { value: 'saderat', label: 'بانک صادرات' },
+  { value: 'kish', label: 'کیش' },
+]
+
+const order = ref<OrderDetail | null>(null)
+const loading = ref(true)
+const loadError = ref('')
+const gateway = ref(GATEWAYS[0]!.value)
+const paying = ref(false)
+const payError = ref('')
+let token = ''
+
+// Client only: the guest token lives in sessionStorage, and a signed-in owner is identified by the session cookie.
+async function load() {
+  loading.value = true
+  loadError.value = ''
+  try {
+    order.value = await fetchOrder(number.value, token || undefined)
+  } catch (e: any) {
+    order.value = null
+    loadError.value = (e?.statusCode ?? e?.response?.status) === 404
+      ? 'سفارش پیدا نشد. اگر بدون ورود سفارش داده‌اید، دسترسی از طریق این مرورگر فقط ۲۴ ساعت معتبر است؛ برای دیدن سفارش وارد حساب خود شوید.'
+      : toApiError(e).message
+  } finally {
+    loading.value = false
+  }
+}
+
+onMounted(() => {
+  token = readOrderToken(number.value)
+  load()
+})
+
+async function startPayment() {
+  if (paying.value) return
+  paying.value = true
+  payError.value = ''
+  try {
+    redirectToGateway(await pay(number.value, gateway.value, token || undefined))
+  } catch (e: any) {
+    const status = e?.statusCode ?? e?.response?.status
+    payError.value = status === 404
+      ? 'پرداخت آنلاین هنوز فعال نیست. سفارش شما ثبت شده است؛ لطفاً بعداً دوباره تلاش کنید.'
+      : status === 502
+        ? 'اتصال به درگاه برقرار نشد. کمی بعد دوباره تلاش کنید.'
+        : toApiError(e).message
+    paying.value = false
+  }
+}
+</script>
+
+<template>
+  <div class="mx-auto max-w-3xl">
+    <h1 class="mb-6 text-2xl font-bold">
+      سفارش <bdi dir="ltr">{{ number }}</bdi>
+    </h1>
+
+    <div v-if="loading" class="grid gap-3">
+      <Skeleton class="h-24 rounded-xl" />
+      <Skeleton class="h-40 rounded-xl" />
+    </div>
+
+    <div v-else-if="loadError" class="rounded-xl border border-destructive/40 p-6 text-center" role="alert">
+      <p class="text-destructive">{{ loadError }}</p>
+      <Button class="mt-3" variant="outline" size="sm" @click="load()">تلاش دوباره</Button>
+    </div>
+
+    <div v-else-if="order" class="grid gap-6">
+      <section class="rounded-xl border p-4">
+        <p class="text-sm text-muted-foreground">وضعیت سفارش</p>
+        <p class="text-lg font-bold">{{ order.status_label }}</p>
+      </section>
+
+      <section class="rounded-xl border p-4">
+        <h2 class="mb-3 font-bold">کالاها</h2>
+        <ul class="grid gap-3">
+          <li v-for="(item, i) in order.items" :key="i" class="flex items-center gap-3 text-sm">
+            <div class="size-14 shrink-0 overflow-hidden rounded-lg bg-muted">
+              <img v-if="item.image" :src="item.image.url" :alt="item.image.alt || item.name" width="56" height="56" loading="lazy" class="size-full object-cover">
+            </div>
+            <div class="min-w-0 flex-1">
+              <NuxtLink v-if="item.slug" :to="productPath(item.slug)" class="hover:underline">{{ item.name }}</NuxtLink>
+              <span v-else>{{ item.name }}</span>
+              <p class="text-muted-foreground">{{ formatNumber(item.quantity) }} × {{ formatToman(item.unit_price) }}</p>
+            </div>
+            <span class="shrink-0 font-medium">{{ formatToman(item.line_total) }}</span>
+          </li>
+        </ul>
+        <dl class="mt-4 grid gap-1 border-t pt-3 text-sm">
+          <div class="flex justify-between"><dt class="text-muted-foreground">جمع کالاها</dt><dd>{{ formatToman(order.subtotal) }}</dd></div>
+          <div class="flex justify-between">
+            <dt class="text-muted-foreground">هزینه ارسال</dt>
+            <dd>{{ order.shipping_cost === 0 ? 'رایگان' : formatToman(order.shipping_cost) }}</dd>
+          </div>
+          <div class="flex justify-between text-base font-bold"><dt>مبلغ قابل پرداخت</dt><dd>{{ formatToman(order.total) }}</dd></div>
+        </dl>
+      </section>
+
+      <section v-if="order.shipping && order.customer" class="rounded-xl border p-4 text-sm">
+        <h2 class="mb-2 font-bold">تحویل</h2>
+        <p>{{ order.customer.first_name }} {{ order.customer.last_name }} — <bdi dir="ltr">{{ order.customer.phone }}</bdi></p>
+        <p class="text-muted-foreground">{{ order.shipping.province }}، {{ order.shipping.city }}، {{ order.shipping.address }}</p>
+        <p class="text-muted-foreground">کد پستی: <bdi dir="ltr">{{ order.shipping.postal_code }}</bdi></p>
+      </section>
+
+      <section v-if="order.status === 'pending_payment'" class="rounded-xl border p-4">
+        <h2 class="mb-3 font-bold">پرداخت</h2>
+        <fieldset class="grid gap-2">
+          <legend class="mb-1 text-sm text-muted-foreground">درگاه پرداخت</legend>
+          <label v-for="g in GATEWAYS" :key="g.value" class="flex cursor-pointer items-center gap-2 text-sm">
+            <input v-model="gateway" type="radio" name="gateway" :value="g.value" class="size-4 accent-primary">
+            {{ g.label }}
+          </label>
+        </fieldset>
+        <p v-if="payError" class="mt-3 text-sm text-destructive" role="alert">{{ payError }}</p>
+        <Button class="mt-4 w-full sm:w-auto" size="lg" :disabled="paying" @click="startPayment">
+          {{ paying ? 'در حال انتقال به درگاه...' : 'پرداخت آنلاین' }}
+        </Button>
+      </section>
+      <section v-else-if="order.status === 'paid'" class="rounded-xl border border-green-600/40 p-4 text-sm text-green-700" role="status">
+        پرداخت این سفارش با موفقیت انجام شده است.
+      </section>
+    </div>
+  </div>
+</template>
