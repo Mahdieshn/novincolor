@@ -1,0 +1,187 @@
+{% load static %}<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>فاکتور {{ code }}</title>
+<style>
+  @font-face { font-family: "Vazirmatn"; font-weight: 100 900; font-display: block;
+    src: url("{% static 'orders/fonts/vazirmatn-arabic-wght-normal.woff2' %}") format("woff2");
+    unicode-range: U+0600-06FF, U+0750-077F, U+FB50-FDFF, U+FE70-FEFF, U+200C-200F, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF; }
+  @font-face { font-family: "Vazirmatn"; font-weight: 100 900; font-display: block;
+    src: url("{% static 'orders/fonts/vazirmatn-latin-wght-normal.woff2' %}") format("woff2");
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+
+  :root {
+    /* Novincolor brand colours (same as frontend/app/assets/css/tailwind.css) */
+    --ink: #24100e; --muted: #7a6560; --line: #e9d8c4; --soft: #fbf7f1;
+    --brand: #680001; --brand-deep: #3d0001; --brand-2: #ff9000; --ivory: #fff7ee;
+    --ok: #0f7b4f; --warn: #b54708; --bad: #b42318;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { margin: 0; background: #efe6da; color: var(--ink); font: 400 9.5pt/1.7 "Vazirmatn", Tahoma, sans-serif; }
+  .num, .ltr { direction: ltr; unicode-bidi: isolate; }
+
+  /* ---- screen only: toolbar + a sheet that looks like the paper ---- */
+  .toolbar { position: sticky; top: 0; z-index: 5; display: flex; gap: .6rem; align-items: center; justify-content: center;
+    padding: .7rem 1rem; background: #fff; border-bottom: 1px solid var(--line); box-shadow: 0 2px 10px #0001; }
+  .toolbar button, .toolbar a { font: 600 .9rem "Vazirmatn", Tahoma, sans-serif; padding: .5rem 1.1rem; border-radius: .6rem;
+    border: 1px solid var(--line); background: #fff; color: var(--ink); cursor: pointer; text-decoration: none; }
+  .toolbar .primary { background: var(--brand); border-color: var(--brand); color: #fff; }
+  .toolbar .hint { color: var(--muted); font-size: .8rem; }
+  .pages { padding: 1.5rem 0 3rem; }
+
+  .sheet { width: 148mm; min-height: 210mm; margin: 0 auto; background: #fff; padding: 9mm 9mm 8mm; position: relative;
+    box-shadow: 0 6px 30px #3d000022; display: flex; flex-direction: column; overflow: hidden; }
+
+  /* ---- paper ---- */
+  @page { size: A5 portrait; margin: 0; }
+  @media print {
+    body { background: #fff; }
+    .toolbar { display: none; }
+    .pages { padding: 0; }
+    .sheet { box-shadow: none; margin: 0; width: 148mm; min-height: 210mm; }
+  }
+
+  .accent { position: absolute; inset: 0 0 auto 0; height: 3mm; background: linear-gradient(90deg, var(--brand), var(--brand-2)); }
+
+  header.top { display: flex; justify-content: space-between; align-items: flex-start; gap: 6mm; margin-top: 2mm; }
+  .brand { display: flex; align-items: center; gap: 3mm; }
+  .logo { height: 9mm; width: auto; aspect-ratio: 3080 / 760; color: var(--brand); display: block; }
+  .title { text-align: left; }
+  .title h2 { margin: 0; font-size: 13pt; font-weight: 800; letter-spacing: -.2px; }
+  .title p { margin: 0; color: var(--muted); font-size: 7.5pt; }
+
+  .meta { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2mm; margin: 4mm 0 3mm; }
+  .meta div { background: var(--soft); border-radius: 2.2mm; padding: 1.8mm 2.6mm; }
+  .meta small { display: block; color: var(--muted); font-size: 7pt; line-height: 1.4; }
+  .meta b { font-weight: 700; font-size: 9pt; }
+
+  .parties { display: grid; grid-template-columns: 1fr 1fr; gap: 3mm; margin-bottom: 3.5mm; }
+  .box { border: 1px solid var(--line); border-radius: 2.5mm; padding: 2.2mm 3mm; }
+  .box h3 { margin: 0 0 1mm; font-size: 7.5pt; font-weight: 700; color: var(--brand); letter-spacing: .2px; }
+  .box p { margin: 0; font-size: 8.3pt; line-height: 1.75; }
+  .box .sub { color: var(--muted); }
+
+  table.items { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 8.5pt; }
+  table.items thead { display: table-header-group; }
+  table.items th { background: var(--brand); color: #fff; font-weight: 600; font-size: 7.8pt; padding: 1.6mm 2mm; text-align: right; }
+  table.items th:first-child { border-radius: 0 2mm 2mm 0; }
+  table.items th:last-child { border-radius: 2mm 0 0 2mm; }
+  table.items td { padding: 1.9mm 2mm; border-bottom: 1px solid var(--line); vertical-align: top; }
+  table.items tr { break-inside: avoid; }
+  table.items tbody tr:nth-child(even) td { background: #fdfaf5; }
+  .c { text-align: center; } .e { text-align: left; white-space: nowrap; }
+  td.idx { color: var(--muted); width: 7mm; }
+
+  .bottom { margin-top: 4mm; display: grid; grid-template-columns: 1fr 58mm; gap: 4mm; align-items: start; break-inside: avoid; }
+  .notes { font-size: 7.8pt; color: var(--muted); display: grid; gap: 2mm; }
+  .notes .note { background: #fffaf0; border: 1px dashed var(--brand-2); color: #7a4a05; border-radius: 2.2mm; padding: 1.8mm 2.6mm; }
+  .totals { border: 1px solid var(--line); border-radius: 2.5mm; overflow: hidden; }
+  .totals .row { display: flex; justify-content: space-between; padding: 1.5mm 3mm; font-size: 8.5pt; }
+  .totals .row + .row { border-top: 1px solid var(--line); }
+  .totals .grand { background: linear-gradient(90deg, var(--brand-deep), var(--brand)); color: var(--ivory); font-weight: 800; font-size: 10pt; padding: 2.4mm 3mm; border-top: 0; }
+  
+  .stamp { position: absolute; right: 14mm; top: 128mm; transform: rotate(-12deg); border: 1.6mm double currentColor; border-radius: 3mm;
+    padding: .6mm 4mm; font-weight: 800; font-size: 14pt; opacity: .16; pointer-events: none; }
+  .stamp.paid { color: var(--ok); } .stamp.unpaid { color: var(--warn); } .stamp.cancelled { color: var(--bad); }
+
+  footer { margin-top: auto; padding-top: 4mm; }
+  .thanks { text-align: center; font-weight: 700; color: var(--brand); font-size: 9.5pt; margin-bottom: 2mm; }
+  .cta { display: flex; align-items: center; justify-content: center; gap: 2.5mm; margin: 0 auto 3mm; padding: 1.8mm 4mm; width: fit-content;
+    border-radius: 6mm; background: #f6ebdd; color: var(--brand); font-size: 8.3pt; }
+  .cta .tg { width: 6.5mm; height: 6.5mm; flex: none; }
+  .cta b { font-weight: 800; }
+  .foot { border-top: 1px solid var(--line); padding-top: 2mm; display: flex; flex-wrap: wrap; gap: .5mm 4mm; justify-content: center; color: var(--muted); font-size: 7.3pt; text-align: center; }
+</style>
+</head>
+<body>
+  <div class="toolbar">
+    <button class="primary" onclick="window.print()">چاپ / ذخیره PDF</button>
+    {% if back_url %}<a href="{{ back_url }}">بازگشت به سفارش</a>{% endif %}
+    <span class="hint">در پنجرهٔ چاپ، اندازهٔ کاغذ A5 و «Save as PDF» را انتخاب کنید و حاشیه را «None» بگذارید.</span>
+  </div>
+
+  <div class="pages">
+    <article class="sheet">
+      <div class="accent"></div>
+      <div class="stamp {{ stamp_class }}">{{ stamp }}</div>
+
+      <header class="top">
+        <div class="brand">
+          <svg class="logo" viewBox="1994 249 3080 760" role="img" aria-label="{{ shop.name }}"><use href="{% static 'orders/logo-sprite.svg' %}#w" transform="translate(1994,248.9) scale(1.45) translate(-772,-2281)"/></svg>
+        </div>
+        <div class="title">
+          <h2>فاکتور فروش</h2>
+          <p>Invoice</p>
+        </div>
+      </header>
+
+      <section class="meta">
+        <div><small>شمارهٔ فاکتور</small><b class="num">{{ code }}</b></div>
+        <div><small>تاریخ ثبت</small><b>{{ date }}</b> <small style="display:inline">· {{ time }}</small></div>
+        <div><small>وضعیت</small><b>{{ order.status_label }}</b></div>
+      </section>
+
+      <section class="parties">
+        <div class="box">
+          <h3>مشخصات خریدار</h3>
+          <p><b>{{ order.first_name }} {{ order.last_name }}</b></p>
+          <p class="sub">موبایل: <span class="num">{{ phone }}</span></p>
+          {% if payment_ref %}<p class="sub">شمارهٔ پیگیری پرداخت: <span class="num">{{ payment_ref }}</span></p>{% endif %}
+        </div>
+        <div class="box">
+          <h3>نشانی تحویل</h3>
+          <p>{{ order.province }}، {{ order.city }}</p>
+          <p class="sub">{{ order.address|linebreaksbr }}</p>
+          <p class="sub">کد پستی: <span class="num">{{ postal }}</span></p>
+        </div>
+      </section>
+
+      <table class="items">
+        <thead>
+          <tr><th class="c">#</th><th>شرح کالا</th><th class="c">تعداد</th><th class="e">قیمت واحد</th><th class="e">مبلغ</th></tr>
+        </thead>
+        <tbody>
+          {% for row in rows %}
+          <tr>
+            <td class="idx c">{{ row.index }}</td>
+            <td>{{ row.name }}</td>
+            <td class="c">{{ row.quantity }}</td>
+            <td class="e">{{ row.unit_price }}</td>
+            <td class="e"><b>{{ row.line_total }}</b></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+
+      <section class="bottom">
+        <div class="notes">
+          {% if order.note %}<div class="note"><b>توضیحات مشتری:</b> {{ order.note|linebreaksbr }}</div>{% endif %}
+          {% if order.tracking_code %}<div>کد رهگیری مرسوله: <b class="num">{{ order.tracking_code }}</b></div>{% endif %}
+          <div>همهٔ مبالغ به تومان است.</div>
+        </div>
+        <div class="totals">
+          <div class="row grand"><span>جمع کل</span><span>{{ subtotal }}</span></div>
+        </div>
+      </section>
+
+      <footer>
+        <div class="thanks">از خرید شما سپاسگزاریم ♥</div>
+        <div class="cta">
+          <svg class="tg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#fff"/><path fill="#229ed9" d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></svg>
+          <span>برای دیدن تخفیف‌ها و محصولات جدید، به کانال تلگرام ما بپیوندید:
+            <b class="ltr">{{ shop.telegram }}</b></span>
+        </div>
+        <div class="foot">
+          <span>{{ shop.address }}</span>
+          <span>تلفن: <span class="num">{{ shop.phone }}</span></span>
+          <span>{{ shop.email }}</span>
+        </div>
+      </footer>
+    </article>
+  </div>
+</body>
+</html>

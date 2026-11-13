@@ -65,3 +65,42 @@ class OrderAdminActionTests(TestCase):
         order = make_order(self.customer)
         self.assertEqual(self.client.get(f"/admin/orders/order/{order.pk}/delete/").status_code, 403)
         self.assertTrue(Order.objects.filter(pk=order.pk).exists())
+
+
+@override_settings(ADMIN_GATE_ENABLED=True)
+class OrderInvoiceTests(TestCase):
+    def setUp(self):
+        self.staff = User.objects.create_superuser("09120000001", "pw12345!x")
+        self.client.force_login(self.staff)
+        self.client.post("/admin/", {"password": "pw12345!x"})
+        self.customer = User.objects.create_user("09123456789", phone_verified=True)
+
+    def test_invoice_shows_customer_code_not_internal_number(self):
+        order = make_order(self.customer, status="paid", subtotal=150000, shipping_cost=0, total=150000)
+        order.items.create(name="رنگ اکریلیک", unit_price=150000, quantity=1)
+        r = self.client.get(f"/admin/orders/order/{order.pk}/invoice/")
+        self.assertEqual(r.status_code, 200)
+        html = r.content.decode()
+        self.assertIn(order.public_id, html)
+        self.assertIn("رنگ اکریلیک", html)
+        self.assertIn("۱۵۰٬۰۰۰", html)
+        self.assertNotIn(f">{order.number}<", html)  # the internal number never reaches the customer
+
+    def test_invoice_requires_staff(self):
+        order = make_order(self.customer)
+        self.client.logout()
+        r = self.client.get(f"/admin/orders/order/{order.pk}/invoice/")
+        self.assertEqual(r.status_code, 404)  # the admin gate hides /admin/ from everyone else
+
+    def test_change_page_has_invoice_button(self):
+        order = make_order(self.customer)
+        r = self.client.get(f"/admin/orders/order/{order.pk}/change/")
+        self.assertContains(r, f"/admin/orders/order/{order.pk}/invoice/")
+
+
+class JalaliTests(TestCase):
+    def test_known_dates(self):
+        from .invoice import gregorian_to_jalali
+
+        self.assertEqual(gregorian_to_jalali(2025, 3, 21), (1404, 1, 1))
+        self.assertEqual(gregorian_to_jalali(2026, 11, 13), (1405, 8, 22))
