@@ -46,7 +46,15 @@ def send_text(phone, text):
 def render(order, event):
     texts = settings.SMS_ORDER_TEXTS
     key = "shipped_tracking" if event == "shipped" and order.tracking_code else event
-    return texts[key].format(order=order.number, total=f"{order.total:,}", tracking=order.tracking_code)
+    if key == "paid" and settings.SITE_URL:
+        key = "paid_link"
+    return texts[key].format(
+        link=f"{settings.SITE_URL}/o/{order.number}",
+        name=order.first_name.strip() or "دوست",
+        order=order.number,
+        total=f"{order.total:,}",
+        tracking=order.tracking_code,
+    )
 
 
 def _deliver(order_pk, event):

@@ -174,11 +174,15 @@ SMSIR_OTP_TEMPLATE_ID = env("SMSIR_OTP_TEMPLATE_ID", default="")  # template mad
 SMSIR_OTP_PARAMETER = env("SMSIR_OTP_PARAMETER", default="CODE")  # the parameter name used in that template
 SMSIR_LINE_NUMBER = env("SMSIR_LINE_NUMBER", default="")  # our service line; order SMS are sent only if this and the key are set
 # Order SMS texts. Placeholders: {order} order number, {total} amount in toman, {tracking} tracking code.
+# Public address of the shop (no trailing slash). The paid SMS carries the short link {SITE_URL}/o/<order number>;
+# while it is empty the "paid" text without a link is used.
+SITE_URL = env("SITE_URL", default="").rstrip("/")
 SMS_ORDER_TEXTS = {
-    "paid": "نوین کالر: سفارش {order} به مبلغ {total} تومان با موفقیت پرداخت شد و در صف بررسی قرار گرفت. سپاس از خرید شما.",
-    "processing": "نوین کالر: سفارش {order} در حال آماده‌سازی است.",
-    "shipped": "نوین کالر: سفارش {order} ارسال شد.",
-    "shipped_tracking": "نوین کالر: سفارش {order} ارسال شد. کد رهگیری مرسوله: {tracking}",
+    "paid": "{name} عزیز، ممنون که نوین کالر رو انتخاب کردی ❤️\nپرداخت {total} تومانی سفارش {order} با موفقیت انجام شد و ما کارمون رو شروع کردیم.",
+    "paid_link": "{name} عزیز، ممنون که نوین کالر رو انتخاب کردی ❤️\nپرداخت {total} تومانی سفارش {order} با موفقیت انجام شد و ما کارمون رو شروع کردیم.\nپیگیری سفارش: {link}",
+    "processing": "{name} عزیز، سفارش {order} داره با دقت آماده می‌شه تا هر چه زودتر به دستت برسه 🛍️",
+    "shipped": "{name} عزیز، خبر خوب! سفارش {order} از پیش ما راهی شد و به‌زودی به دستت می‌رسه 📦",
+    "shipped_tracking": "{name} عزیز، خبر خوب! سفارش {order} از پیش ما راهی شد 📦\nکد رهگیری: {tracking}\nامیدواریم از خریدت لذت ببری.",
 }
 OTP_CHANNELS = {"console": "accounts.channels.ConsoleChannel"}
 if SMSIR_API_KEY:

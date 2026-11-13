@@ -64,6 +64,15 @@ class OrderSmsTests(TestCase):
         self.assertIn(order.number, m.call_args.args[1]["messageText"])
         self.assertIn("100,000", m.call_args.args[1]["messageText"])
 
+    def test_paid_message_has_short_link_only_when_site_url_is_set(self):
+        from .notifications import render
+
+        order = make_order(self.customer, status="paid")
+        with override_settings(SITE_URL="https://shop.test"):
+            self.assertIn(f"https://shop.test/o/{order.number}", render(order, "paid"))
+        with override_settings(SITE_URL=""):
+            self.assertNotIn("/o/", render(order, "paid"))
+
     def test_nothing_is_sent_when_not_configured(self):
         order = make_order(self.customer, status="paid")
         with override_settings(SMSIR_LINE_NUMBER=""):
