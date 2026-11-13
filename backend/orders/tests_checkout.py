@@ -6,6 +6,7 @@ from django.utils import timezone
 
 from accounts.models import User
 from catalog.models import Product
+from core.models import City
 
 from .checkout import cancel_order
 from .models import Order
@@ -19,11 +20,17 @@ def product(slug, **kwargs):
     return Product.objects.create(**data)
 
 
+def location(province="تهران", city="تهران"):
+    """Province and city ids as checkout expects them (the standard list is loaded by a migration)."""
+    c = City.objects.get(province__name=province, name=city)
+    return {"province": c.province_id, "city": c.id}
+
+
 def payload(items, **over):
     data = {
         "items": items,
         "customer": {"first_name": "علی", "last_name": "رضایی", "phone": "09123456789"},
-        "shipping": {"province": "تهران", "city": "تهران", "address": "خیابان آزادی", "postal_code": "1234567890"},
+        "shipping": {**location(), "address": "خیابان آزادی", "postal_code": "1234567890"},
         "note": "",
     }
     data.update(over)
@@ -120,7 +127,7 @@ class CheckoutTests(TestCase):
         self.assertEqual(r.json()["customer"]["phone"], ["شماره موبایل معتبر نیست."])
         no_phone = payload(items, customer={"first_name": "a", "last_name": "b"})
         self.assertEqual(self.post(no_phone).status_code, 400)
-        bad_postal = payload(items, shipping={"province": "p", "city": "c", "address": "a", "postal_code": "12"})
+        bad_postal = payload(items, shipping={**location(), "address": "a", "postal_code": "12"})
         self.assertEqual(self.post(bad_postal).json()["shipping"]["postal_code"], ["کد پستی باید ۱۰ رقم باشد."])
         self.assertEqual(self.post(payload([])).status_code, 400)
         self.assertEqual(Order.objects.count(), 0)
@@ -129,11 +136,37 @@ class CheckoutTests(TestCase):
         data = payload(
             [{"product": self.b.id, "quantity": 1}],
             customer={"first_name": "a", "last_name": "b", "phone": "۰۹۱۲۳۴۵۶۷۸۹"},
-            shipping={"province": "p", "city": "c", "address": "a", "postal_code": "۱۲۳۴۵۶۷۸۹۰"},
+            shipping={**location(), "address": "a", "postal_code": "۱۲۳۴۵۶۷۸۹۰"},
         )
         self.assertEqual(self.post(data).status_code, 201)
         order = Order.objects.get()
         self.assertEqual((order.phone, order.postal_code), ("09123456789", "1234567890"))
+
+    def test_postal_code_is_optional(self):
+        items = [{"product": self.b.id, "quantity": 1}]
+        no_postal = {**location(), "address": "a"}
+        self.assertEqual(self.post(payload(items, shipping=no_postal)).status_code, 201)
+        self.assertEqual(Order.objects.get().postal_code, "")
+        blank = {**location(), "address": "a", "postal_code": ""}
+        self.assertEqual(self.post(payload(items, shipping=blank)).status_code, 201)
+
+    def test_order_keeps_location_snapshot(self):
+        r = self.post(payload([{"product": self.b.id, "quantity": 1}]))
+        order = Order.objects.get()
+        self.assertEqual((order.province, order.city), ("تهران", "تهران"))
+        self.assertEqual(order.city_ref.name, "تهران")
+        self.assertEqual(r.json()["order"]["shipping"]["city"], "تهران")
+
+    def test_city_must_belong_to_province(self):
+        other = City.objects.get(province__name="اصفهان", name="اصفهان")
+        shipping = {**location(), "city": other.id, "address": "a"}
+        r = self.post(payload([{"product": self.b.id, "quantity": 1}], shipping=shipping))
+        self.assertEqual(r.status_code, 400)
+        self.assertIn("city", r.json()["shipping"])
+        bad = {"province": 999999, "city": 999999, "address": "a"}
+        r = self.post(payload([{"product": self.b.id, "quantity": 1}], shipping=bad))
+        self.assertEqual(r.json()["shipping"]["province"], ["استان نامعتبر است."])
+        self.assertEqual(Order.objects.count(), 0)
 
     def test_requires_csrf(self):
         r = self.post(payload([{"product": self.b.id, "quantity": 1}]), client=Client(enforce_csrf_checks=True))

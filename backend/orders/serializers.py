@@ -4,6 +4,7 @@ from rest_framework import serializers
 
 from accounts.phone import DIGIT_TABLE, normalize_phone
 from catalog.serializers import ImageSerializer
+from core.models import City, Province
 
 from .cart import MAX_LINES, MAX_QUANTITY
 from .models import Order, OrderItem
@@ -95,18 +96,33 @@ class CustomerSerializer(serializers.Serializer):
 
 
 class PostalCodeField(serializers.CharField):
+    """Optional: an empty value is fine, a filled one must be 10 digits."""
+
+    def __init__(self, **kwargs):
+        kwargs.setdefault("required", False)
+        kwargs.setdefault("allow_blank", True)
+        kwargs.setdefault("default", "")
+        super().__init__(**kwargs)
+
     def to_internal_value(self, data):
         value = super().to_internal_value(data).translate(DIGIT_TABLE).strip()
-        if not (len(value) == 10 and value.isdigit()):
+        if value and not (len(value) == 10 and value.isdigit()):
             raise serializers.ValidationError("کد پستی باید ۱۰ رقم باشد.")
         return value
 
 
 class ShippingSerializer(serializers.Serializer):
-    province = serializers.CharField(max_length=100)
-    city = serializers.CharField(max_length=100)
+    province = serializers.PrimaryKeyRelatedField(queryset=Province.objects.all(), error_messages={
+        "does_not_exist": "استان نامعتبر است.", "incorrect_type": "استان نامعتبر است."})
+    city = serializers.PrimaryKeyRelatedField(queryset=City.objects.all(), error_messages={
+        "does_not_exist": "شهر نامعتبر است.", "incorrect_type": "شهر نامعتبر است."})
     address = serializers.CharField(max_length=1000)
     postal_code = PostalCodeField()
+
+    def validate(self, attrs):
+        if attrs["city"].province_id != attrs["province"].id:
+            raise serializers.ValidationError({"city": "این شهر در استان انتخاب‌شده نیست."})
+        return attrs
 
 
 class CheckoutInSerializer(CartValidateInSerializer):

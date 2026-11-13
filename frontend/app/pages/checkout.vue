@@ -2,6 +2,7 @@
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Textarea } from '@/components/ui/textarea'
 
@@ -11,6 +12,8 @@ const { items, ready, clear } = useCart()
 const { user } = useAuth()
 const { checkout } = useOrders()
 const { result, errorMessage, notices, lines, blocked, priceChanged, validate } = useCartValidation()
+
+const { data: provinces } = await useProvinces()
 
 const form = reactive({
   first_name: '',
@@ -39,6 +42,10 @@ watch(
   { immediate: true },
 )
 
+const cities = computed(() => provinces.value?.find((p) => String(p.id) === form.province)?.cities ?? [])
+// A city belongs to one province: changing the province clears the city.
+watch(() => form.province, () => { form.city = '' })
+
 const cannotOrder = computed(() => blocked.value || priceChanged.value)
 
 function validateForm(): boolean {
@@ -48,10 +55,10 @@ function validateForm(): boolean {
   if (!form.first_name.trim()) e['customer.first_name'] = 'نام را وارد کنید.'
   if (!form.last_name.trim()) e['customer.last_name'] = 'نام خانوادگی را وارد کنید.'
   if (!signedIn.value && !/^09\d{9}$/.test(phone)) e['customer.phone'] = 'شماره موبایل معتبر نیست (مثال: ۰۹۱۲۳۴۵۶۷۸۹).'
-  if (!form.province.trim()) e['shipping.province'] = 'استان را وارد کنید.'
-  if (!form.city.trim()) e['shipping.city'] = 'شهر را وارد کنید.'
+  if (!form.province) e['shipping.province'] = 'استان را انتخاب کنید.'
+  if (!form.city) e['shipping.city'] = 'شهر را انتخاب کنید.'
   if (!form.address.trim()) e['shipping.address'] = 'نشانی را وارد کنید.'
-  if (!/^\d{10}$/.test(postal)) e['shipping.postal_code'] = 'کد پستی باید ۱۰ رقم باشد.'
+  if (postal && !/^\d{10}$/.test(postal)) e['shipping.postal_code'] = 'کد پستی باید ۱۰ رقم باشد.'
   fieldErrors.value = e
   return Object.keys(e).length === 0
 }
@@ -66,6 +73,7 @@ async function submit() {
   serverError.value = ''
   if (!validateForm()) return focusFirstError()
 
+  const postal = toLatinDigits(form.postal_code).trim()
   submitting.value = true
   try {
     const res = await checkout({
@@ -77,10 +85,10 @@ async function submit() {
         ...(signedIn.value ? {} : { phone: toLatinDigits(form.phone).trim() }),
       },
       shipping: {
-        province: form.province.trim(),
-        city: form.city.trim(),
+        province: Number(form.province),
+        city: Number(form.city),
         address: form.address.trim(),
-        postal_code: toLatinDigits(form.postal_code).trim(),
+        ...(postal ? { postal_code: postal } : {}),
       },
       ...(form.note.trim() ? { note: form.note.trim() } : {}),
     })
@@ -161,12 +169,22 @@ const err = (key: string) => fieldErrors.value[key]
           <div class="grid gap-4 sm:grid-cols-2">
             <div class="grid gap-2">
               <Label for="province">استان</Label>
-              <Input id="province" v-model="form.province" autocomplete="address-level1" :aria-invalid="!!err('shipping.province')" />
+              <Select v-model="form.province">
+                <SelectTrigger id="province" class="w-full" :aria-invalid="!!err('shipping.province')"><SelectValue placeholder="انتخاب استان" /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem v-for="p in provinces" :key="p.id" :value="String(p.id)">{{ p.name }}</SelectItem>
+                </SelectContent>
+              </Select>
               <p v-if="err('shipping.province')" class="text-sm text-destructive" role="alert">{{ err('shipping.province') }}</p>
             </div>
             <div class="grid gap-2">
               <Label for="city">شهر</Label>
-              <Input id="city" v-model="form.city" autocomplete="address-level2" :aria-invalid="!!err('shipping.city')" />
+              <Select v-model="form.city" :disabled="!form.province">
+                <SelectTrigger id="city" class="w-full" :aria-invalid="!!err('shipping.city')"><SelectValue :placeholder="form.province ? 'انتخاب شهر' : 'ابتدا استان را انتخاب کنید'" /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem v-for="c in cities" :key="c.id" :value="String(c.id)">{{ c.name }}</SelectItem>
+                </SelectContent>
+              </Select>
               <p v-if="err('shipping.city')" class="text-sm text-destructive" role="alert">{{ err('shipping.city') }}</p>
             </div>
           </div>
@@ -176,7 +194,7 @@ const err = (key: string) => fieldErrors.value[key]
             <p v-if="err('shipping.address')" class="text-sm text-destructive" role="alert">{{ err('shipping.address') }}</p>
           </div>
           <div class="grid gap-2 sm:max-w-xs">
-            <Label for="postal_code">کد پستی</Label>
+            <Label for="postal_code">کد پستی (اختیاری)</Label>
             <Input
               id="postal_code" v-model="form.postal_code" dir="ltr" inputmode="numeric" autocomplete="postal-code"
               maxlength="10" class="text-start" :aria-invalid="!!err('shipping.postal_code')"

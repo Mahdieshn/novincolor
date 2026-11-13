@@ -136,7 +136,7 @@
           <h3>نشانی تحویل</h3>
           <p>{{ order.province }}، {{ order.city }}</p>
           <p class="sub">{{ order.address|linebreaksbr }}</p>
-          <p class="sub">کد پستی: <span class="num">{{ postal }}</span></p>
+          {% if postal %}<p class="sub">کد پستی: <span class="num">{{ postal }}</span></p>{% endif %}
         </div>
       </section>
 

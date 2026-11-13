@@ -1,9 +1,7 @@
 <script setup lang="ts">
-import { aboutDescription, aboutSections } from '~/content/about'
-
-useSeoMeta({ title: 'درباره ما', description: aboutDescription })
+const page = await useStaticPage('about')
 </script>
 
 <template>
-  <ContentPage title="درباره ما" :sections="aboutSections" />
+  <ContentPage :page="page" />
 </template>

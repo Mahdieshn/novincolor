@@ -1,12 +1,28 @@
-// Static page content lives in app/content/*.ts as plain data, so the owner can edit the
-// wording without touching templates.
-export interface ContentSection {
-  heading?: string
-  paragraphs?: string[]
-  items?: string[]
+// Static page text comes from the API (GET /api/pages/<slug>/), edited by staff in the admin panel.
+export interface PageSection {
+  heading: string
+  paragraphs: string[]
+  items: string[]
 }
 
-export interface FaqItem {
-  question: string
-  answer: string
+export interface StaticPage {
+  slug: string
+  title: string
+  intro: string
+  seo_title: string
+  description: string
+  sections: PageSection[]
+}
+
+export interface PhoneLink {
+  display: string
+  href: string
+}
+
+export interface ContactInfo {
+  phone: PhoneLink
+  mobile: PhoneLink
+  email: string
+  address: string
+  social: { label: string, href: string, handle: string }[]
 }

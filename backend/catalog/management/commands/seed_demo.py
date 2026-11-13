@@ -17,6 +17,7 @@ from PIL import Image, ImageDraw
 
 from accounts.models import User
 from catalog.models import Brand, Category, Product, ProductImage
+from core.models import City
 from orders.models import Order, OrderItem
 
 PREFIX = "demo-"
@@ -77,6 +78,7 @@ class Command(BaseCommand):
             User.objects.create_user(f"{DEMO_PHONE_PREFIX}{n}", first_name=f"مشتری{n}", last_name="نمونه", phone_verified=True)
             for n in (1, 2, 3)
         ]
+        tehran = City.objects.select_related("province").get(province__name="تهران", name="تهران")
         for customer, lines, status in ORDERS:
             user = users[customer - 1]
             products = [(Product.objects.get(slug=f"{PREFIX}{n}"), qty) for n, qty in lines]
@@ -87,8 +89,10 @@ class Command(BaseCommand):
                 first_name=user.first_name,
                 last_name=user.last_name,
                 phone=user.phone,
-                province="تهران",
-                city="تهران",
+                province=tehran.province.name,
+                city=tehran.name,
+                province_ref=tehran.province,
+                city_ref=tehran,
                 address="خیابان نمونه، پلاک ۱",
                 postal_code="1234567890",
                 subtotal=subtotal,

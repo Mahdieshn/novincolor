@@ -55,6 +55,7 @@ INSTALLED_APPS = [
     "catalog",
     "orders",
     "post",
+    "pages",
     "core",
 ]
 
