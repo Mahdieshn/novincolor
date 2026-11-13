@@ -14,6 +14,7 @@ const { data: categories } = await useCategories()
       <nav aria-label="دسته‌بندی‌ها">
         <p class="font-bold">دسته‌بندی‌ها</p>
         <ul class="mt-2 grid gap-1 text-sm text-muted-foreground">
+          <li><NuxtLink to="/products" class="hover:text-foreground">همه محصولات</NuxtLink></li>
           <li v-for="category in categories" :key="category.id">
             <NuxtLink :to="categoryPath(category.slug)" class="hover:text-foreground">
               {{ category.name }}

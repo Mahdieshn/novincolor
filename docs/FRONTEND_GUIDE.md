@@ -318,15 +318,15 @@ Paginated list of `ProductListItem`.
 
 | Param | Meaning |
 | --- | --- |
-| `category=<slug>` | Only products in this category |
-| `brand=<slug>` | Only this brand |
+| `category=<slug>` | Only products in this category. **Repeatable**: `?category=a&category=b` returns products in **any** of them (each product once) |
+| `brand=<slug>` | Only this brand. **Repeatable** the same way: `?brand=a&brand=b` returns products of any of them |
 | `q=<text>` | Search in product name and brand name, or an exact SKU |
 | `in_stock=1` | Only products with stock |
 | `min_price`, `max_price` | Integer toman, compared with `final_price` |
 | `ordering` | `default` (admin-defined), `newest`, `price`, `-price` |
 | `page`, `page_size` | Pagination (page size default 24, max 100) |
 
-Filters combine (AND). A bad value returns `400`, e.g. `?ordering=x` gives `{"ordering": "یکی از default, newest, price, -price"}` and `?min_price=abc` gives `{"min_price": "عدد صحیح وارد کنید."}`.
+Different filters combine (AND); several values of the same filter (`category`, `brand`) are OR-ed. Empty values are ignored and at most 50 values per filter are read. A bad value returns `400`, e.g. `?ordering=x` gives `{"ordering": "یکی از default, newest, price, -price"}` and `?min_price=abc` gives `{"min_price": "عدد صحیح وارد کنید."}`.
 
 ```json
 {

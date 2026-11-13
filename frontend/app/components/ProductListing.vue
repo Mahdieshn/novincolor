@@ -10,15 +10,18 @@ const PAGE_SIZE = 24
 // Filtered, paginated product grid shared by the category and search pages.
 const props = defineProps<{ category?: string; q?: string }>()
 
-await useBrands() // preload for ProductFilters (same key, fetched during SSR)
+// Preload for ProductFilters (same keys, fetched during SSR).
+await useBrands()
+await useCategories()
 
 const { filters, activeCount, reset } = useProductFilters()
 const filtersOpen = ref(false)
 
 const query = computed(() => ({
-  category: props.category || undefined,
+  // Fixed by the page (category route) or chosen in the filter panel (/products, /search).
+  category: props.category ? [props.category] : filters.value.category.length ? filters.value.category : undefined,
   q: props.q || undefined,
-  brand: filters.value.brand || undefined,
+  brand: filters.value.brand.length ? filters.value.brand : undefined,
   ordering: filters.value.ordering === 'default' ? undefined : filters.value.ordering,
   in_stock: filters.value.inStock ? 1 : undefined,
   min_price: filters.value.minPrice || undefined,
@@ -48,7 +51,7 @@ watch(() => route.fullPath, () => { filtersOpen.value = false })
     <aside class="hidden lg:block">
       <div class="sticky top-24 rounded-xl border p-4">
         <h2 class="mb-4 font-bold">فیلترها</h2>
-        <ProductFilters />
+        <ProductFilters :with-category="!category" />
       </div>
     </aside>
 
@@ -70,7 +73,7 @@ watch(() => route.fullPath, () => { filtersOpen.value = false })
               <SheetTitle>فیلترها</SheetTitle>
             </SheetHeader>
             <div class="px-4 pb-6">
-              <ProductFilters />
+              <ProductFilters :with-category="!category" />
             </div>
           </SheetContent>
         </Sheet>

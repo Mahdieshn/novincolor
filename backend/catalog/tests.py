@@ -98,6 +98,17 @@ class CatalogAPITests(TestCase):
         self.assertEqual(self.slugs(self.get("/api/products/", category="polish-wax")), ["پولیش-زبر", "spray-black"])
         self.assertEqual(self.slugs(self.get("/api/products/", category="spray")), ["spray-black"])
 
+    def test_filter_several_categories_and_brands(self):
+        # OR within one filter, and a product in both categories is returned once.
+        self.assertEqual(self.slugs(self.get("/api/products/", category=["polish-wax", "spray"])), ["پولیش-زبر", "spray-black"])
+        self.assertEqual(self.get("/api/products/", category=["polish-wax", "spray"]).json()["count"], 2)
+        self.assertEqual(self.slugs(self.get("/api/products/", brand=["menzerna", "unknown"])), ["پولیش-زبر"])
+        # AND between different filters.
+        self.assertEqual(self.slugs(self.get("/api/products/", category=["spray", "polish-wax"], brand=["menzerna"])), ["پولیش-زبر"])
+        # Empty values are ignored; a single value keeps working.
+        self.assertEqual(self.get("/api/products/", category=["", "spray"]).json()["count"], 1)
+        self.assertEqual(self.get("/api/products/?category=").json()["count"], 2)
+
     def test_filter_brand_stock_search_price(self):
         self.assertEqual(self.slugs(self.get("/api/products/", brand="menzerna")), ["پولیش-زبر"])
         self.assertEqual(self.slugs(self.get("/api/products/", in_stock="1")), ["پولیش-زبر"])
