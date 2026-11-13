@@ -148,3 +148,33 @@ export interface PayResponse {
   url: string
   fields: Record<string, string>
 }
+
+// Blog (GET /api/posts/, /api/posts/<slug>/, /api/post-categories/)
+export interface PostCategory {
+  id: number
+  name: string
+  slug: string
+  post_count: number
+  seo_title: string
+  seo_description: string
+}
+
+export interface PostListItem {
+  id: number
+  title: string
+  slug: string
+  excerpt: string
+  cover: ImageRef | null
+  category: { id: number; name: string; slug: string } | null
+  tags: { id: number; name: string; slug: string }[]
+  author: string
+  published_at: string
+}
+
+// `content` is HTML already cleaned by the server.
+export interface PostDetail extends PostListItem {
+  content: string
+  seo_title: string
+  seo_description: string
+  updated_at: string
+}
