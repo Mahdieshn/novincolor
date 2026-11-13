@@ -74,6 +74,12 @@ class SaderatTests(TestCase):
         self.assertEqual(sent["callbackURL"], "https://shop.example/api/payments/callback/saderat/")
         self.assertEqual(payment.token, "TOK123")
 
+    def test_host_is_configurable(self):
+        with override_settings(SADERAT_HOST="sepehr.shaparak.ir"):
+            r, m = self.start()
+        self.assertEqual(m.call_args.args[0], "https://sepehr.shaparak.ir:8081/V1/PeymentApi/GetToken")
+        self.assertEqual(r.json()["url"], "https://sepehr.shaparak.ir:8080/pay")
+
     def test_token_failure_gives_502(self):
         with patch("orders.payments.saderat.post_form", return_value={"Status": 5, "Accesstoken": ""}):
             self.assertEqual(self.pay().status_code, 502)

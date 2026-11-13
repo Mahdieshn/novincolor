@@ -21,9 +21,20 @@ from core.money import toman_to_rial
 from .base import Gateway, GatewayError, PayStart, VerifyResult
 from .http import post_form
 
-TOKEN_URL = "https://mabna.shaparak.ir:8081/V1/PeymentApi/GetToken"
-PAY_URL = "https://mabna.shaparak.ir:8080/pay"
-ADVICE_URL = "https://mabna.shaparak.ir:8081/V1/PeymentApi/Advice"
+# The bank's sample uses host mabna.shaparak.ir; a community Laravel wrapper uses sepehr.shaparak.ir.
+# Same API either way, so the host is a setting (SADERAT_HOST). Use the one the bank tells you.
+
+
+def token_url():
+    return f"https://{settings.SADERAT_HOST}:8081/V1/PeymentApi/GetToken"
+
+
+def pay_url():
+    return f"https://{settings.SADERAT_HOST}:8080/pay"
+
+
+def advice_url():
+    return f"https://{settings.SADERAT_HOST}:8081/V1/PeymentApi/Advice"
 
 
 def _get(data, key):
@@ -46,7 +57,7 @@ class SaderatGateway(Gateway):
 
     def start(self, payment, callback_url):
         data = post_form(
-            TOKEN_URL,
+            token_url(),
             {
                 "Amount": toman_to_rial(payment.amount),
                 "callbackURL": callback_url,
@@ -58,7 +69,7 @@ class SaderatGateway(Gateway):
         token = _get(data, "Accesstoken")
         if not token or str(_get(data, "Status")) != "0":
             raise GatewayError(f"Saderat did not issue a token: {data}")
-        return PayStart(method="POST", url=PAY_URL, fields={"TerminalID": self.terminal_id, "token": token}, token=token)
+        return PayStart(method="POST", url=pay_url(), fields={"TerminalID": self.terminal_id, "token": token}, token=token)
 
     def payment_id(self, params):
         try:
@@ -75,7 +86,7 @@ class SaderatGateway(Gateway):
         receipt = params.get("digitalreceipt")
         if not receipt:
             return VerifyResult(ok=False, raw=raw)
-        advice = post_form(ADVICE_URL, {"digitalreceipt": receipt, "Tid": self.terminal_id})
+        advice = post_form(advice_url(), {"digitalreceipt": receipt, "Tid": self.terminal_id})
         raw["advice"] = advice
         returned = _get(advice, "ReturnId")
         ok = _get(advice, "Status") == "Ok" and str(returned) == str(toman_to_rial(payment.amount))
