@@ -4,66 +4,13 @@
 
 Conventions are the same as the live API (see the guide, section 4): relative URLs with a trailing slash, JSON, integer toman, ISO UTC dates, Persian messages, CSRF header on every POST (including anonymous).
 
-Build order on the backend (see [PLAN.md](../PLAN.md)): cart validation, then orders/checkout, then payment, then the customer order list.
+Build order on the backend (see [PLAN.md](../PLAN.md)): ~~cart validation~~ (done), then orders/checkout, then payment, then the customer order list.
 
 ---
 
 ## 1. Cart validation
 
-The cart is kept on the client (for example `localStorage`), as a list of `{ product, quantity }`. Before showing totals or going to checkout, ask the server what is really true.
-
-### `POST /api/cart/validate/` (CSRF, anonymous allowed)
-
-Request:
-
-```json
-{
-  "items": [
-    { "product": 396, "quantity": 2, "price": 470000 }
-  ]
-}
-```
-
-`price` is optional: the unit price the shopper last saw. If it differs from the current price the server reports `price_changed`.
-
-Response `200` (always `200` when the request is well formed; problems are reported per line):
-
-```json
-{
-  "items": [
-    {
-      "product": 396,
-      "name": "اسپری رنگ آکریلیک خاکستری سنگی رال 7015",
-      "slug": "اسپری-رنگ-آکریلیک-خاکستری-سنگی-رال-7015-کل",
-      "image": { "url": "/media/products/2026/11/7015.jpg", "alt": "..." },
-      "unit_price": 470000,
-      "quantity": 2,
-      "line_total": 940000,
-      "max_quantity": 8,
-      "problems": []
-    }
-  ],
-  "subtotal": 940000,
-  "has_problems": false
-}
-```
-
-A line with a problem keeps its place and carries entries like:
-
-```json
-{ "code": "insufficient_stock", "message": "فقط ۸ عدد موجود است." }
-```
-
-| `code` | Meaning | What the UI does |
-| --- | --- | --- |
-| `unavailable` | Product no longer exists or is inactive | Remove the line, tell the shopper |
-| `out_of_stock` | `max_quantity` is 0 | Same, or keep it greyed out |
-| `insufficient_stock` | `quantity` exceeds `max_quantity` | Lower the quantity to `max_quantity` |
-| `price_changed` | The sent `price` differs; `unit_price` is the new one | Show the new price, ask the shopper to confirm |
-
-The server never changes quantities by itself; the client decides. `has_problems` is `true` if any line has a problem. `subtotal` counts only lines without `unavailable`/`out_of_stock`.
-
-Errors: `400` for a malformed body (empty list, quantity below 1 or above 99, duplicate product ids).
+**Live since 2026-11-13.** `POST /api/cart/validate/` is documented, with types and examples, in [FRONTEND_GUIDE.md](FRONTEND_GUIDE.md) section 7 and in `openapi.yaml`. Checkout below reuses exactly the same rules.
 
 ---
 
@@ -105,7 +52,7 @@ Response `201`:
 Errors:
 
 - `400` field errors, e.g. `{"customer": {"phone": ["شماره موبایل معتبر نیست."]}}`, or `{"shipping": {"postal_code": ["..."]}}`.
-- `400` stock/price problems: `{"items": [ { "product": 396, "code": "insufficient_stock", "message": "..." } ]}`. Re-run cart validation and show the result.
+- `400` stock/price problems: the cart rules from `cart/validate` are applied again and every failing line is listed as `{"items": [ { "product": 396, "code": "insufficient_stock", "message": "..." } ]}` (codes: `unavailable`, `out_of_stock`, `insufficient_stock`). Re-run cart validation and show the result.
 - `429` too many orders from one IP/phone.
 
 ---

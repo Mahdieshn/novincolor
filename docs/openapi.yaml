@@ -187,6 +187,38 @@ paths:
                 items:
                   $ref: '#/components/schemas/Brand'
           description: ''
+  /api/cart/validate/:
+    post:
+      operationId: cart_validate_create
+      description: 'Stateless: nothing is stored. Always 200 for a well-formed body;
+        problems are reported per line. The server never changes quantities itself.'
+      summary: Check a cart against real prices and stock
+      tags:
+      - cart
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CartValidateInRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CartValidateInRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CartValidateInRequest'
+        required: true
+      security:
+      - sessionCookie: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CartOut'
+          description: ''
+        '400':
+          description: Malformed body
   /api/categories/:
     get:
       operationId: categories_list
@@ -344,6 +376,99 @@ components:
       - id
       - name
       - slug
+    CartLineInRequest:
+      type: object
+      properties:
+        product:
+          type: integer
+          minimum: 1
+        quantity:
+          type: integer
+          maximum: 99
+          minimum: 1
+        price:
+          type: integer
+          minimum: 0
+          description: Unit price the shopper last saw (toman). If it is out of date
+            the line gets price_changed.
+      required:
+      - product
+      - quantity
+    CartLineOut:
+      type: object
+      description: Everything except `product`, `quantity`, `max_quantity` and `problems`
+        is null for an unavailable product.
+      properties:
+        product:
+          type: integer
+        name:
+          type: string
+          nullable: true
+        slug:
+          type: string
+          nullable: true
+        image:
+          allOf:
+          - $ref: '#/components/schemas/Image'
+          nullable: true
+        unit_price:
+          type: integer
+          nullable: true
+        quantity:
+          type: integer
+        line_total:
+          type: integer
+          nullable: true
+        max_quantity:
+          type: integer
+        problems:
+          type: array
+          items:
+            $ref: '#/components/schemas/CartProblem'
+      required:
+      - image
+      - line_total
+      - max_quantity
+      - name
+      - problems
+      - product
+      - quantity
+      - slug
+      - unit_price
+    CartOut:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/CartLineOut'
+        subtotal:
+          type: integer
+        has_problems:
+          type: boolean
+      required:
+      - has_problems
+      - items
+      - subtotal
+    CartProblem:
+      type: object
+      properties:
+        code:
+          $ref: '#/components/schemas/CodeEnum'
+        message:
+          type: string
+      required:
+      - code
+      - message
+    CartValidateInRequest:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/CartLineInRequest'
+      required:
+      - items
     Category:
       type: object
       properties:
@@ -392,6 +517,18 @@ components:
       - id
       - name
       - slug
+    CodeEnum:
+      enum:
+      - unavailable
+      - out_of_stock
+      - insufficient_stock
+      - price_changed
+      type: string
+      description: |-
+        * `unavailable` - unavailable
+        * `out_of_stock` - out_of_stock
+        * `insufficient_stock` - insufficient_stock
+        * `price_changed` - price_changed
     CsrfResponse:
       type: object
       properties:

@@ -85,8 +85,9 @@
 ## A2 — سبد خرید (سمت بک‌اند)
 
 - [x] تصمیم: سبد سمت کلاینت (کوکی/localStorage)؛ سرور هنگام ثبت سفارش قیمت و موجودی را دوباره حساب می‌کند. به قیمتی که کلاینت می‌فرستد هرگز اعتماد نمی‌کنیم
-- [ ] `POST /api/cart/validate/` طبق قرارداد پیش‌نویس در `docs/API_DRAFTS.md` (ورودی `items[{product, quantity, price?}]`؛ خروجی هر قلم با `problems[]`: unavailable، out_of_stock، insufficient_stock، price_changed). هر انحراف از آن قرارداد باید در `API_CHANGELOG.md` ثبت شود
-- [ ] تست‌ها: محصول غیرفعال، موجودی ناکافی، قیمت تغییرکرده
+- [x] اپ `orders` (بدون مدل برای سبد؛ منطق در `orders/cart.py` تا ثبت سفارش دوباره از همان استفاده کند)
+- [x] `POST /api/cart/validate/` طبق قرارداد در `docs/API_DRAFTS.md` (ورودی `items[{product, quantity, price?}]`؛ خروجی هر قلم با `problems[]`: unavailable، out_of_stock، insufficient_stock، price_changed). هر انحراف از آن قرارداد باید در `API_CHANGELOG.md` ثبت شود
+- [x] تست‌ها (۱۲ تست): محصول غیرفعال/ناموجود/موجودی ناکافی/تغییر قیمت، قیمت کلاینت نادیده، درخواست خراب، CSRF — کل پروژه ۵۵ تست
 
 ## A3 — سفارش و تسویه‌حساب
 

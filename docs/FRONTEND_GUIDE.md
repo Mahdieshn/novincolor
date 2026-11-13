@@ -8,7 +8,7 @@ For a developer who has never seen this project and has to build the storefront 
 | --- | --- |
 | Run everything locally | [README](../README.md) |
 | How the frontend talks to the backend, rules, live endpoints, pages to build | this file |
-| Endpoints that are **not built yet** (cart, checkout, orders, payment), with agreed draft shapes | [API_DRAFTS.md](API_DRAFTS.md) |
+| Endpoints that are **not built yet** (checkout, payment, orders), with agreed draft shapes | [API_DRAFTS.md](API_DRAFTS.md) |
 | Machine-readable schema of the **live** API (generate TypeScript types from it) | [openapi.yaml](openapi.yaml), or Swagger UI at `http://localhost:3000/api/docs/` |
 | What changed in the API since you last looked | [API_CHANGELOG.md](API_CHANGELOG.md) |
 
@@ -204,6 +204,29 @@ export interface ProductDetail extends ProductListItem {
   updated_at: string         // ISO 8601 UTC
 }
 
+export interface CartProblem {
+  code: 'unavailable' | 'out_of_stock' | 'insufficient_stock' | 'price_changed'
+  message: string            // Persian, safe to show
+}
+
+export interface CartLine {
+  product: number
+  name: string | null        // null when the product is unavailable
+  slug: string | null
+  image: ImageRef | null
+  unit_price: number | null  // current price (final_price); null when unavailable
+  quantity: number           // as you sent it
+  line_total: number | null  // unit_price * quantity; null when unavailable
+  max_quantity: number       // how many can be bought now (0 when out of stock / unavailable), capped at 99
+  problems: CartProblem[]
+}
+
+export interface CartValidation {
+  items: CartLine[]          // same order as the request
+  subtotal: number           // lines that exist and are in stock, at the requested quantity
+  has_problems: boolean
+}
+
 export interface AuthUser {
   id: number
   phone: string              // 09xxxxxxxxx
@@ -313,10 +336,54 @@ Display rules:
 
 - Show `final_price`. Show `price` struck through only when `sale_price !== null`.
 - `in_stock: false`: show "ناموجود", disable add-to-cart.
-- Cart rule: **the cart lives on the client, the server recomputes every price**. Never trust a price you stored in the cart at payment time; always call the cart validation endpoint first ([API_DRAFTS.md](API_DRAFTS.md)).
+- Cart rule: **the cart lives on the client, the server recomputes every price**. Never trust a price you stored in the cart at payment time; always call `POST /api/cart/validate/` first (section 7).
 - `description` and `short_description` are HTML written by the shop owner (imported from WordPress). Render with `v-html` inside a styled container; it contains `<strong>`, lists, links and occasionally images. It is trusted content, never put user-supplied text through `v-html`.
 - `attributes` is an ordered list for a "مشخصات" table. Names are free text.
 - `images[0]` is the main image. Always give `<img>` explicit `width`/`height` (or an aspect-ratio box) to avoid layout shift.
+
+### Cart validation (public, stateless)
+
+The cart lives in the browser (for example `localStorage`) as a list of `{ product, quantity }`. The server stores nothing; it only tells you what is really true right now. Call it when the cart page opens, when quantities change, and right before checkout.
+
+#### `POST /api/cart/validate/` (CSRF, anonymous allowed)
+
+Request (`price` is optional: the unit price the shopper last saw, in toman):
+
+```json
+{ "items": [ { "product": 556, "quantity": 2, "price": 649000 } ] }
+```
+
+Response `200` whenever the body is well-formed. Problems are reported per line; the server **never changes quantities itself**, the UI decides:
+
+```json
+{
+  "items": [
+    { "product": 556, "name": "ست واکس لاستیک و سپر", "slug": "ست-واکس-لاستیک-و-سپر",
+      "image": { "url": "/media/products/2026/11/x.jpg", "alt": "..." },
+      "unit_price": 649000, "quantity": 2, "line_total": 1298000,
+      "max_quantity": 10, "problems": [] },
+    { "product": 498, "name": "دستمال میکروفایبر نانو 40*40", "slug": "...", "image": { "...": "..." },
+      "unit_price": 262000, "quantity": 1, "line_total": 262000, "max_quantity": 0,
+      "problems": [ { "code": "out_of_stock", "message": "این محصول ناموجود است." } ] },
+    { "product": 99999, "name": null, "slug": null, "image": null,
+      "unit_price": null, "quantity": 1, "line_total": null, "max_quantity": 0,
+      "problems": [ { "code": "unavailable", "message": "این محصول دیگر در دسترس نیست." } ] }
+  ],
+  "subtotal": 1298000,
+  "has_problems": true
+}
+```
+
+| `code` | Meaning | What the UI does |
+| --- | --- | --- |
+| `unavailable` | Product does not exist or is inactive (all details are `null`) | Remove the line and tell the shopper |
+| `out_of_stock` | `max_quantity` is 0 | Remove or grey out the line; block checkout |
+| `insufficient_stock` | `quantity` is more than `max_quantity` | Lower the quantity to `max_quantity` and tell the shopper |
+| `price_changed` | The `price` you sent differs; `unit_price` is the new price | Show the new price and ask the shopper to confirm |
+
+A line can have more than one problem (for example `insufficient_stock` and `price_changed`). `subtotal` counts lines that exist and have stock at the **requested** quantity, so fix `insufficient_stock` lines before showing it as a final total. Checkout must be blocked while any line is `unavailable`, `out_of_stock` or `insufficient_stock`.
+
+`400` for a malformed body (messages in Persian, per field): empty `items`, more than 50 lines, `quantity` outside 1..99, the same product twice, unknown field types.
 
 ### Auth (`/api/auth/`)
 
@@ -378,7 +445,7 @@ Never show raw exception text, stack traces or English API messages (except CSRF
 | Category | `/product-category/<slug>` (`pages/product-category/[slug].vue`) | `/api/products/?category=<slug>` + filters | SSR, paginated, filters kept in the query string |
 | Product | `/product/<slug>` (`pages/product/[slug].vue`) | `/api/products/<slug>/` | SSR, 404 handling, JSON-LD |
 | Search | `/search?q=` | `/api/products/?q=` | SSR |
-| Cart | `/cart` | client state + cart validation | not indexed |
+| Cart | `/cart` | client state + `POST /api/cart/validate/` | not indexed |
 | Checkout | `/checkout` | checkout endpoint | guest or signed in, not indexed |
 | Payment result | `/payment/result` | order status | not indexed |
 | Login | `/login` | auth | done |
