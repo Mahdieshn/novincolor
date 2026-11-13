@@ -53,7 +53,10 @@ class CheckoutTests(TestCase):
         self.assertEqual(r.status_code, 201, r.content)
         body = r.json()
         order = Order.objects.get()
-        self.assertEqual(body["order"]["number"], f"NC-{100000 + order.pk}")
+        self.assertEqual(order.number, f"NC-{1000 + order.pk}")  # internal, sequential
+        self.assertEqual(body["order"]["number"], order.public_id)  # what the customer sees
+        self.assertRegex(order.public_id, r"^[A-HJ-KM-NP-Z2-9]{8}$")
+        self.assertNotIn(order.number, r.content.decode())
         self.assertEqual(body["order"]["status"], "pending_payment")
         self.assertEqual(body["order"]["subtotal"], 2 * 80000 + 50000)
         self.assertEqual(body["order"]["total"], 210000)
@@ -179,7 +182,7 @@ class OrderReadTests(TestCase):
         )
         self.token = r.json()["access_token"]
         self.order = Order.objects.get()
-        self.url = f"/api/orders/{self.order.number}/"
+        self.url = f"/api/orders/{self.order.public_id}/"
         self.owner = self.order.user
 
     def test_token_gives_public_view_only(self):
@@ -219,7 +222,7 @@ class OrderReadTests(TestCase):
         self.client.force_login(self.owner)
         data = self.client.get("/api/orders/").json()
         self.assertEqual(data["count"], 1)
-        self.assertEqual(data["results"][0]["number"], self.order.number)
+        self.assertEqual(data["results"][0]["number"], self.order.public_id)
         self.assertEqual(data["results"][0]["items_count"], 2)
 
     def test_token_is_not_stored_in_clear(self):

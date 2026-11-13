@@ -98,7 +98,7 @@ export interface OrderItem {
 }
 
 export interface OrderSummary {
-  number: string // "NC-100245"
+  number: string // "K3J9XQ2M"
   status: OrderStatus
   status_label: string // Persian text, show as is
   created_at: string

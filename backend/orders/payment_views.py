@@ -55,7 +55,7 @@ PayOutSerializer = inline_serializer(
 def pay(request, number):
     serializer = PayInSerializer(data=request.data)
     serializer.is_valid(raise_exception=True)
-    order = Order.objects.filter(number=number).first()
+    order = Order.objects.filter(public_id=number).first()
     if order is None:
         raise Http404
     owner = request.user.is_authenticated and order.user_id == request.user.id
@@ -77,7 +77,7 @@ def pay(request, number):
 def _result_redirect(order, outcome):
     query = {"status": outcome}
     if order is not None:
-        query["order"] = order.number
+        query["order"] = order.public_id
         query["token"] = order.issue_access_token()  # fresh 24h read-only token for the result page
     return HttpResponseRedirect("/payment/result?" + urlencode(query))
 
@@ -110,7 +110,7 @@ def dev_bank(request):
     base = f"{request.GET.get('callback', '')}?payment={payment.pk}&result="
     html = (
         '<!doctype html><meta charset="utf-8"><body dir="rtl" style="font-family:sans-serif;max-width:30rem;margin:3rem auto">'
-        f"<h2>بانک آزمایشی</h2><p>سفارش {escape(payment.order.number)} — مبلغ {payment.amount:,} تومان</p>"
+        f"<h2>بانک آزمایشی</h2><p>سفارش {escape(payment.order.public_id)} — مبلغ {payment.amount:,} تومان</p>"
         f'<p><a href="{escape(base)}ok">پرداخت موفق</a> | <a href="{escape(base)}fail">پرداخت ناموفق</a></p>'
     )
     return HttpResponse(html)

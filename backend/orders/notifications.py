@@ -49,9 +49,9 @@ def render(order, event):
     if key == "paid" and settings.SITE_URL:
         key = "paid_link"
     return texts[key].format(
-        link=f"{settings.SITE_URL}/o/{order.number}",
+        link=f"{settings.SITE_URL}/o/{order.public_id}",
         name=order.first_name.strip() or "دوست",
-        order=order.number,
+        order=order.public_id,  # never the internal sequential number
         total=f"{order.total:,}",
         tracking=order.tracking_code,
     )

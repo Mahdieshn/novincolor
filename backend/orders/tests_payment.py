@@ -41,7 +41,7 @@ def place_order(client, quantity=1, stock=10):
         content_type="application/json",
     )
     body = r.json()
-    return Order.objects.get(number=body["order"]["number"]), body["access_token"], p
+    return Order.objects.get(public_id=body["order"]["number"]), body["access_token"], p
 
 
 @override_settings(DEBUG=True, PAYMENT_GATEWAYS=["dev"])
@@ -49,7 +49,7 @@ class PaymentFlowTests(TestCase):
     def setUp(self):
         cache.clear()
         self.order, self.token, self.product = place_order(self.client)
-        self.pay_url = f"/api/orders/{self.order.number}/pay/"
+        self.pay_url = f"/api/orders/{self.order.public_id}/pay/"
 
     def pay(self, **over):
         data = {"gateway": "dev", "access_token": self.token}
@@ -77,21 +77,21 @@ class PaymentFlowTests(TestCase):
         location = urlparse(r["Location"])
         self.assertEqual(location.path, "/payment/result")
         query = parse_qs(location.query)
-        self.assertEqual((query["status"], query["order"]), (["success"], [self.order.number]))
+        self.assertEqual((query["status"], query["order"]), (["success"], [self.order.public_id]))
         self.order.refresh_from_db()
         payment.refresh_from_db()
         self.assertEqual(self.order.status, "paid")
         self.assertIsNotNone(self.order.paid_at)
         self.assertEqual(payment.status, "succeeded")
         # The token in the redirect can read the order, and now shows the payment status.
-        detail = self.client.get(f"/api/orders/{self.order.number}/", {"token": query["token"][0]})
+        detail = self.client.get(f"/api/orders/{self.order.public_id}/", {"token": query["token"][0]})
         self.assertEqual(detail.json()["status"], "paid")
 
     def test_owner_detail_shows_payment(self):
         self.pay()
         self.callback(Payment.objects.get().pk, "ok")
         self.client.force_login(self.order.user)
-        body = self.client.get(f"/api/orders/{self.order.number}/").json()
+        body = self.client.get(f"/api/orders/{self.order.public_id}/").json()
         self.assertEqual(body["payment"]["gateway"], "dev")
         self.assertTrue(body["payment"]["reference"])
 
@@ -177,7 +177,7 @@ class PaymentFlowTests(TestCase):
         payment = Payment.objects.get()
         r = self.client.get("/api/payments/dev-bank/", {"payment": payment.pk, "callback": "http://x/cb"})
         self.assertEqual(r.status_code, 200)
-        self.assertIn(self.order.number, r.content.decode())
+        self.assertIn(self.order.public_id, r.content.decode())
 
     def test_pay_requires_csrf(self):
         from django.test import Client

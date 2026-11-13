@@ -9,7 +9,14 @@ from django.utils import timezone
 
 TOKEN_LIFETIME = timedelta(hours=24)
 NUMBER_PREFIX = "NC-"
-NUMBER_OFFSET = 100000
+NUMBER_OFFSET = 1000  # the first order (pk 1) gets NC-1001
+# No 0/O/1/I/L: the code is read aloud and typed by customers.
+PUBLIC_ID_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
+PUBLIC_ID_LENGTH = 8
+
+
+def new_public_id():
+    return "".join(secrets.choice(PUBLIC_ID_ALPHABET) for _ in range(PUBLIC_ID_LENGTH))
 
 
 def hash_token(token):
@@ -24,9 +31,13 @@ class Order(models.Model):
         SHIPPED = "shipped", "ارسال‌شده"
         CANCELLED = "cancelled", "لغوشده"
 
-    # "NC-100245". Derived from the primary key right after insert, so it is unique
-    # and short; it is NOT secret (guests need `access_token` to read an order).
+    # "NC-1245". Derived from the primary key right after insert, so it is unique, short and in order.
+    # INTERNAL: only staff (admin, exports, logs) see it. Customers must never get it, or they could
+    # count our orders.
     number = models.CharField("شماره سفارش", max_length=20, unique=True, null=True, blank=True)
+    # "K3J9XQ2M". Random code that customers see (API `number`, URLs, SMS). Not guessable, but still
+    # not a credential: guests need `access_token` to read an order.
+    public_id = models.CharField("کد سفارش مشتری", max_length=12, unique=True, editable=False, default=new_public_id)
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL, verbose_name="مشتری", on_delete=models.PROTECT, related_name="orders"
     )

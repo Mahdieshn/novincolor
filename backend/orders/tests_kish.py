@@ -61,7 +61,7 @@ class KishTests(TestCase):
     def setUp(self):
         cache.clear()
         self.order, self.token, _ = place_order(self.client)  # 100000 toman
-        self.pay_url = f"/api/orders/{self.order.number}/pay/"
+        self.pay_url = f"/api/orders/{self.order.public_id}/pay/"
 
     def start(self):
         with patch(POST, return_value={"responseCode": "00", "result": {"token": "KTOK"}}) as m:

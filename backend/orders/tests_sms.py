@@ -34,7 +34,7 @@ class OrderSmsTests(TestCase):
         self.assertEqual(url, "https://api.sms.ir/v1/send/bulk")
         self.assertEqual(body["mobiles"], ["09123456789"])
         self.assertEqual(body["lineNumber"], 30002000)
-        self.assertIn(order.number, body["messageText"])
+        self.assertIn(order.public_id, body["messageText"])
         self.assertIn("آماده", body["messageText"])
         self.assertEqual(m.call_args.kwargs["headers"]["X-API-KEY"], "KEY")
 
@@ -54,14 +54,14 @@ class OrderSmsTests(TestCase):
         order, token, _ = place_order(self.client)
         with patch(POST, return_value=OK) as m, self.captureOnCommitCallbacks(execute=True):
             r = self.client.post(
-                f"/api/orders/{order.number}/pay/", {"gateway": "dev", "access_token": token}, content_type="application/json"
+                f"/api/orders/{order.public_id}/pay/", {"gateway": "dev", "access_token": token}, content_type="application/json"
             )
             self.assertEqual(r.status_code, 200, r.content)
             payment = order.payments.get()
             self.client.get("/api/payments/callback/dev/", {"payment": payment.pk, "result": "ok"})
         order.refresh_from_db()
         self.assertEqual(order.status, "paid")
-        self.assertIn(order.number, m.call_args.args[1]["messageText"])
+        self.assertIn(order.public_id, m.call_args.args[1]["messageText"])
         self.assertIn("100,000", m.call_args.args[1]["messageText"])
 
     def test_paid_message_has_short_link_only_when_site_url_is_set(self):
@@ -69,7 +69,7 @@ class OrderSmsTests(TestCase):
 
         order = make_order(self.customer, status="paid")
         with override_settings(SITE_URL="https://shop.test"):
-            self.assertIn(f"https://shop.test/o/{order.number}", render(order, "paid"))
+            self.assertIn(f"https://shop.test/o/{order.public_id}", render(order, "paid"))
         with override_settings(SITE_URL=""):
             self.assertNotIn("/o/", render(order, "paid"))
 

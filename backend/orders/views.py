@@ -142,7 +142,7 @@ class OrderListView(ListAPIView):
 @api_view(["GET"])
 @permission_classes([AllowAny])
 def order_detail(request, number):
-    order = Order.objects.prefetch_related("items").filter(number=number).first()
+    order = Order.objects.prefetch_related("items").filter(public_id=number).first()
     if order is None:
         raise Http404
     owner = request.user.is_authenticated and order.user_id == request.user.id
