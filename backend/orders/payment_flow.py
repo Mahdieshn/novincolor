@@ -8,6 +8,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from .models import Order, Payment
+from .notifications import notify_order
 
 log = logging.getLogger(__name__)
 
@@ -62,8 +63,11 @@ def settle_payment(payment_id, gateway, params):
             order.payment_gateway = payment.gateway
             order.payment_reference = payment.reference
             order.save()
+            notify_order(order, "paid")
         else:
             # Money arrived for an order that is not waiting for it (cancelled meanwhile, or paid twice).
+            payment.needs_refund = True
+            payment.save(update_fields=["needs_refund"])
             log.error(
                 "Payment %s succeeded but order %s is %s: needs a manual refund", payment.pk, order.number, order.status
             )

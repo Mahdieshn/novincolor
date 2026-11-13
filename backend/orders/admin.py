@@ -38,20 +38,39 @@ class PaymentInline(admin.TabularInline):
         return False
 
 
+@admin.register(Payment)
+class PaymentAdmin(admin.ModelAdmin):
+    """Read-only list of payment attempts. Filter on "نیاز به بازگشت وجه" to find money that must be refunded by hand."""
+
+    list_display = ["id", "order", "gateway", "amount", "status", "needs_refund", "reference", "created_at"]
+    list_filter = ["needs_refund", "status", "gateway"]
+    search_fields = ["reference", "order__number", "order__public_id", "order__phone"]
+    readonly_fields = [f.name for f in Payment._meta.fields]
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+
 @admin.register(Order)
 class OrderAdmin(admin.ModelAdmin):
-    list_display = ["number", "status", "first_name", "last_name", "phone", "total", "created_at"]
+    list_display = ["number", "public_id", "status", "first_name", "last_name", "phone", "total", "created_at"]
     list_filter = ["status", "created_at"]
-    search_fields = ["number", "phone", "last_name", "payment_reference"]
+    search_fields = ["number", "public_id", "phone", "last_name", "payment_reference"]
     date_hierarchy = "created_at"
     inlines = [OrderItemInline, PaymentInline]
     # Money, identity and status are history: status changes go through the actions below so stock and
     # the allowed order of steps are respected. Staff can still correct the shipping details and note.
     readonly_fields = [
-        "number", "status", "user", "subtotal", "shipping_cost", "total", "payment_gateway",
+        "number", "public_id", "status", "user", "subtotal", "shipping_cost", "total", "payment_gateway",
         "payment_reference", "paid_at", "created_at", "updated_at",
     ]
-    actions = ["mark_processing", "mark_shipped", "mark_delivered", "cancel_unpaid", "export_csv"]
+    actions = ["mark_processing", "mark_shipped", "cancel_unpaid", "export_csv"]
 
     def has_add_permission(self, request):
         return False
@@ -81,10 +100,6 @@ class OrderAdmin(admin.ModelAdmin):
     @admin.action(description="تغییر وضعیت به «ارسال‌شده»")
     def mark_shipped(self, request, queryset):
         self._advance(request, queryset, Order.Status.SHIPPED)
-
-    @admin.action(description="تغییر وضعیت به «تحویل‌شده»")
-    def mark_delivered(self, request, queryset):
-        self._advance(request, queryset, Order.Status.DELIVERED)
 
     @admin.action(description="لغو سفارش‌های پرداخت‌نشده و بازگرداندن موجودی")
     def cancel_unpaid(self, request, queryset):

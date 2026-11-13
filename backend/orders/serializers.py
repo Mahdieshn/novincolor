@@ -133,6 +133,8 @@ class OrderItemSerializer(serializers.ModelSerializer):
 
 
 class OrderSummarySerializer(serializers.ModelSerializer):
+    # The customer-facing random code. The internal sequential number (Order.number) is never exposed.
+    number = serializers.CharField(source="public_id", read_only=True)
     status_label = serializers.CharField()
     items_count = serializers.SerializerMethodField()
 
@@ -175,6 +177,7 @@ class OrderDetailSerializer(OrderSummarySerializer):
     class Meta(OrderSummarySerializer.Meta):
         fields = OrderSummarySerializer.Meta.fields + [
             "paid_at",
+            "tracking_code",
             "subtotal",
             "shipping_cost",
             "items",

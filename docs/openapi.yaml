@@ -779,9 +779,7 @@ components:
       properties:
         number:
           type: string
-          nullable: true
-          title: شماره سفارش
-          maxLength: 20
+          readOnly: true
         status:
           allOf:
           - $ref: '#/components/schemas/StatusEnum'
@@ -806,6 +804,10 @@ components:
           format: date-time
           nullable: true
           title: زمان پرداخت
+        tracking_code:
+          type: string
+          title: کد رهگیری مرسوله
+          maxLength: 50
         subtotal:
           type: integer
           maximum: 2147483647
@@ -824,6 +826,7 @@ components:
       - created_at
       - items
       - items_count
+      - number
       - status_label
       - subtotal
       - total
@@ -868,9 +871,7 @@ components:
       properties:
         number:
           type: string
-          nullable: true
-          title: شماره سفارش
-          maxLength: 20
+          readOnly: true
         status:
           allOf:
           - $ref: '#/components/schemas/StatusEnum'
@@ -893,6 +894,7 @@ components:
       required:
       - created_at
       - items_count
+      - number
       - status_label
       - total
     OtpRequested:
@@ -1187,7 +1189,6 @@ components:
       - paid
       - processing
       - shipped
-      - delivered
       - cancelled
       type: string
       description: |-
@@ -1195,7 +1196,6 @@ components:
         * `paid` - پرداخت‌شده
         * `processing` - در حال آماده‌سازی
         * `shipped` - ارسال‌شده
-        * `delivered` - تحویل‌شده
         * `cancelled` - لغوشده
     Throttled:
       type: object

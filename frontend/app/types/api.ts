@@ -85,7 +85,6 @@ export type OrderStatus =
   | 'paid'
   | 'processing'
   | 'shipped'
-  | 'delivered'
   | 'cancelled'
 
 export interface OrderItem {
@@ -99,7 +98,7 @@ export interface OrderItem {
 }
 
 export interface OrderSummary {
-  number: string // "NC-100245"
+  number: string // "K3J9XQ2M"
   status: OrderStatus
   status_label: string // Persian text, show as is
   created_at: string
@@ -109,6 +108,7 @@ export interface OrderSummary {
 
 export interface OrderDetail extends OrderSummary {
   paid_at: string | null
+  tracking_code: string      // postal tracking code once shipped, else ""
   subtotal: number
   shipping_cost: number
   items: OrderItem[]

@@ -40,6 +40,7 @@ MAX_ORDERS_PER_PHONE_PER_HOUR = 10
     responses={200: CartOutSerializer, 400: OpenApiResponse(description="Malformed body")},
 )
 @api_view(["POST"])
+@permission_classes([AllowAny])
 def cart_validate(request):
     serializer = CartValidateInSerializer(data=request.data)
     serializer.is_valid(raise_exception=True)
@@ -142,7 +143,7 @@ class OrderListView(ListAPIView):
 @api_view(["GET"])
 @permission_classes([AllowAny])
 def order_detail(request, number):
-    order = Order.objects.prefetch_related("items").filter(number=number).first()
+    order = Order.objects.prefetch_related("items").filter(public_id=number).first()
     if order is None:
         raise Http404
     owner = request.user.is_authenticated and order.user_id == request.user.id

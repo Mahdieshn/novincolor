@@ -3,6 +3,7 @@ from django.db.models.functions import Coalesce
 from drf_spectacular.utils import OpenApiParameter, OpenApiResponse, extend_schema
 from rest_framework import generics
 from rest_framework.exceptions import ValidationError
+from rest_framework.permissions import AllowAny
 
 from .models import Brand, Category, Product
 from .serializers import (
@@ -52,6 +53,7 @@ def active_products():
 
 @extend_schema(tags=["catalog"], summary="List categories (not paginated)")
 class CategoryListView(generics.ListAPIView):
+    permission_classes = [AllowAny]
     serializer_class = CategorySerializer
     pagination_class = None
 
@@ -63,6 +65,7 @@ class CategoryListView(generics.ListAPIView):
 
 @extend_schema(tags=["catalog"], summary="List brands (not paginated)")
 class BrandListView(generics.ListAPIView):
+    permission_classes = [AllowAny]
     serializer_class = BrandSerializer
     pagination_class = None
     queryset = Brand.objects.all()
@@ -94,6 +97,7 @@ class ProductListView(generics.ListAPIView):
     Several values of the same filter are OR-ed (any of these brands); different filters are AND-ed.
     """
 
+    permission_classes = [AllowAny]
     serializer_class = ProductListSerializer
 
     def get_queryset(self):
@@ -125,6 +129,7 @@ class ProductListView(generics.ListAPIView):
     responses={200: ProductDetailSerializer, 404: OpenApiResponse(description="Unknown or inactive product")},
 )
 class ProductDetailView(generics.RetrieveAPIView):
+    permission_classes = [AllowAny]
     serializer_class = ProductDetailSerializer
     lookup_field = "slug"
     lookup_url_kwarg = "slug"

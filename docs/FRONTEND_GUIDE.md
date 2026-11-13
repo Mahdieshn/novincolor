@@ -232,7 +232,6 @@ export type OrderStatus =
   | 'paid'
   | 'processing'
   | 'shipped'
-  | 'delivered'
   | 'cancelled'
 
 export interface OrderItem {
@@ -246,7 +245,7 @@ export interface OrderItem {
 }
 
 export interface OrderSummary {
-  number: string             // "NC-100245"
+  number: string             // "K3J9XQ2M"
   status: OrderStatus
   status_label: string       // Persian text, show as is
   created_at: string
@@ -256,6 +255,7 @@ export interface OrderSummary {
 
 export interface OrderDetail extends OrderSummary {
   paid_at: string | null
+  tracking_code: string      // postal tracking code once shipped, else ""
   subtotal: number
   shipping_cost: number
   items: OrderItem[]
@@ -496,7 +496,7 @@ Errors: `404` unknown order or no access, `400` unknown or disabled gateway, `40
 **The return trip is not an API call.** The bank sends the browser to the backend (`/api/payments/callback/<gateway>/`), which verifies the payment with the bank, updates the order and redirects to the frontend:
 
 ```
-/payment/result?order=NC-100245&status=success&token=k3J9...
+/payment/result?order=K3J9XQ2M&status=success&token=k3J9...
 /payment/result?status=failed                      (no order known)
 ```
 

@@ -13,6 +13,7 @@ from catalog.models import Product
 
 from .cart import check_cart
 from .models import Order, OrderItem
+from .notifications import notify_order
 
 
 class CartProblems(Exception):
@@ -93,16 +94,16 @@ def cancel_order(order):
 NEXT_STATUS = {
     Order.Status.PAID: {Order.Status.PROCESSING, Order.Status.SHIPPED},
     Order.Status.PROCESSING: {Order.Status.SHIPPED},
-    Order.Status.SHIPPED: {Order.Status.DELIVERED},
 }
 
 
 @transaction.atomic
 def advance_order(order, target):
-    """Move a paid order forward (paid -> processing -> shipped -> delivered). Raises ValueError otherwise."""
+    """Move a paid order forward (paid -> processing -> shipped). Raises ValueError otherwise."""
     order = Order.objects.select_for_update().get(pk=order.pk)
     if target not in NEXT_STATUS.get(order.status, set()):
         raise ValueError(f"{order.status} -> {target} is not allowed")
     order.status = target
     order.save(update_fields=["status", "updated_at"])
+    notify_order(order, target)  # no-op for statuses without a message
     return order

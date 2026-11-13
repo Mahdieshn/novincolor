@@ -8,8 +8,14 @@ from django.db import models
 from django.utils import timezone
 
 TOKEN_LIFETIME = timedelta(hours=24)
-NUMBER_PREFIX = "NC-"
-NUMBER_OFFSET = 100000
+FIRST_ORDER_NUMBER = 1000  # the first order (pk 1) gets number 1000
+# No 0/O/1/I/L: the code is read aloud and typed by customers.
+PUBLIC_ID_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
+PUBLIC_ID_LENGTH = 8
+
+
+def new_public_id():
+    return "".join(secrets.choice(PUBLIC_ID_ALPHABET) for _ in range(PUBLIC_ID_LENGTH))
 
 
 def hash_token(token):
@@ -22,12 +28,15 @@ class Order(models.Model):
         PAID = "paid", "پرداخت‌شده"
         PROCESSING = "processing", "در حال آماده‌سازی"
         SHIPPED = "shipped", "ارسال‌شده"
-        DELIVERED = "delivered", "تحویل‌شده"
         CANCELLED = "cancelled", "لغوشده"
 
-    # "NC-100245". Derived from the primary key right after insert, so it is unique
-    # and short; it is NOT secret (guests need `access_token` to read an order).
+    # "1245". Derived from the primary key right after insert, so it is unique, short and in order.
+    # INTERNAL: only staff (admin, exports, logs) see it. Customers must never get it, or they could
+    # count our orders.
     number = models.CharField("شماره سفارش", max_length=20, unique=True, null=True, blank=True)
+    # "K3J9XQ2M". Random code that customers see (API `number`, URLs, SMS). Not guessable, but still
+    # not a credential: guests need `access_token` to read an order.
+    public_id = models.CharField("کد سفارش مشتری", max_length=12, unique=True, editable=False, default=new_public_id)
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL, verbose_name="مشتری", on_delete=models.PROTECT, related_name="orders"
     )
@@ -50,6 +59,7 @@ class Order(models.Model):
     payment_gateway = models.CharField("درگاه", max_length=20, blank=True)
     payment_reference = models.CharField("شناسه پرداخت", max_length=100, blank=True)
     paid_at = models.DateTimeField("زمان پرداخت", null=True, blank=True)
+    tracking_code = models.CharField("کد رهگیری مرسوله", max_length=50, blank=True)
 
     # Only a hash of the guest token is stored; the token itself is shown once.
     access_token_hash = models.CharField(max_length=64, blank=True, editable=False)
@@ -77,7 +87,7 @@ class Order(models.Model):
     def save(self, *args, **kwargs):
         super().save(*args, **kwargs)
         if not self.number:
-            self.number = f"{NUMBER_PREFIX}{NUMBER_OFFSET + self.pk}"
+            self.number = str(FIRST_ORDER_NUMBER + self.pk - 1)
             super().save(update_fields=["number"])
 
     @property
@@ -144,6 +154,8 @@ class Payment(models.Model):
     raw = models.JSONField("پاسخ بانک", default=dict, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     verified_at = models.DateTimeField(null=True, blank=True)
+    # Money arrived for an order that was not waiting for it (cancelled meanwhile, or paid twice): refund by hand.
+    needs_refund = models.BooleanField("نیاز به بازگشت وجه", default=False, db_index=True)
 
     class Meta:
         verbose_name = "پرداخت"
