@@ -23,6 +23,7 @@ export interface Brand {
   id: number
   name: string
   slug: string
+  image: string | null
 }
 
 export interface ImageRef {
@@ -37,6 +38,7 @@ export interface CategoryRef {
 }
 
 export interface Category extends CategoryRef {
+  image: string | null
   product_count: number // active products only
   seo_title: string // may be ""
   seo_description: string // may be ""

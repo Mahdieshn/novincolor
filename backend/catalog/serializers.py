@@ -4,18 +4,26 @@ from rest_framework import serializers
 from .models import Brand, Category, Product, ProductImage
 
 
-class CategorySerializer(serializers.ModelSerializer):
+class ImageUrlMixin(serializers.Serializer):
+    image = serializers.SerializerMethodField()
+
+    @extend_schema_field(serializers.CharField(allow_null=True))
+    def get_image(self, obj):
+        return obj.image.url if obj.image else None
+
+
+class CategorySerializer(ImageUrlMixin, serializers.ModelSerializer):
     product_count = serializers.IntegerField(read_only=True)
 
     class Meta:
         model = Category
-        fields = ["id", "name", "slug", "product_count", "seo_title", "seo_description"]
+        fields = ["id", "name", "slug", "image", "product_count", "seo_title", "seo_description"]
 
 
-class BrandSerializer(serializers.ModelSerializer):
+class BrandSerializer(ImageUrlMixin, serializers.ModelSerializer):
     class Meta:
         model = Brand
-        fields = ["id", "name", "slug"]
+        fields = ["id", "name", "slug", "image"]
 
 
 class ImageSerializer(serializers.ModelSerializer):

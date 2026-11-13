@@ -7,6 +7,7 @@ class Category(models.Model):
     slug = models.CharField("نامک", max_length=255, unique=True)
     legacy_id = models.PositiveIntegerField(null=True, blank=True, unique=True, editable=False)
     sort_order = models.PositiveIntegerField("ترتیب", default=0)
+    image = models.ImageField("تصویر", upload_to="categories/", null=True, blank=True)
     seo_title = models.CharField("عنوان سئو", max_length=255, blank=True)
     seo_description = models.CharField("توضیح سئو", max_length=500, blank=True)
 
@@ -22,6 +23,7 @@ class Category(models.Model):
 class Brand(models.Model):
     name = models.CharField("نام", max_length=200, unique=True)
     slug = models.CharField("نامک", max_length=255, unique=True)
+    image = models.ImageField("تصویر", upload_to="brands/", null=True, blank=True)
 
     class Meta:
         ordering = ["name"]
