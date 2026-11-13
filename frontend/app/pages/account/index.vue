@@ -32,24 +32,39 @@ async function logout() {
 </script>
 
 <template>
-  <section class="auth-card">
-    <h1>حساب کاربری</h1>
-    <p>شماره موبایل: <bdi dir="ltr">{{ auth.user.value?.phone }}</bdi></p>
-    <p><NuxtLink to="/account/orders">سفارش‌های من</NuxtLink></p>
+  <div class="mx-auto grid max-w-lg gap-6">
+    <h1 class="text-2xl font-bold">حساب کاربری</h1>
 
-    <form @submit.prevent="save">
-      <label for="first_name">نام</label>
-      <input id="first_name" v-model="form.first_name" type="text" autocomplete="given-name">
-      <label for="last_name">نام خانوادگی</label>
-      <input id="last_name" v-model="form.last_name" type="text" autocomplete="family-name">
-      <label for="email">ایمیل (اختیاری)</label>
-      <input id="email" v-model="form.email" type="email" dir="ltr" autocomplete="email">
-      <button type="submit" :disabled="saving">ذخیره</button>
+    <section class="flex flex-wrap items-center justify-between gap-3 rounded-xl border p-4">
+      <p class="text-sm">شماره موبایل: <bdi dir="ltr" class="font-medium">{{ auth.user.value?.phone }}</bdi></p>
+      <Button as-child variant="outline" size="sm"><NuxtLink to="/account/orders">سفارش‌های من</NuxtLink></Button>
+    </section>
+
+    <form class="grid gap-4 rounded-xl border p-4" @submit.prevent="save">
+      <h2 class="font-bold">اطلاعات شخصی</h2>
+      <div class="grid gap-4 sm:grid-cols-2">
+        <div class="grid gap-2">
+          <Label for="first_name">نام</Label>
+          <Input id="first_name" v-model="form.first_name" type="text" autocomplete="given-name" />
+        </div>
+        <div class="grid gap-2">
+          <Label for="last_name">نام خانوادگی</Label>
+          <Input id="last_name" v-model="form.last_name" type="text" autocomplete="family-name" />
+        </div>
+      </div>
+      <div class="grid gap-2">
+        <Label for="email">ایمیل (اختیاری)</Label>
+        <Input id="email" v-model="form.email" type="email" dir="ltr" autocomplete="email" />
+      </div>
+      <div class="flex items-center gap-3">
+        <Button type="submit" :disabled="saving">{{ saving ? 'در حال ذخیره...' : 'ذخیره' }}</Button>
+        <p v-if="message" class="text-sm text-green-700" role="status">{{ message }}</p>
+        <p v-if="error" class="text-sm text-destructive" role="alert">{{ error }}</p>
+      </div>
     </form>
 
-    <p v-if="message" class="ok" role="status">{{ message }}</p>
-    <p v-if="error" class="error" role="alert">{{ error }}</p>
-
-    <button type="button" class="link" @click="logout">خروج از حساب</button>
-  </section>
+    <div>
+      <Button type="button" variant="outline" @click="logout">خروج از حساب</Button>
+    </div>
+  </div>
 </template>
