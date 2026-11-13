@@ -149,7 +149,7 @@ Type any valid Iranian mobile number (`09xxxxxxxxx`); the account is created on 
 
 ## Payment gateways
 
-Codes are listed in `PAYMENT_GATEWAYS` (comma separated). `dev` is a fake bank that only works with `DEBUG=True`. `saderat` needs `SADERAT_TERMINAL_ID` (8 digits from the bank) and `PUBLIC_BASE_URL` (the public site address, used to build the callback URL). Adding a bank means one file in `backend/orders/payments/`.
+Codes are listed in `PAYMENT_GATEWAYS` (comma separated). `dev` is a fake bank that only works with `DEBUG=True`. `saderat` needs `SADERAT_TERMINAL_ID` (8 digits from the bank) and `PUBLIC_BASE_URL` (the public site address, used to build the callback URL). `kish` (IranKish) needs `KISH_TERMINAL_ID`, `KISH_PASSWORD`, `KISH_ACCEPTOR_ID` and `KISH_PUBLIC_KEY` (the bank's RSA public key, PEM; in `.env` write it on one line with `\n` between lines). Adding a bank means one file in `backend/orders/payments/`.
 
 ## Tests
 

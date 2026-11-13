@@ -21,7 +21,10 @@ from core.money import toman_to_rial
 from .base import Gateway, GatewayError, PayStart, VerifyResult
 from .http import post_form
 
-# Default host sepehr.shaparak.ir is the one the live WordPress shop uses today; the bank's PHP sample uses mabna.shaparak.ir.
+# Default host, pay URL (port 8080, no path) and the hidden field getMethod=1 are copied from the plugin that
+# works on the live WordPress shop today. The bank's PHP sample uses mabna.shaparak.ir and /pay instead.
+# getMethod=1 most likely tells the bank to return the browser to the callback with GET (that plugin reads
+# GET and POST alike); our callback view accepts both.
 # Same API either way, so the host is a setting (SADERAT_HOST). Use the one the bank tells you.
 
 
@@ -30,7 +33,7 @@ def token_url():
 
 
 def pay_url():
-    return f"https://{settings.SADERAT_HOST}:8080/pay"
+    return f"https://{settings.SADERAT_HOST}:8080"
 
 
 def advice_url():
@@ -69,7 +72,7 @@ class SaderatGateway(Gateway):
         token = _get(data, "Accesstoken")
         if not token or str(_get(data, "Status")) != "0":
             raise GatewayError(f"Saderat did not issue a token: {data}")
-        return PayStart(method="POST", url=pay_url(), fields={"TerminalID": self.terminal_id, "token": token}, token=token)
+        return PayStart(method="POST", url=pay_url(), fields={"TerminalID": self.terminal_id, "getMethod": "1", "token": token}, token=token)
 
     def payment_id(self, params):
         try:

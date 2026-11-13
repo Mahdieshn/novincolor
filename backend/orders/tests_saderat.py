@@ -62,8 +62,8 @@ class SaderatTests(TestCase):
             r.json(),
             {
                 "method": "POST",
-                "url": "https://sepehr.shaparak.ir:8080/pay",
-                "fields": {"TerminalID": TERMINAL, "token": "TOK123"},
+                "url": "https://sepehr.shaparak.ir:8080",
+                "fields": {"TerminalID": TERMINAL, "getMethod": "1", "token": "TOK123"},
             },
         )
         payment = Payment.objects.get()
@@ -78,7 +78,7 @@ class SaderatTests(TestCase):
         with override_settings(SADERAT_HOST="mabna.shaparak.ir"):
             r, m = self.start()
         self.assertEqual(m.call_args.args[0], "https://mabna.shaparak.ir:8081/V1/PeymentApi/GetToken")
-        self.assertEqual(r.json()["url"], "https://mabna.shaparak.ir:8080/pay")
+        self.assertEqual(r.json()["url"], "https://mabna.shaparak.ir:8080")
 
     def test_token_failure_gives_502(self):
         with patch("orders.payments.saderat.post_form", return_value={"Status": 5, "Accesstoken": ""}):

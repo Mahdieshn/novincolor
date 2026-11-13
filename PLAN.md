@@ -117,7 +117,9 @@
 - [x] تست‌ها (۲۰ تست؛ کل پروژه ۹۵)
 - [x] adapter بانک صادرات (`orders/payments/saderat.py`، تبدیل‌شده از نمونه PHP بانک: GetToken ← فرم POST به /pay ← callback ← Advice؛ مبلغ به ریال با `core.money`؛ TLS تأیید می‌شود؛ مبلغ با مقدار ذخیره‌شده خودمان مقایسه می‌شود نه مقدار برگشتی مرورگر؛ ۱۲ تست با mock)
 - [ ] تست واقعی adapter صادرات با ترمینال آزمایشی/واقعی (`SADERAT_TERMINAL_ID` در `.env`)؛ سؤال از بانک: sandbox، IP مجاز، و اینکه اگر Advice زده نشود تراکنش خودکار برگشت می‌خورد یا نه
-- [ ] adapter کیش: منتظر مستندات فنی کیش (مبلغ تومان→ریال با `core.money`)
+- [x] adapter کیش (`orders/payments/kish.py`، تبدیل‌شده از پلاگین ووکامرس ایران‌کیش که روی سایت فعلی کار می‌کند: توکن‌گیری JSON با authenticationEnvelope رمزنگاری‌شده با کلید عمومی بانک ← فرم POST با tokenIdentity ← callback ← confirmation؛ شناسه پرداخت ما در query آدرس برگشت می‌رود؛ ۱۳ تست با mock). وابستگی جدید: `cryptography`
+- [ ] تست واقعی کیش: `KISH_TERMINAL_ID`، `KISH_PASSWORD`، `KISH_ACCEPTOR_ID`، `KISH_PUBLIC_KEY` را از تنظیمات پلاگین فعلی در وردپرس بردارید و در `.env` بگذارید (نه در چت). از کیش بپرسید IP سرور خارجی مجاز است یا نه
+- [ ] سؤال از صادرات: آیا `getMethod=1` را حفظ کنیم (از پلاگین فعلی گرفته شد) و IP سرور جدید را به بانک بدهید (خطای -5 یعنی IP نامعتبر)
 - [ ] تنظیمات production: `PAYMENT_GATEWAYS=saderat,kish`، `PUBLIC_BASE_URL`، کلیدها فقط در `.env`، و timer برای `expire_orders`
 - [ ] مستندات فنی هر دو درگاه (PDF یا SDK که بانک داده) برای نوشتن adapterها؛ پروتکل هر کدام متفاوت است
 - [x] لایه `PaymentGateway` با یک adapter برای هر درگاه (مثل کانال‌های OTP)، تا درگاه‌ها قابل تعویض باشند و مشتری یکی را انتخاب کند یا یکی پیش‌فرض و دیگری پشتیبان باشد

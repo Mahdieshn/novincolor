@@ -13,9 +13,17 @@ def post_form(url, data, timeout=15):
 
     Certificates are always verified. Any network, HTTP or JSON problem becomes GatewayError.
     """
-    body = urllib.parse.urlencode(data).encode()
+    return _post(url, urllib.parse.urlencode(data).encode(), "application/x-www-form-urlencoded", timeout)
+
+
+def post_json(url, data, timeout=15):
+    """Same as post_form, but the request body is JSON."""
+    return _post(url, json.dumps(data).encode(), "application/json", timeout)
+
+
+def _post(url, body, content_type, timeout):
     request = urllib.request.Request(url, data=body, method="POST")
-    request.add_header("Content-Type", "application/x-www-form-urlencoded")
+    request.add_header("Content-Type", content_type)
     try:
         with urllib.request.urlopen(request, timeout=timeout) as response:
             return json.loads(response.read().decode("utf-8"))
