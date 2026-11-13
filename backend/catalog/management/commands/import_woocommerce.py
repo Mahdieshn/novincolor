@@ -14,7 +14,7 @@ import csv
 import json
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
-from urllib.parse import unquote, urlparse
+from urllib.parse import quote, unquote, urlparse, urlunparse
 
 from django.core.files.base import ContentFile
 from django.core.management.base import BaseCommand, CommandError
@@ -44,6 +44,8 @@ USER_AGENT = "Mozilla/5.0 (novincolor-import)"
 
 
 def fetch(url, method="GET", timeout=60):
+    parts = urlparse(url)
+    url = urlunparse(parts._replace(path=quote(unquote(parts.path), safe="/")))
     request = urllib.request.Request(url, method=method, headers={"User-Agent": USER_AGENT})
     return urllib.request.urlopen(request, timeout=timeout)
 
@@ -255,10 +257,14 @@ class Command(BaseCommand):
         done = skipped = failed = 0
         for row in rows:
             product = Product.objects.filter(legacy_id=to_int(row[COL["id"]])).first()
-            if not product or product.images.exists():
+            if not product:
                 skipped += 1
                 continue
+            have = set(product.images.values_list("sort_order", flat=True))
             for order, url in enumerate(self.image_urls(row)):
+                if order in have:
+                    skipped += 1
+                    continue
                 try:
                     with fetch(url) as response:
                         data = response.read()
@@ -271,5 +277,5 @@ class Command(BaseCommand):
                 image.image.save(filename, ContentFile(data), save=True)
                 done += 1
         self.stdout.write(
-            self.style.SUCCESS(f"Images downloaded: {done}, products skipped: {skipped}, failed: {failed}")
+            self.style.SUCCESS(f"Images downloaded: {done}, images already present: {skipped}, failed: {failed}")
         )
