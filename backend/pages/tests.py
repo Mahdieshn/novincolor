@@ -1,7 +1,7 @@
 from accounts.models import User
 from django.test import TestCase, override_settings
 
-from .models import ContactInfo, PageSection, StaticPage
+from .models import ContactInfo, StaticPage, parse_body
 from .serializers import tel_href
 
 
@@ -15,16 +15,23 @@ class PagesApiTests(TestCase):
     def test_unknown_page_is_404(self):
         self.assertEqual(self.client.get("/api/pages/nope/").status_code, 404)
 
-    def test_section_text_is_split_into_paragraphs_and_items(self):
+    def test_body_is_parsed_into_sections(self):
         page = StaticPage.objects.get(slug="about")
-        page.sections.all().delete()
-        PageSection.objects.create(
-            page=page, heading="الف", paragraphs="یک\n\nدو\r\n\r\nسه", items="x\n\n y \nz", sort_order=1
-        )
-        section = self.client.get("/api/pages/about/").json()["sections"][0]
-        self.assertEqual(section["heading"], "الف")
-        self.assertEqual(section["paragraphs"], ["یک", "دو", "سه"])
-        self.assertEqual(section["items"], ["x", "y", "z"])
+        page.body = "مقدمه\n\n## الف\nیک\nدو\n\nسه\n- x\n-  y \n\n## ب"
+        page.save()
+        sections = self.client.get("/api/pages/about/").json()["sections"]
+        self.assertEqual(sections[0], {"heading": "", "paragraphs": ["مقدمه"], "items": []})
+        self.assertEqual(sections[1], {"heading": "الف", "paragraphs": ["یک\nدو", "سه"], "items": ["x", "y"]})
+        self.assertEqual(sections[2], {"heading": "ب", "paragraphs": [], "items": []})
+        self.assertEqual(parse_body(""), [])
+
+    def test_seeded_text_is_kept(self):
+        faq = self.client.get("/api/pages/faq/").json()["sections"]
+        self.assertEqual(len(faq), 11)
+        self.assertTrue(all(s["heading"] and len(s["paragraphs"]) == 1 for s in faq))
+        about = self.client.get("/api/pages/about/").json()["sections"]
+        self.assertEqual(about[-1]["heading"], "تعهدات ما")
+        self.assertEqual(len(about[-1]["items"]), 5)
 
     def test_edit_shows_up_immediately_and_seo_title_falls_back_to_title(self):
         page = StaticPage.objects.get(slug="terms")
@@ -71,10 +78,8 @@ class PagesAdminTests(TestCase):
         info = ContactInfo.objects.get()
         self.assertEqual(self.client.get(f"/admin/pages/contactinfo/{info.pk}/change/").status_code, 200)
 
-    def test_contact_page_has_no_section_editor(self):
-        page = StaticPage.objects.get(slug="contact")
+    def test_page_text_is_one_field(self):
+        page = StaticPage.objects.get(slug="faq")
         html = self.client.get(f"/admin/pages/staticpage/{page.pk}/change/").content.decode()
-        self.assertNotIn("sections-TOTAL_FORMS", html)
-        faq = StaticPage.objects.get(slug="faq")
-        html = self.client.get(f"/admin/pages/staticpage/{faq.pk}/change/").content.decode()
-        self.assertIn("sections-TOTAL_FORMS", html)
+        self.assertIn('name="body"', html)
+        self.assertNotIn("TOTAL_FORMS", html)

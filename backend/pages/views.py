@@ -17,7 +17,7 @@ from .serializers import ContactInfoSerializer, StaticPageSerializer
 class StaticPageView(generics.RetrieveAPIView):
     permission_classes = [AllowAny]
     serializer_class = StaticPageSerializer
-    queryset = StaticPage.objects.prefetch_related("sections")
+    queryset = StaticPage.objects.all()
     lookup_field = "slug"
 
 

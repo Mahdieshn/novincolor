@@ -1124,27 +1124,6 @@ components:
       required:
       - created
       - user
-    PageSection:
-      type: object
-      properties:
-        heading:
-          type: string
-          title: عنوان
-          description: 'در صفحه سوالات متداول: خود سوال'
-          maxLength: 255
-        paragraphs:
-          type: array
-          items:
-            type: string
-          readOnly: true
-        items:
-          type: array
-          items:
-            type: string
-          readOnly: true
-      required:
-      - items
-      - paragraphs
     PaginatedOrderSummaryList:
       type: object
       required:
@@ -1655,9 +1634,7 @@ components:
           title: توضیح سئو
           maxLength: 500
         sections:
-          type: array
-          items:
-            $ref: '#/components/schemas/PageSection'
+          type: string
           readOnly: true
       required:
       - sections

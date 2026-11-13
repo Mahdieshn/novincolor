@@ -1,28 +1,19 @@
+from django import forms
 from django.contrib import admin
+from django.db import models
 
-from .models import ContactInfo, PageSection, SocialLink, StaticPage
-
-
-class PageSectionInline(admin.StackedInline):
-    model = PageSection
-    extra = 0
-    fields = ("sort_order", "heading", "paragraphs", "items")
+from .models import ContactInfo, SocialLink, StaticPage
 
 
 @admin.register(StaticPage)
 class StaticPageAdmin(admin.ModelAdmin):
+    formfield_overrides = {models.TextField: {"widget": forms.Textarea(attrs={"rows": 25, "style": "width: 95%; line-height: 1.9"})}}
     list_display = ("title", "slug", "updated_at")
     readonly_fields = ("slug", "updated_at")
     fieldsets = (
-        (None, {"fields": ("slug", "title", "intro")}),
+        (None, {"fields": ("slug", "title", "intro", "body")}),
         ("سئو", {"fields": ("seo_title", "description")}),
     )
-    inlines = [PageSectionInline]
-
-    def get_inlines(self, request, obj):
-        # The contact page has no text sections: its details are edited under "اطلاعات تماس".
-        return [] if obj and obj.slug == StaticPage.Slug.CONTACT else self.inlines
-
     def has_add_permission(self, request):
         return False
 

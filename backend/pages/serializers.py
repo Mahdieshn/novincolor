@@ -2,7 +2,7 @@ import re
 
 from rest_framework import serializers
 
-from .models import ContactInfo, PageSection, SocialLink, StaticPage, split_lines, split_paragraphs
+from .models import ContactInfo, SocialLink, StaticPage, parse_body
 
 _DIGITS = str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "01234567890123456789")
 
@@ -15,24 +15,15 @@ def tel_href(display):
     return "tel:+98" + digits[1:] if digits.startswith("0") else "tel:+" + digits
 
 
-class PageSectionSerializer(serializers.ModelSerializer):
-    paragraphs = serializers.SerializerMethodField()
-    items = serializers.SerializerMethodField()
-
-    class Meta:
-        model = PageSection
-        fields = ["heading", "paragraphs", "items"]
-
-    def get_paragraphs(self, obj) -> list[str]:
-        return split_paragraphs(obj.paragraphs)
-
-    def get_items(self, obj) -> list[str]:
-        return split_lines(obj.items)
+class PageSectionSerializer(serializers.Serializer):
+    heading = serializers.CharField()
+    paragraphs = serializers.ListField(child=serializers.CharField())
+    items = serializers.ListField(child=serializers.CharField())
 
 
 class StaticPageSerializer(serializers.ModelSerializer):
     seo_title = serializers.SerializerMethodField()
-    sections = PageSectionSerializer(many=True, read_only=True)
+    sections = serializers.SerializerMethodField()
 
     class Meta:
         model = StaticPage
@@ -40,6 +31,9 @@ class StaticPageSerializer(serializers.ModelSerializer):
 
     def get_seo_title(self, obj) -> str:
         return obj.seo_title or obj.title
+
+    def get_sections(self, obj) -> list[PageSectionSerializer]:
+        return parse_body(obj.body)
 
 
 class PhoneSerializer(serializers.Serializer):

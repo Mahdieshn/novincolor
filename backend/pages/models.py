@@ -1,15 +1,45 @@
-import re
-
 from django.db import models
 
 
-def split_paragraphs(text):
-    """Paragraphs are separated by a blank line."""
-    return [p.strip() for p in re.split(r"\n\s*\n", (text or "").replace("\r\n", "\n")) if p.strip()]
+def parse_body(text):
+    """Turn the page text written in the admin into sections.
 
+    A line starting with `## ` begins a section (on the FAQ page: a question). A line starting with `- ` is a
+    bullet. Any other lines are paragraphs, separated by a blank line. Text before the first `##` is a section
+    without a heading.
+    """
+    sections = []
+    current = None
+    para = []
 
-def split_lines(text):
-    return [line.strip() for line in (text or "").splitlines() if line.strip()]
+    def flush():
+        if para and current is not None:
+            current["paragraphs"].append("\n".join(para))
+        para.clear()
+
+    def start(heading=""):
+        nonlocal current
+        flush()
+        current = {"heading": heading, "paragraphs": [], "items": []}
+        sections.append(current)
+
+    for raw in (text or "").replace("\r\n", "\n").split("\n"):
+        line = raw.strip()
+        if line.startswith("## "):
+            start(line[3:].strip())
+        elif not line:
+            flush()
+        elif line.startswith("- "):
+            flush()
+            if current is None:
+                start()
+            current["items"].append(line[2:].strip())
+        else:
+            if current is None:
+                start()
+            para.append(line)
+    flush()
+    return sections
 
 
 class StaticPage(models.Model):
@@ -30,6 +60,12 @@ class StaticPage(models.Model):
     intro = models.TextField("متن ابتدای صفحه", blank=True, help_text="اختیاری؛ زیر عنوان نمایش داده می‌شود.")
     seo_title = models.CharField("عنوان سئو", max_length=255, blank=True, help_text="خالی بماند، عنوان صفحه استفاده می‌شود.")
     description = models.CharField("توضیح سئو", max_length=500, blank=True)
+    body = models.TextField(
+        "متن صفحه",
+        blank=True,
+        help_text="عنوان هر بخش را با ## شروع کنید (در سوالات متداول: خود سوال و زیر آن پاسخ). "
+        "پاراگراف‌ها را با یک خط خالی جدا کنید. هر مورد فهرست نقطه‌ای را در یک خط با - شروع کنید.",
+    )
     updated_at = models.DateTimeField("آخرین ویرایش", auto_now=True)
 
     class Meta:
@@ -39,27 +75,6 @@ class StaticPage(models.Model):
 
     def __str__(self):
         return self.title
-
-
-class PageSection(models.Model):
-    """A block of a page: a heading with paragraphs and/or a bullet list. On the FAQ page, a section is one
-    question (heading) with its answer (paragraphs)."""
-
-    page = models.ForeignKey(StaticPage, on_delete=models.CASCADE, related_name="sections")
-    sort_order = models.PositiveIntegerField("ترتیب", default=0)
-    heading = models.CharField("عنوان", max_length=255, blank=True, help_text="در صفحه سوالات متداول: خود سوال")
-    paragraphs = models.TextField(
-        "متن", blank=True, help_text="پاراگراف‌ها را با یک خط خالی از هم جدا کنید. در صفحه سوالات متداول: پاسخ."
-    )
-    items = models.TextField("فهرست نقطه‌ای", blank=True, help_text="هر مورد در یک خط.")
-
-    class Meta:
-        verbose_name = "بخش"
-        verbose_name_plural = "بخش‌ها"
-        ordering = ["sort_order", "id"]
-
-    def __str__(self):
-        return self.heading or f"بخش {self.pk}"
 
 
 class ContactInfo(models.Model):
