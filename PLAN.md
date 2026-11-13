@@ -147,7 +147,8 @@
 ## A7 — پیامک (sms.ir)
 
 - [ ] از پشتیبانی بپرس: برای OTP کدام خط/API (تأیید با قالب) به شماره‌های بلاک‌شده تبلیغات هم می‌رسد
-- [ ] کانال `sms` برای OTP (کلید API فقط در `.env`)
+- [x] کانال `sms` برای OTP (`SmsIrChannel` در `accounts/channels.py`، API رسمی `POST https://api.sms.ir/v1/send/verify` با قالب؛ ۴ تست با mock). فقط وقتی `SMSIR_API_KEY` در `.env` باشد فعال می‌شود
+- [ ] در پنل sms.ir یک «قالب تأیید» بسازید (متن مثلاً «کد ورود نوین کالر: #CODE#») و `SMSIR_API_KEY`، `SMSIR_OTP_TEMPLATE_ID` و (اگر اسم پارامتر قالب فرق دارد) `SMSIR_OTP_PARAMETER` را در `.env` بگذارید؛ سپس `OTP_DEFAULT_CHANNEL=sms`
 - [ ] پیامک وضعیت سفارش (ثبت، ارسال)
 - [ ] تست با چند شماره و اپراتور مختلف
 

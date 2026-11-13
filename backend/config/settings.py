@@ -169,7 +169,12 @@ SESSION_COOKIE_AGE = 60 * 60 * 24 * 30
 
 # One-time login codes. Channels are enabled by name; "console" prints the code
 # in the server log and only works with DEBUG=True.
+SMSIR_API_KEY = env("SMSIR_API_KEY", default="")
+SMSIR_OTP_TEMPLATE_ID = env("SMSIR_OTP_TEMPLATE_ID", default="")  # template made in the sms.ir panel
+SMSIR_OTP_PARAMETER = env("SMSIR_OTP_PARAMETER", default="CODE")  # the parameter name used in that template
 OTP_CHANNELS = {"console": "accounts.channels.ConsoleChannel"}
+if SMSIR_API_KEY:
+    OTP_CHANNELS["sms"] = "accounts.channels.SmsIrChannel"
 OTP_DEFAULT_CHANNEL = env("OTP_DEFAULT_CHANNEL", default="console")
 OTP_LENGTH = 6
 OTP_TTL = 120  # seconds a code stays valid
