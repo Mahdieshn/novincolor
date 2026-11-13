@@ -9,6 +9,7 @@ from django.utils import timezone
 
 from accounts.models import User
 from catalog.models import Product
+from core.models import City
 
 from .models import Order, Payment
 from .payments import Gateway, GatewayError, PayStart, REGISTRY, VerifyResult
@@ -36,7 +37,12 @@ def place_order(client, quantity=1, stock=10):
         {
             "items": [{"product": p.id, "quantity": quantity}],
             "customer": {"first_name": "علی", "last_name": "رضایی", "phone": "09123456789"},
-            "shipping": {"province": "تهران", "city": "تهران", "address": "خیابان", "postal_code": "1234567890"},
+            "shipping": {
+                "province": City.objects.get(name="تهران", province__name="تهران").province_id,
+                "city": City.objects.get(name="تهران", province__name="تهران").id,
+                "address": "خیابان",
+                "postal_code": "1234567890",
+            },
         },
         content_type="application/json",
     )

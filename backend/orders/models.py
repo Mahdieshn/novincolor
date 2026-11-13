@@ -46,10 +46,21 @@ class Order(models.Model):
     first_name = models.CharField("نام", max_length=150)
     last_name = models.CharField("نام خانوادگی", max_length=150)
     phone = models.CharField("موبایل", max_length=11, db_index=True)
+    # Names are a snapshot (printed on invoices, kept if a city is renamed or removed); the `_ref`
+    # keys point at the standard rows when the order was placed through checkout. Old and imported
+    # orders only have the names.
     province = models.CharField("استان", max_length=100)
     city = models.CharField("شهر", max_length=100)
+    province_ref = models.ForeignKey(
+        "core.Province", verbose_name="استان (استاندارد)", null=True, blank=True, on_delete=models.SET_NULL,
+        related_name="+", editable=False,
+    )
+    city_ref = models.ForeignKey(
+        "core.City", verbose_name="شهر (استاندارد)", null=True, blank=True, on_delete=models.SET_NULL,
+        related_name="+", editable=False,
+    )
     address = models.TextField("نشانی")
-    postal_code = models.CharField("کد پستی", max_length=10)
+    postal_code = models.CharField("کد پستی", max_length=10, blank=True)
     note = models.TextField("توضیحات مشتری", blank=True)
 
     subtotal = models.PositiveIntegerField("جمع اقلام (تومان)")

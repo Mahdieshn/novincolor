@@ -4,6 +4,8 @@ Newest first. Every change to a response shape, a URL, a parameter or a status c
 
 ## 2026-11-14
 
+- New: `GET /api/pages/<slug>/` (`about`, `contact`, `faq`, `terms`, `privacy`) returns `{slug, title, intro, seo_title, description, sections: [{heading, paragraphs[], items[]}]}`, and `GET /api/contact/` returns `{phone{display,href}, mobile{display,href}, email, address, social[{label,href,handle}]}`. Staff edit all of this in the admin panel ("صفحه‌های ثابت" and "اطلاعات تماس"), so the text of these pages no longer lives in the frontend. On `faq`, each section is one question (`heading`) with its answer (`paragraphs`). Unknown slug: `404`.
+
 - Payment gateway `kish` (IranKish) is implemented. `POST /api/orders/<number>/pay/` with `{"gateway": "kish"}` returns `method: "POST"` with `fields {tokenIdentity}`; submit it as a hidden form, same as `saderat`. Nothing else changes for the frontend.
 
 - Payment gateway `saderat` (Bank Saderat) is implemented. `POST /api/orders/<number>/pay/` with `{"gateway": "saderat"}` returns `method: "POST"` with `fields {TerminalID, token}`; submit them as a hidden form. Nothing else changes for the frontend.

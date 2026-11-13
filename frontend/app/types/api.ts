@@ -8,6 +8,17 @@ export interface Paginated<T> {
   results: T[]
 }
 
+export interface City {
+  id: number
+  name: string
+}
+
+export interface Province {
+  id: number
+  name: string
+  cities: City[]
+}
+
 export interface Brand {
   id: number
   name: string
@@ -122,7 +133,7 @@ export interface OrderDetail extends OrderSummary {
 export interface CheckoutRequest {
   items: { product: number; quantity: number; price?: number }[]
   customer: { first_name: string; last_name: string; phone?: string } // phone required for guests
-  shipping: { province: string; city: string; address: string; postal_code: string }
+  shipping: { province: number; city: number; address: string; postal_code?: string } // ids from /api/provinces/
   note?: string
 }
 

@@ -261,7 +261,7 @@ export interface OrderDetail extends OrderSummary {
   items: OrderItem[]
   // Only for the signed-in owner (absent when read with an access token):
   customer?: { first_name: string; last_name: string; phone: string }
-  shipping?: { province: string; city: string; address: string; postal_code: string }
+  shipping?: { province: string; city: string; address: string; postal_code: string } // names; postal_code may be ""
   note?: string
   payment?: { gateway: string; reference: string } | null
 }
@@ -269,7 +269,7 @@ export interface OrderDetail extends OrderSummary {
 export interface CheckoutRequest {
   items: { product: number; quantity: number; price?: number }[]
   customer: { first_name: string; last_name: string; phone?: string } // phone required for guests, ignored when signed in
-  shipping: { province: string; city: string; address: string; postal_code: string }
+  shipping: { province: number; city: number; address: string; postal_code?: string } // ids from GET /api/provinces/
   note?: string
 }
 
@@ -441,13 +441,15 @@ Creates an order from the cart. The server recomputes every price and **reserves
 {
   "items": [ { "product": 396, "quantity": 2, "price": 920000 } ],
   "customer": { "first_name": "علی", "last_name": "رضایی", "phone": "09123456789" },
-  "shipping": { "province": "تهران", "city": "تهران", "address": "خیابان ...", "postal_code": "1234567890" },
+  "shipping": { "province": 8, "city": 112, "address": "خیابان ...", "postal_code": "1234567890" },
   "note": ""
 }
 ```
 
 - Signed in: the order belongs to the session user; `customer.phone` is ignored (the account phone is used). Names are still required.
 - Guest: `customer.phone` is required. The order is attached to an **unverified** account for that number. This gives the guest no access to anyone's history.
+- `shipping.province` and `shipping.city` are ids from `GET /api/provinces/` (every province with its `cities: [{id, name}]`). The city must belong to the province. The order response returns their names as text.
+- `shipping.postal_code` is optional (omit it or send `""`); if sent it must be 10 digits.
 - Persian digits are accepted in `phone` and `postal_code`; the server normalises them.
 
 `201`:

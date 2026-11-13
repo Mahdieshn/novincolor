@@ -276,6 +276,22 @@ paths:
             1, "code": "out_of_stock", "message": "..."}]}`'
         '429':
           description: Too many orders
+  /api/contact/:
+    get:
+      operationId: contact_retrieve
+      summary: Shop contact details (contact page and footer)
+      tags:
+      - pages
+      security:
+      - sessionCookie: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContactInfo'
+          description: ''
   /api/health/:
     get:
       operationId: health_retrieve
@@ -396,6 +412,138 @@ paths:
           description: Order is not waiting for payment
         '502':
           description: Gateway unreachable
+  /api/pages/{slug}/:
+    get:
+      operationId: pages_retrieve
+      description: Edited by staff in the admin panel. In `faq` each section is one
+        question (`heading`) and its answer (`paragraphs`).
+      summary: Text of a static page (about, contact, faq, terms, privacy)
+      parameters:
+      - in: path
+        name: slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - pages
+      security:
+      - sessionCookie: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaticPage'
+          description: ''
+        '404':
+          description: Unknown page
+  /api/post-categories/:
+    get:
+      operationId: post_categories_list
+      summary: List blog categories (not paginated)
+      tags:
+      - blog
+      security:
+      - sessionCookie: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PostCategory'
+          description: ''
+  /api/post-tags/:
+    get:
+      operationId: post_tags_list
+      summary: List blog tags (not paginated)
+      tags:
+      - blog
+      security:
+      - sessionCookie: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Tag'
+          description: ''
+  /api/posts/:
+    get:
+      operationId: posts_list
+      summary: List published posts (paginated, newest first)
+      parameters:
+      - in: query
+        name: category
+        schema:
+          type: string
+        description: Category slug
+      - name: page
+        required: false
+        in: query
+        description: یک شماره صفحه‌ در مجموعه نتایج صفحه‌بندی شده.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: تعداد نتایج برای نمایش در هر صفحه.
+        schema:
+          type: integer
+      - in: query
+        name: q
+        schema:
+          type: string
+        description: Search in title and excerpt
+      - in: query
+        name: tag
+        schema:
+          type: string
+        description: Tag slug
+      tags:
+      - blog
+      security:
+      - sessionCookie: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedPostListList'
+          description: ''
+  /api/posts/{slug}/:
+    get:
+      operationId: posts_retrieve
+      description: '`content` is HTML, already cleaned on the server (safe to render
+        as HTML).'
+      summary: Post detail by Persian slug
+      parameters:
+      - in: path
+        name: slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - blog
+      security:
+      - sessionCookie: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PostDetail'
+          description: ''
+        '404':
+          description: Unknown, draft or not yet published
   /api/products/:
     get:
       operationId: products_list
@@ -505,6 +653,26 @@ paths:
           description: ''
         '404':
           description: Unknown or inactive product
+  /api/provinces/:
+    get:
+      operationId: provinces_list
+      description: Every province with its cities, for the checkout address selects
+        (about 1000 rows in total).
+      summary: Provinces with their cities
+      tags:
+      - core
+      security:
+      - sessionCookie: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Province'
+          description: ''
 components:
   schemas:
     Attribute:
@@ -706,6 +874,19 @@ components:
       required:
       - access_token
       - order
+    City:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          title: نام
+          maxLength: 100
+      required:
+      - id
+      - name
     CodeEnum:
       enum:
       - unavailable
@@ -718,6 +899,35 @@ components:
         * `out_of_stock` - out_of_stock
         * `insufficient_stock` - insufficient_stock
         * `price_changed` - price_changed
+    ContactInfo:
+      type: object
+      properties:
+        phone:
+          allOf:
+          - $ref: '#/components/schemas/Phone'
+          readOnly: true
+        mobile:
+          allOf:
+          - $ref: '#/components/schemas/Phone'
+          readOnly: true
+        email:
+          title: ایمیل
+          oneOf:
+          - type: string
+            format: email
+            maxLength: 254
+          - type: string
+            maxLength: 0
+        address:
+          type: string
+          title: نشانی
+        social:
+          type: string
+          readOnly: true
+      required:
+      - mobile
+      - phone
+      - social
     CsrfResponse:
       type: object
       properties:
@@ -937,6 +1147,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/OrderSummary'
+    PaginatedPostListList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/PostList'
     PaginatedProductListList:
       type: object
       required:
@@ -1005,6 +1238,173 @@ components:
       - fields
       - method
       - url
+    Phone:
+      type: object
+      properties:
+        display:
+          type: string
+        href:
+          type: string
+      required:
+      - display
+      - href
+    PostCategory:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          title: نام
+          maxLength: 200
+        slug:
+          type: string
+          title: نامک
+          maxLength: 255
+        post_count:
+          type: integer
+          readOnly: true
+        seo_title:
+          type: string
+          title: عنوان سئو
+          maxLength: 255
+        seo_description:
+          type: string
+          title: توضیح سئو
+          maxLength: 500
+      required:
+      - id
+      - name
+      - post_count
+      - slug
+    PostDetail:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        title:
+          type: string
+          title: عنوان
+          maxLength: 255
+        slug:
+          type: string
+          title: نامک
+          maxLength: 255
+        excerpt:
+          type: string
+          title: خلاصه
+          description: چند خط برای لیست مقاله‌ها
+        cover:
+          type: object
+          nullable: true
+          properties:
+            url:
+              type: string
+            alt:
+              type: string
+          readOnly: true
+        category:
+          allOf:
+          - $ref: '#/components/schemas/CategoryRef'
+          readOnly: true
+          nullable: true
+        tags:
+          type: array
+          items:
+            $ref: '#/components/schemas/TagRef'
+          readOnly: true
+        author:
+          type: string
+          readOnly: true
+        published_at:
+          type: string
+          format: date-time
+          nullable: true
+          title: زمان انتشار
+          description: خالی بماند، هنگام انتشار همان لحظه ثبت می‌شود. زمان آینده یعنی
+            انتشار زمان‌بندی‌شده.
+        content:
+          type: string
+          title: متن مقاله
+        seo_title:
+          type: string
+          readOnly: true
+        seo_description:
+          type: string
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - author
+      - category
+      - content
+      - cover
+      - id
+      - seo_description
+      - seo_title
+      - slug
+      - tags
+      - title
+      - updated_at
+    PostList:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        title:
+          type: string
+          title: عنوان
+          maxLength: 255
+        slug:
+          type: string
+          title: نامک
+          maxLength: 255
+        excerpt:
+          type: string
+          title: خلاصه
+          description: چند خط برای لیست مقاله‌ها
+        cover:
+          type: object
+          nullable: true
+          properties:
+            url:
+              type: string
+            alt:
+              type: string
+          readOnly: true
+        category:
+          allOf:
+          - $ref: '#/components/schemas/CategoryRef'
+          readOnly: true
+          nullable: true
+        tags:
+          type: array
+          items:
+            $ref: '#/components/schemas/TagRef'
+          readOnly: true
+        author:
+          type: string
+          readOnly: true
+        published_at:
+          type: string
+          format: date-time
+          nullable: true
+          title: زمان انتشار
+          description: خالی بماند، هنگام انتشار همان لحظه ثبت می‌شود. زمان آینده یعنی
+            انتشار زمان‌بندی‌شده.
+      required:
+      - author
+      - category
+      - cover
+      - id
+      - slug
+      - tags
+      - title
     ProductDetail:
       type: object
       properties:
@@ -1150,6 +1550,25 @@ components:
       - name
       - price
       - slug
+    Province:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          title: نام
+          maxLength: 100
+        cities:
+          type: array
+          items:
+            $ref: '#/components/schemas/City'
+          readOnly: true
+      required:
+      - cities
+      - id
+      - name
     RequestOTPRequest:
       type: object
       properties:
@@ -1164,25 +1583,64 @@ components:
       type: object
       properties:
         province:
-          type: string
-          minLength: 1
-          maxLength: 100
+          type: integer
         city:
-          type: string
-          minLength: 1
-          maxLength: 100
+          type: integer
         address:
           type: string
           minLength: 1
           maxLength: 1000
         postal_code:
           type: string
-          minLength: 1
+          default: ''
       required:
       - address
       - city
-      - postal_code
       - province
+    SlugEnum:
+      enum:
+      - about
+      - contact
+      - faq
+      - terms
+      - privacy
+      type: string
+      description: |-
+        * `about` - درباره ما
+        * `contact` - تماس با ما
+        * `faq` - سوالات متداول
+        * `terms` - قوانین و مقررات
+        * `privacy` - سیاست حفظ حریم خصوصی
+    StaticPage:
+      type: object
+      properties:
+        slug:
+          allOf:
+          - $ref: '#/components/schemas/SlugEnum'
+          title: صفحه
+        title:
+          type: string
+          title: عنوان صفحه
+          maxLength: 255
+        intro:
+          type: string
+          title: متن ابتدای صفحه
+          description: اختیاری؛ زیر عنوان نمایش داده می‌شود.
+        seo_title:
+          type: string
+          readOnly: true
+        description:
+          type: string
+          title: توضیح سئو
+          maxLength: 500
+        sections:
+          type: string
+          readOnly: true
+      required:
+      - sections
+      - seo_title
+      - slug
+      - title
     StatusEnum:
       enum:
       - pending_payment
@@ -1197,6 +1655,46 @@ components:
         * `processing` - در حال آماده‌سازی
         * `shipped` - ارسال‌شده
         * `cancelled` - لغوشده
+    Tag:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          title: نام
+          maxLength: 100
+        slug:
+          type: string
+          title: نامک
+          maxLength: 255
+        post_count:
+          type: integer
+          readOnly: true
+      required:
+      - id
+      - name
+      - post_count
+      - slug
+    TagRef:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          title: نام
+          maxLength: 100
+        slug:
+          type: string
+          title: نامک
+          maxLength: 255
+      required:
+      - id
+      - name
+      - slug
     Throttled:
       type: object
       properties:

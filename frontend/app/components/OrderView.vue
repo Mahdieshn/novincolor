@@ -117,7 +117,7 @@ async function startPayment() {
         <h2 class="mb-2 font-bold">تحویل</h2>
         <p>{{ order.customer.first_name }} {{ order.customer.last_name }} — <bdi dir="ltr">{{ order.customer.phone }}</bdi></p>
         <p class="text-muted-foreground">{{ order.shipping.province }}، {{ order.shipping.city }}، {{ order.shipping.address }}</p>
-        <p class="text-muted-foreground">کد پستی: <bdi dir="ltr">{{ order.shipping.postal_code }}</bdi></p>
+        <p v-if="order.shipping.postal_code" class="text-muted-foreground">کد پستی: <bdi dir="ltr">{{ order.shipping.postal_code }}</bdi></p>
       </section>
 
       <section v-if="order.status === 'pending_payment'" class="rounded-xl border p-4">

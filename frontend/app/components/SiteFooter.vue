@@ -1,7 +1,6 @@
 <script setup lang="ts">
-import { contact } from '~/content/site'
-
 const { data: categories } = await useCategories()
+const { data: contact } = await useContact()
 </script>
 
 <template>
@@ -33,12 +32,12 @@ const { data: categories } = await useCategories()
         </ul>
       </nav>
 
-      <div>
+      <div v-if="contact">
         <p class="mb-3 font-display text-xl font-bold text-brand-orange">تماس</p>
         <ul class="grid gap-1.5 text-sm">
-          <li><a :href="contact.phone.href" class="hover:text-white"><bdi dir="ltr">{{ contact.phone.display }}</bdi></a></li>
-          <li><a :href="`mailto:${contact.email}`" class="hover:text-white"><bdi dir="ltr">{{ contact.email }}</bdi></a></li>
-          <li class="leading-6">{{ contact.address }}</li>
+          <li v-if="contact.phone.display"><a :href="contact.phone.href" class="hover:text-white"><bdi dir="ltr">{{ contact.phone.display }}</bdi></a></li>
+          <li v-if="contact.email"><a :href="`mailto:${contact.email}`" class="hover:text-white"><bdi dir="ltr">{{ contact.email }}</bdi></a></li>
+          <li v-if="contact.address" class="whitespace-pre-line leading-6">{{ contact.address }}</li>
         </ul>
       </div>
     </div>
