@@ -1,0 +1,17 @@
+# API changelog
+
+Newest first. Every change to a response shape, a URL, a parameter or a status code is listed here, and `openapi.yaml` is regenerated in the same commit. Entries are marked **breaking** when existing frontend code must change.
+
+## 2026-11-13
+
+- Catalog API live: `GET /api/categories/`, `GET /api/brands/`, `GET /api/products/`, `GET /api/products/<slug>/`.
+- Product `status` is stored as `1` active / `0` inactive. The API only returns active products, so nothing changes for clients.
+- Pagination `next`/`previous` are **relative links** (`/api/products/?page=2`), not absolute URLs.
+- `404` bodies are Persian: `{"detail": "یافت نشد."}`. All DRF messages (401, invalid page, required field) are Persian too. The one exception is CSRF failures (`CSRF Failed: ...`), documented in the guide.
+- Product descriptions had literal `\n` text from the WooCommerce import; imported again with proper line breaks.
+- OpenAPI schema added: `docs/openapi.yaml`, Swagger UI at `/api/docs/` (only when the backend runs with `DEBUG=True`).
+- Draft contracts published for cart validation, checkout, payment and orders: [API_DRAFTS.md](API_DRAFTS.md).
+
+## Earlier
+
+- Auth API live: `GET /api/auth/csrf/`, `POST /api/auth/otp/request/`, `POST /api/auth/otp/verify/`, `GET|PATCH /api/auth/me/`, `POST /api/auth/logout/`.

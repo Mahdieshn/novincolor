@@ -140,3 +140,21 @@ class CatalogAPITests(TestCase):
 
     def test_write_methods_not_allowed(self):
         self.assertEqual(self.client.post("/api/products/", {}).status_code, 405)
+
+
+class ApiContractTests(TestCase):
+    def test_404_message_is_persian(self):
+        r = self.client.get("/api/products/nope/")
+        self.assertEqual(r.json(), {"detail": "یافت نشد."})
+
+    def test_pagination_links_are_relative(self):
+        for i in range(3):
+            make_product(slug=f"p{i}", name=f"p{i}")
+        body = self.client.get("/api/products/", {"page_size": 1}).json()
+        self.assertEqual(body["next"], "/api/products/?page=2&page_size=1")
+        self.assertIsNone(body["previous"])
+
+    def test_clean_html_fixes_woocommerce_line_breaks(self):
+        from catalog.management.commands.import_woocommerce import clean_html
+
+        self.assertEqual(clean_html("<ul>\r\n <li>a</li>\n</ul> "), "<ul>\n <li>a</li>\n</ul>")

@@ -60,6 +60,11 @@ def to_int(value, default=None):
         return default
 
 
+def clean_html(text):
+    """WooCommerce's CSV writes line breaks as a literal backslash-n (often after a real CR)."""
+    return text.replace("\r\n", "\n").replace("\\n", "\n").replace("\r", "").strip()
+
+
 def make_slug(text):
     return slugify(text, allow_unicode=True) or "item"
 
@@ -191,8 +196,8 @@ class Command(BaseCommand):
                     "name": name,
                     "slug": slug,
                     "sku": row[COL["sku"]].strip(),
-                    "short_description": row[COL["short"]].strip(),
-                    "description": row[COL["description"]].strip(),
+                    "short_description": clean_html(row[COL["short"]]),
+                    "description": clean_html(row[COL["description"]]),
                     "price": price,
                     "sale_price": sale,
                     "stock": stock,

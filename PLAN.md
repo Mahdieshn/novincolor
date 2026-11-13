@@ -58,10 +58,11 @@
 
 ## A0 — مرتب‌سازی و پایه API (کوچک، همین حالا)
 
-- [ ] به‌روزرسانی README ریشه: Postgres، OTP، اجرای تست‌ها
-- [ ] `ALTER USER novincolor CREATEDB;` تا تست‌ها روی Postgres هم اجرا شوند
-- [ ] مستندات خودکار API با `drf-spectacular`: schema در `/api/schema/` و صفحه `/api/docs/` (فقط در `DEBUG` یا پشت ورود staff)، و ثبت endpointهای `accounts` در آن
-- [ ] تنظیمات پایه DRF: صفحه‌بندی استاندارد، فرمت یکدست خطا، `DEFAULT_PERMISSION_CLASSES` ایمن‌تر
+- [x] به‌روزرسانی README ریشه (Postgres، OTP، seed_demo، import، تست‌ها) + `docs/FRONTEND_GUIDE.md` کامل، `docs/API_DRAFTS.md`، `docs/API_CHANGELOG.md`
+- [x] `ALTER USER novincolor CREATEDB;` (انجام شد؛ تست‌ها روی Postgres اجرا می‌شوند)
+- [x] مستندات خودکار API با `drf-spectacular`: `/api/schema/` و `/api/docs/` (فقط با `DEBUG=True`) و فایل `docs/openapi.yaml` که با `manage.py spectacular --file ../docs/openapi.yaml --validate` دوباره ساخته می‌شود (هر تغییر پاسخ API ← بازسازی + ثبت در `API_CHANGELOG.md`)
+- [x] تنظیمات پایه DRF: صفحه‌بندی استاندارد (لینک‌های نسبی)، پیام‌های فارسی برای ۴۰۴/۴۰۱ و خطاهای DRF (`LANGUAGE_CODE=fa`)
+- [ ] `DEFAULT_PERMISSION_CLASSES` ایمن‌تر (فعلاً هر view صریحاً مجوز می‌گیرد)
 - [ ] `ALLOWED_HOSTS` و `CSRF_TRUSTED_ORIGINS` برای لوکال در `.env.example` ثبت شود
 
 ## A1 — کاتالوگ محصول
@@ -78,12 +79,13 @@
 - [ ] فید ترب (بعد از API): آدرس صفحه، نام، قیمت نهایی، قیمت قبل از حراج، موجودی، تصویر، SKU، برند، دسته، بارکد؛ جزئیات از مستندات ترب
 - [x] API فقط‌خواندنی و عمومی: `GET /api/categories/`، `GET /api/brands/`، `GET /api/products/` (فیلتر `category`، `brand`، `q`، `in_stock`، `min_price`، `max_price`؛ مرتب‌سازی `newest`، `price`، `-price`؛ صفحه‌بندی `page` و `page_size` تا ۱۰۰)، `GET /api/products/<slug>/`. فقط محصولات فعال دیده می‌شوند و موجودی دقیق نمایش داده نمی‌شود (فقط `in_stock`)
 - [x] تست‌های API (۴۰ تست کل پروژه، روی Postgres)؛ `/media/` در dev از Django و از طریق پروکسی Nuxt سرو می‌شود
-- [ ] مستندات OpenAPI (با drf-spectacular در A0)
+- [x] مستندات OpenAPI
+- [x] دستور `seed_demo` (۱۲ محصول نمونه با تصویر placeholder) تا توسعه‌دهنده فرانت بدون داده واقعی کار کند
 
 ## A2 — سبد خرید (سمت بک‌اند)
 
 - [x] تصمیم: سبد سمت کلاینت (کوکی/localStorage)؛ سرور هنگام ثبت سفارش قیمت و موجودی را دوباره حساب می‌کند. به قیمتی که کلاینت می‌فرستد هرگز اعتماد نمی‌کنیم
-- [ ] `POST /api/cart/validate/`: ورودی `[{product, quantity}]`، خروجی قیمت و موجودی واقعی، جمع کل و خطای هر قلم
+- [ ] `POST /api/cart/validate/` طبق قرارداد پیش‌نویس در `docs/API_DRAFTS.md` (ورودی `items[{product, quantity, price?}]`؛ خروجی هر قلم با `problems[]`: unavailable، out_of_stock، insufficient_stock، price_changed). هر انحراف از آن قرارداد باید در `API_CHANGELOG.md` ثبت شود
 - [ ] تست‌ها: محصول غیرفعال، موجودی ناکافی، قیمت تغییرکرده
 
 ## A3 — سفارش و تسویه‌حساب

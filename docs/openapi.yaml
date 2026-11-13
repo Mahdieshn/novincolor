@@ -1,0 +1,700 @@
+openapi: 3.0.3
+info:
+  title: Novincolor API
+  version: 0.1.0
+  description: 'Storefront API. Read docs/FRONTEND_GUIDE.md first: it explains cookies,
+    CSRF, errors, pagination and money. All URLs end with a slash.'
+paths:
+  /api/auth/csrf/:
+    get:
+      operationId: auth_csrf_retrieve
+      description: Sets the csrftoken cookie; call once before the first POST.
+      summary: Set the CSRF cookie
+      tags:
+      - auth
+      security:
+      - sessionCookie: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CsrfResponse'
+          description: ''
+  /api/auth/logout/:
+    post:
+      operationId: auth_logout_create
+      summary: Sign out
+      tags:
+      - auth
+      security:
+      - sessionCookie: []
+      responses:
+        '204':
+          description: No response body
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+  /api/auth/me/:
+    get:
+      operationId: auth_me_retrieve
+      summary: Current user
+      tags:
+      - auth
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Not signed in
+    patch:
+      operationId: auth_me_partial_update
+      summary: Update name or email
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedProfileRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedProfileRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedProfileRequest'
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+          description: ''
+        '400':
+          description: Field errors
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+  /api/auth/otp/request/:
+    post:
+      operationId: auth_otp_request_create
+      summary: Send a login code
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RequestOTPRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/RequestOTPRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RequestOTPRequest'
+        required: true
+      security:
+      - sessionCookie: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OtpRequested'
+          description: ''
+        '400':
+          description: Invalid phone/channel or delivery failed
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Throttled'
+          description: Too many requests; see retry_after
+  /api/auth/otp/verify/:
+    post:
+      operationId: auth_otp_verify_create
+      summary: Verify the code and sign in (creates the account if new)
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VerifyOTPRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/VerifyOTPRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/VerifyOTPRequest'
+        required: true
+      security:
+      - sessionCookie: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OtpVerified'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Wrong, expired or exhausted code
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Account disabled, or CSRF failure
+  /api/brands/:
+    get:
+      operationId: brands_list
+      summary: List brands (not paginated)
+      tags:
+      - catalog
+      security:
+      - sessionCookie: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Brand'
+          description: ''
+  /api/categories/:
+    get:
+      operationId: categories_list
+      summary: List categories (not paginated)
+      tags:
+      - catalog
+      security:
+      - sessionCookie: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Category'
+          description: ''
+  /api/health/:
+    get:
+      operationId: health_retrieve
+      summary: Liveness check
+      tags:
+      - core
+      security:
+      - sessionCookie: []
+      - {}
+      responses:
+        '200':
+          description: No response body
+  /api/products/:
+    get:
+      operationId: products_list
+      description: 'Filters: category, brand (slugs), q, in_stock, min_price, max_price;
+        ordering: newest, price, -price.'
+      summary: List active products (paginated)
+      parameters:
+      - in: query
+        name: brand
+        schema:
+          type: string
+        description: Brand slug
+      - in: query
+        name: category
+        schema:
+          type: string
+        description: Category slug
+      - in: query
+        name: in_stock
+        schema:
+          type: boolean
+        description: '1/true: only products with stock'
+      - in: query
+        name: max_price
+        schema:
+          type: integer
+        description: Toman, compared with final_price
+      - in: query
+        name: min_price
+        schema:
+          type: integer
+        description: Toman, compared with final_price
+      - in: query
+        name: ordering
+        schema:
+          type: string
+          enum:
+          - -price
+          - default
+          - newest
+          - price
+        description: Default is the admin-defined order
+      - name: page
+        required: false
+        in: query
+        description: یک شماره صفحه‌ در مجموعه نتایج صفحه‌بندی شده.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: تعداد نتایج برای نمایش در هر صفحه.
+        schema:
+          type: integer
+      - in: query
+        name: q
+        schema:
+          type: string
+        description: Search in name, brand name, or exact SKU
+      tags:
+      - catalog
+      security:
+      - sessionCookie: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedProductListList'
+          description: ''
+        '400':
+          description: Invalid filter value
+  /api/products/{slug}/:
+    get:
+      operationId: products_retrieve
+      summary: Product detail by Persian slug
+      parameters:
+      - in: path
+        name: slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - catalog
+      security:
+      - sessionCookie: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductDetail'
+          description: ''
+        '404':
+          description: Unknown or inactive product
+components:
+  schemas:
+    Attribute:
+      type: object
+      properties:
+        name:
+          type: string
+        value:
+          type: string
+      required:
+      - name
+      - value
+    Brand:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          title: نام
+          maxLength: 200
+        slug:
+          type: string
+          title: نامک
+          maxLength: 255
+      required:
+      - id
+      - name
+      - slug
+    Category:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          title: نام
+          maxLength: 200
+        slug:
+          type: string
+          title: نامک
+          maxLength: 255
+        product_count:
+          type: integer
+          readOnly: true
+        seo_title:
+          type: string
+          title: عنوان سئو
+          maxLength: 255
+        seo_description:
+          type: string
+          title: توضیح سئو
+          maxLength: 500
+      required:
+      - id
+      - name
+      - product_count
+      - slug
+    CategoryRef:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          title: نام
+          maxLength: 200
+        slug:
+          type: string
+          title: نامک
+          maxLength: 255
+      required:
+      - id
+      - name
+      - slug
+    CsrfResponse:
+      type: object
+      properties:
+        channels:
+          type: array
+          items:
+            type: string
+      required:
+      - channels
+    Error:
+      type: object
+      properties:
+        detail:
+          type: string
+      required:
+      - detail
+    Image:
+      type: object
+      properties:
+        url:
+          type: string
+          readOnly: true
+        alt:
+          type: string
+          title: متن جایگزین
+          maxLength: 255
+      required:
+      - url
+    OtpRequested:
+      type: object
+      properties:
+        cooldown:
+          type: integer
+      required:
+      - cooldown
+    OtpVerified:
+      type: object
+      properties:
+        user:
+          $ref: '#/components/schemas/User'
+        created:
+          type: boolean
+      required:
+      - created
+      - user
+    PaginatedProductListList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProductList'
+    PatchedProfileRequest:
+      type: object
+      properties:
+        first_name:
+          type: string
+          title: نام
+          maxLength: 150
+        last_name:
+          type: string
+          title: نام خانوادگی
+          maxLength: 150
+        email:
+          title: ایمیل
+          oneOf:
+          - type: string
+            format: email
+            maxLength: 254
+          - type: string
+            maxLength: 0
+    ProductDetail:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          title: نام
+          maxLength: 255
+        slug:
+          type: string
+          title: نامک
+          maxLength: 255
+        price:
+          type: integer
+          readOnly: true
+        sale_price:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          nullable: true
+          title: قیمت حراج (تومان)
+        final_price:
+          type: integer
+          readOnly: true
+        in_stock:
+          type: boolean
+          readOnly: true
+        brand:
+          allOf:
+          - $ref: '#/components/schemas/Brand'
+          readOnly: true
+        image:
+          allOf:
+          - $ref: '#/components/schemas/Image'
+          nullable: true
+          readOnly: true
+        sku:
+          type: string
+          title: کد کالا (SKU)
+          maxLength: 100
+        barcode:
+          type: string
+          title: بارکد (GTIN)
+          maxLength: 20
+        short_description:
+          type: string
+          title: توضیح کوتاه
+        description:
+          type: string
+          title: توضیحات
+        weight_grams:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          nullable: true
+          title: وزن (گرم)
+        attributes:
+          type: array
+          items:
+            $ref: '#/components/schemas/Attribute'
+          readOnly: true
+        images:
+          type: array
+          items:
+            $ref: '#/components/schemas/Image'
+          readOnly: true
+        categories:
+          type: array
+          items:
+            $ref: '#/components/schemas/CategoryRef'
+          readOnly: true
+        seo_title:
+          type: string
+          readOnly: true
+        seo_description:
+          type: string
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - attributes
+      - brand
+      - categories
+      - final_price
+      - id
+      - image
+      - images
+      - in_stock
+      - name
+      - price
+      - seo_description
+      - seo_title
+      - slug
+      - updated_at
+    ProductList:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          title: نام
+          maxLength: 255
+        slug:
+          type: string
+          title: نامک
+          maxLength: 255
+        price:
+          type: integer
+          readOnly: true
+        sale_price:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          nullable: true
+          title: قیمت حراج (تومان)
+        final_price:
+          type: integer
+          readOnly: true
+        in_stock:
+          type: boolean
+          readOnly: true
+        brand:
+          allOf:
+          - $ref: '#/components/schemas/Brand'
+          readOnly: true
+        image:
+          allOf:
+          - $ref: '#/components/schemas/Image'
+          nullable: true
+          readOnly: true
+      required:
+      - brand
+      - final_price
+      - id
+      - image
+      - in_stock
+      - name
+      - price
+      - slug
+    RequestOTPRequest:
+      type: object
+      properties:
+        phone:
+          type: string
+          minLength: 1
+        channel:
+          type: string
+      required:
+      - phone
+    Throttled:
+      type: object
+      properties:
+        detail:
+          type: string
+        retry_after:
+          type: integer
+      required:
+      - detail
+      - retry_after
+    User:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        phone:
+          type: string
+          readOnly: true
+          title: شماره موبایل
+        first_name:
+          type: string
+          readOnly: true
+          title: نام
+        last_name:
+          type: string
+          readOnly: true
+          title: نام خانوادگی
+        email:
+          type: string
+          format: email
+          readOnly: true
+          title: ایمیل
+        is_staff:
+          type: boolean
+          readOnly: true
+      required:
+      - email
+      - first_name
+      - id
+      - is_staff
+      - last_name
+      - phone
+    VerifyOTPRequest:
+      type: object
+      properties:
+        phone:
+          type: string
+          minLength: 1
+        code:
+          type: string
+          minLength: 1
+          maxLength: 10
+      required:
+      - code
+      - phone
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: sessionid
+      description: Session cookie set by POST /api/auth/otp/verify/. Unsafe methods
+        (POST/PATCH/DELETE) must also send the csrftoken cookie value in the X-CSRFToken
+        header.

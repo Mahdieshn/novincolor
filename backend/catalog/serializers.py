@@ -1,3 +1,4 @@
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
 from .models import Brand, Category, Product, ProductImage
@@ -24,6 +25,7 @@ class ImageSerializer(serializers.ModelSerializer):
         model = ProductImage
         fields = ["url", "alt"]
 
+    @extend_schema_field(serializers.CharField())
     def get_url(self, obj):
         return obj.image.url
 
@@ -45,12 +47,19 @@ class ProductListSerializer(serializers.ModelSerializer):
         model = Product
         fields = ["id", "name", "slug", "price", "sale_price", "final_price", "in_stock", "brand", "image"]
 
+    @extend_schema_field(ImageSerializer(allow_null=True))
     def get_image(self, obj):
         images = list(obj.images.all())
         return ImageSerializer(images[0]).data if images else None
 
 
+class AttributeSerializer(serializers.Serializer):
+    name = serializers.CharField()
+    value = serializers.CharField()
+
+
 class ProductDetailSerializer(ProductListSerializer):
+    attributes = AttributeSerializer(many=True, read_only=True)
     images = ImageSerializer(many=True, read_only=True)
     categories = CategoryRefSerializer(many=True, read_only=True)
     seo_title = serializers.SerializerMethodField()
@@ -71,8 +80,10 @@ class ProductDetailSerializer(ProductListSerializer):
             "updated_at",
         ]
 
+    @extend_schema_field(serializers.CharField())
     def get_seo_title(self, obj):
         return obj.seo_title or obj.name
 
+    @extend_schema_field(serializers.CharField())
     def get_seo_description(self, obj):
         return obj.seo_description

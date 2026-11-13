@@ -1,5 +1,6 @@
 from django.db.models import Count, Q
 from django.db.models.functions import Coalesce
+from drf_spectacular.utils import OpenApiParameter, OpenApiResponse, extend_schema
 from rest_framework import generics
 from rest_framework.exceptions import ValidationError
 
@@ -41,6 +42,7 @@ def active_products():
     )
 
 
+@extend_schema(tags=["catalog"], summary="List categories (not paginated)")
 class CategoryListView(generics.ListAPIView):
     serializer_class = CategorySerializer
     pagination_class = None
@@ -51,12 +53,27 @@ class CategoryListView(generics.ListAPIView):
         )
 
 
+@extend_schema(tags=["catalog"], summary="List brands (not paginated)")
 class BrandListView(generics.ListAPIView):
     serializer_class = BrandSerializer
     pagination_class = None
     queryset = Brand.objects.all()
 
 
+@extend_schema(
+    tags=["catalog"],
+    summary="List active products (paginated)",
+    parameters=[
+        OpenApiParameter("category", str, description="Category slug"),
+        OpenApiParameter("brand", str, description="Brand slug"),
+        OpenApiParameter("q", str, description="Search in name, brand name, or exact SKU"),
+        OpenApiParameter("in_stock", bool, description="1/true: only products with stock"),
+        OpenApiParameter("min_price", int, description="Toman, compared with final_price"),
+        OpenApiParameter("max_price", int, description="Toman, compared with final_price"),
+        OpenApiParameter("ordering", str, enum=list(ORDERINGS), description="Default is the admin-defined order"),
+    ],
+    responses={200: ProductListSerializer(many=True), 400: OpenApiResponse(description="Invalid filter value")},
+)
 class ProductListView(generics.ListAPIView):
     """Filters: category, brand (slugs), q, in_stock, min_price, max_price; ordering: newest, price, -price."""
 
@@ -85,6 +102,11 @@ class ProductListView(generics.ListAPIView):
         return qs.distinct().order_by(*ORDERINGS[ordering])
 
 
+@extend_schema(
+    tags=["catalog"],
+    summary="Product detail by Persian slug",
+    responses={200: ProductDetailSerializer, 404: OpenApiResponse(description="Unknown or inactive product")},
+)
 class ProductDetailView(generics.RetrieveAPIView):
     serializer_class = ProductDetailSerializer
     lookup_field = "slug"
