@@ -1,10 +1,10 @@
-# Draft API contracts (payment only)
+# Draft API contracts (nothing pending)
 
 **Status: DRAFT v0.** The endpoints below do not exist yet. The shapes below are the agreed starting point so the frontend can be built against mocks in parallel with the backend. Every change to a draft is recorded in [API_CHANGELOG.md](API_CHANGELOG.md) before it ships; when an endpoint goes live it moves into [FRONTEND_GUIDE.md](FRONTEND_GUIDE.md) and `openapi.yaml`.
 
 Conventions are the same as the live API (see the guide, section 4): relative URLs with a trailing slash, JSON, integer toman, ISO UTC dates, Persian messages, CSRF header on every POST (including anonymous).
 
-Build order on the backend (see [PLAN.md](../PLAN.md)): ~~cart validation~~, ~~orders/checkout~~, ~~customer order list~~ (all done), so only **payment** is still a draft.
+Build order on the backend (done) (see [PLAN.md](../PLAN.md)): ~~cart validation~~, ~~orders/checkout~~, ~~customer order list~~ (all done), and **payment** is live too. This file now only keeps the open decisions below.
 
 ---
 
@@ -22,45 +22,7 @@ Build order on the backend (see [PLAN.md](../PLAN.md)): ~~cart validation~~, ~~o
 
 ## 3. Payment
 
-Two bank gateways (Bank Saderat, Kish). The browser is sent to the bank and the bank sends it back. The backend talks to the bank; the frontend never sees gateway secrets.
-
-### `POST /api/orders/<number>/pay/` (CSRF)
-
-Request:
-
-```json
-{ "gateway": "saderat", "access_token": "k3J9..." }
-```
-
-`access_token` is needed only for guests; a signed-in owner uses the session. `gateway` is one of the values the shop enables (initially `saderat`, `kish`).
-
-Response `200`:
-
-```json
-{
-  "method": "POST",
-  "url": "https://bank.example/pay",
-  "fields": { "Token": "abc123" }
-}
-```
-
-Banks differ, so the frontend handles the generic form:
-
-- `method: "GET"`: `window.location.href = url` (the server already put everything in the URL; `fields` is empty).
-- `method: "POST"`: build a hidden `<form method="POST" action="url">` with one hidden input per entry in `fields`, and submit it.
-
-Errors: `404` unknown order, `403` wrong or missing token, `409` the order is not payable (already paid or cancelled), `502` the gateway is unreachable.
-
-### The return trip (not an API call for the frontend)
-
-The bank returns the browser to a **backend** URL (`/api/payments/callback/<gateway>/`) which verifies the payment with the bank, updates the order, and then redirects the browser to the frontend:
-
-```
-/payment/result?order=NC-100245&status=success&token=k3J9...
-/payment/result?order=NC-100245&status=failed&token=k3J9...
-```
-
-The `status` in the URL is **only a hint for the first paint**. The page must read the real state from `GET /api/orders/<number>/?token=...` and show that. A failed payment leaves the order in `pending_payment` so the shopper can try again with `pay/`.
+**Live since 2026-11-14** (with a fake `dev` bank; the real Saderat and Kish adapters are waiting for the banks' technical documents). Documented in [FRONTEND_GUIDE.md](FRONTEND_GUIDE.md) ("Checkout and orders") and in `openapi.yaml`.
 
 ---
 

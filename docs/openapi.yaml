@@ -350,6 +350,52 @@ paths:
           description: ''
         '404':
           description: Not found or no access
+  /api/orders/{number}/pay/:
+    post:
+      operationId: orders_pay_create
+      description: 'Returns how to send the browser to the bank: for `GET` set `location.href
+        = url`; for `POST` submit a hidden form to `url` with `fields`. The bank later
+        returns the browser to the backend, which redirects to `/payment/result?order=&status=&token=`.
+        Owner (session) or `access_token` required.'
+      summary: Start paying an order
+      parameters:
+      - in: path
+        name: number
+        schema:
+          type: string
+        required: true
+      tags:
+      - payment
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PayInRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PayInRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PayInRequest'
+        required: true
+      security:
+      - sessionCookie: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PayStart'
+          description: ''
+        '400':
+          description: Unknown or disabled gateway
+        '404':
+          description: Unknown order or no access
+        '409':
+          description: Order is not waiting for payment
+        '502':
+          description: Gateway unreachable
   /api/products/:
     get:
       operationId: products_list
@@ -706,6 +752,14 @@ components:
           maxLength: 255
       required:
       - url
+    MethodEnum:
+      enum:
+      - GET
+      - POST
+      type: string
+      description: |-
+        * `GET` - GET
+        * `POST` - POST
     OrderDetail:
       type: object
       description: '`customer`, `shipping`, `note` and `payment` are present only
@@ -911,6 +965,32 @@ components:
             maxLength: 254
           - type: string
             maxLength: 0
+    PayInRequest:
+      type: object
+      properties:
+        gateway:
+          type: string
+          minLength: 1
+        access_token:
+          type: string
+          description: Guests only
+      required:
+      - gateway
+    PayStart:
+      type: object
+      properties:
+        method:
+          $ref: '#/components/schemas/MethodEnum'
+        url:
+          type: string
+        fields:
+          type: object
+          additionalProperties:
+            type: string
+      required:
+      - fields
+      - method
+      - url
     ProductDetail:
       type: object
       properties:

@@ -179,6 +179,12 @@ OTP_MAX_PER_IP_HOUR = env.int("OTP_MAX_PER_IP_HOUR", default=20)
 # Set True only behind Nginx, which must send X-Forwarded-For.
 USE_X_FORWARDED_FOR = env.bool("USE_X_FORWARDED_FOR", default=False)
 
+# Online payment. PAYMENT_GATEWAYS is a comma-separated list of gateway codes (see orders/payments).
+# "dev" is a fake bank and is ignored unless DEBUG=True.
+PAYMENT_GATEWAYS = env.list("PAYMENT_GATEWAYS", default=["dev"] if DEBUG else [])
+# Public address of the site as the bank's browser redirect sees it (used to build callback URLs).
+PUBLIC_BASE_URL = env("PUBLIC_BASE_URL", default="http://localhost:3000").rstrip("/")
+
 CORS_ALLOWED_ORIGINS = env("CORS_ALLOWED_ORIGINS")
 CORS_ALLOW_CREDENTIALS = True
 CSRF_TRUSTED_ORIGINS = env("CSRF_TRUSTED_ORIGINS")

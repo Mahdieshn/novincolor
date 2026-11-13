@@ -1,7 +1,7 @@
 from django.contrib import admin, messages
 
 from .checkout import cancel_order
-from .models import Order, OrderItem
+from .models import Order, OrderItem, Payment
 
 
 class OrderItemInline(admin.TabularInline):
@@ -15,13 +15,24 @@ class OrderItemInline(admin.TabularInline):
         return False
 
 
+class PaymentInline(admin.TabularInline):
+    model = Payment
+    extra = 0
+    can_delete = False
+    fields = ["gateway", "amount", "status", "reference", "created_at", "verified_at"]
+    readonly_fields = fields
+
+    def has_add_permission(self, request, obj=None):
+        return False
+
+
 @admin.register(Order)
 class OrderAdmin(admin.ModelAdmin):
     list_display = ["number", "status", "first_name", "last_name", "phone", "total", "created_at"]
     list_filter = ["status", "created_at"]
     search_fields = ["number", "phone", "last_name", "payment_reference"]
     date_hierarchy = "created_at"
-    inlines = [OrderItemInline]
+    inlines = [OrderItemInline, PaymentInline]
     # Money and identity are history: staff change the status and the shipping details, nothing else.
     readonly_fields = [
         "number", "user", "subtotal", "shipping_cost", "total", "payment_gateway",

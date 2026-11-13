@@ -13,7 +13,7 @@ Online store for car paint and polish products. Replaces an existing WordPress/W
 
 | If you are... | Read |
 | --- | --- |
-| Building the **frontend** | [docs/FRONTEND_GUIDE.md](docs/FRONTEND_GUIDE.md) (start here), then [docs/API_DRAFTS.md](docs/API_DRAFTS.md) for the endpoint not built yet (payment) |
+| Building the **frontend** | [docs/FRONTEND_GUIDE.md](docs/FRONTEND_GUIDE.md) (start here), then [docs/API_DRAFTS.md](docs/API_DRAFTS.md) for open API decisions |
 | Looking for the **exact API schema** | [docs/openapi.yaml](docs/openapi.yaml), or Swagger UI at http://localhost:3000/api/docs/ while the backend runs |
 | Wondering **what changed in the API** | [docs/API_CHANGELOG.md](docs/API_CHANGELOG.md) |
 | Working on the **backend** or the roadmap | [PLAN.md](PLAN.md) |

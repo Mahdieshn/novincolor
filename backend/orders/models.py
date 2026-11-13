@@ -125,3 +125,30 @@ class OrderItem(models.Model):
     @property
     def image_url(self):
         return default_storage.url(self.image) if self.image else None
+
+
+class Payment(models.Model):
+    """One attempt to pay an order. An order can have several (failed attempts, retries)."""
+
+    class Status(models.TextChoices):
+        INITIATED = "initiated", "شروع‌شده"
+        SUCCEEDED = "succeeded", "موفق"
+        FAILED = "failed", "ناموفق"
+
+    order = models.ForeignKey(Order, on_delete=models.PROTECT, related_name="payments")
+    gateway = models.CharField("درگاه", max_length=20)
+    amount = models.PositiveIntegerField("مبلغ (تومان)")
+    status = models.CharField("وضعیت", max_length=12, choices=Status.choices, default=Status.INITIATED, db_index=True)
+    token = models.CharField("شناسه نزد بانک", max_length=200, blank=True)
+    reference = models.CharField("شماره پیگیری", max_length=100, blank=True)
+    raw = models.JSONField("پاسخ بانک", default=dict, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    verified_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        verbose_name = "پرداخت"
+        verbose_name_plural = "پرداخت‌ها"
+        ordering = ["-id"]
+
+    def __str__(self):
+        return f"{self.order} / {self.gateway} / {self.status}"
