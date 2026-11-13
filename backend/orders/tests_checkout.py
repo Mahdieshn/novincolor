@@ -1,0 +1,227 @@
+from datetime import timedelta
+
+from django.core.cache import cache
+from django.test import Client, TestCase
+from django.utils import timezone
+
+from accounts.models import User
+from catalog.models import Product
+
+from .checkout import cancel_order
+from .models import Order
+
+CHECKOUT = "/api/checkout/"
+
+
+def product(slug, **kwargs):
+    data = {"name": slug, "slug": slug, "price": 100000, "stock": 10}
+    data.update(kwargs)
+    return Product.objects.create(**data)
+
+
+def payload(items, **over):
+    data = {
+        "items": items,
+        "customer": {"first_name": "علی", "last_name": "رضایی", "phone": "09123456789"},
+        "shipping": {"province": "تهران", "city": "تهران", "address": "خیابان آزادی", "postal_code": "1234567890"},
+        "note": "",
+    }
+    data.update(over)
+    return data
+
+
+def make_order(user, **over):
+    data = dict(
+        user=user, phone=user.phone, first_name="a", last_name="b", province="p", city="c",
+        address="a", postal_code="1234567890", subtotal=1, total=1,
+    )
+    data.update(over)
+    return Order.objects.create(**data)
+
+
+class CheckoutTests(TestCase):
+    def setUp(self):
+        cache.clear()
+        self.a = product("a", price=100000, sale_price=80000, stock=5)
+        self.b = product("b", price=50000, stock=3)
+
+    def post(self, data, client=None):
+        return (client or self.client).post(CHECKOUT, data, content_type="application/json")
+
+    def test_guest_checkout_creates_order(self):
+        r = self.post(payload([{"product": self.a.id, "quantity": 2}, {"product": self.b.id, "quantity": 1}]))
+        self.assertEqual(r.status_code, 201, r.content)
+        body = r.json()
+        order = Order.objects.get()
+        self.assertEqual(body["order"]["number"], f"NC-{100000 + order.pk}")
+        self.assertEqual(body["order"]["status"], "pending_payment")
+        self.assertEqual(body["order"]["subtotal"], 2 * 80000 + 50000)
+        self.assertEqual(body["order"]["total"], 210000)
+        self.assertEqual(body["order"]["items_count"], 3)
+        self.assertEqual(len(body["order"]["items"]), 2)
+        self.assertTrue(body["access_token"])
+        user = User.objects.get(phone="09123456789")
+        self.assertFalse(user.phone_verified)
+        self.assertEqual(order.user, user)
+
+    def test_stock_is_reserved(self):
+        self.post(payload([{"product": self.a.id, "quantity": 5}]))
+        self.a.refresh_from_db()
+        self.assertEqual(self.a.stock, 0)
+        r = self.post(payload([{"product": self.a.id, "quantity": 1}]))
+        self.assertEqual(r.status_code, 400)
+        self.assertEqual(r.json()["items"][0]["code"], "out_of_stock")
+        self.assertEqual(Order.objects.count(), 1)
+
+    def test_cart_problems_listed_and_nothing_created(self):
+        inactive = product("off", status=Product.Status.INACTIVE)
+        r = self.post(
+            payload(
+                [
+                    {"product": self.a.id, "quantity": 9},
+                    {"product": inactive.id, "quantity": 1},
+                    {"product": self.b.id, "quantity": 1},
+                ]
+            )
+        )
+        self.assertEqual(r.status_code, 400)
+        codes = {(p["product"], p["code"]) for p in r.json()["items"]}
+        self.assertEqual(codes, {(self.a.id, "insufficient_stock"), (inactive.id, "unavailable")})
+        self.assertEqual(Order.objects.count(), 0)
+        self.b.refresh_from_db()
+        self.assertEqual(self.b.stock, 3)
+
+    def test_stale_price_blocks_order(self):
+        r = self.post(payload([{"product": self.a.id, "quantity": 1, "price": 100000}]))
+        self.assertEqual(r.status_code, 400)
+        self.assertEqual(r.json()["items"][0]["code"], "price_changed")
+
+    def test_client_cannot_set_price(self):
+        r = self.post(payload([{"product": self.b.id, "quantity": 1}]))
+        self.assertEqual(r.json()["order"]["items"][0]["unit_price"], 50000)
+
+    def test_signed_in_uses_account_phone(self):
+        user = User.objects.create_user("09350000000", phone_verified=True)
+        self.client.force_login(user)
+        r = self.post(payload([{"product": self.b.id, "quantity": 1}]))
+        self.assertEqual(r.status_code, 201, r.content)
+        order = Order.objects.get()
+        self.assertEqual(order.user, user)
+        self.assertEqual(order.phone, "09350000000")
+        self.assertEqual(r.json()["order"]["customer"]["phone"], "09350000000")
+        self.assertEqual(User.objects.count(), 1)
+
+    def test_validation_errors(self):
+        items = [{"product": self.b.id, "quantity": 1}]
+        r = self.post(payload(items, customer={"first_name": "a", "last_name": "b", "phone": "123"}))
+        self.assertEqual(r.json()["customer"]["phone"], ["شماره موبایل معتبر نیست."])
+        no_phone = payload(items, customer={"first_name": "a", "last_name": "b"})
+        self.assertEqual(self.post(no_phone).status_code, 400)
+        bad_postal = payload(items, shipping={"province": "p", "city": "c", "address": "a", "postal_code": "12"})
+        self.assertEqual(self.post(bad_postal).json()["shipping"]["postal_code"], ["کد پستی باید ۱۰ رقم باشد."])
+        self.assertEqual(self.post(payload([])).status_code, 400)
+        self.assertEqual(Order.objects.count(), 0)
+
+    def test_persian_digits_accepted(self):
+        data = payload(
+            [{"product": self.b.id, "quantity": 1}],
+            customer={"first_name": "a", "last_name": "b", "phone": "۰۹۱۲۳۴۵۶۷۸۹"},
+            shipping={"province": "p", "city": "c", "address": "a", "postal_code": "۱۲۳۴۵۶۷۸۹۰"},
+        )
+        self.assertEqual(self.post(data).status_code, 201)
+        order = Order.objects.get()
+        self.assertEqual((order.phone, order.postal_code), ("09123456789", "1234567890"))
+
+    def test_requires_csrf(self):
+        r = self.post(payload([{"product": self.b.id, "quantity": 1}]), client=Client(enforce_csrf_checks=True))
+        self.assertEqual(r.status_code, 403)
+
+    def test_phone_rate_limit(self):
+        user = User.objects.create_user("09123456789")
+        for _ in range(10):
+            make_order(user)
+        r = self.post(payload([{"product": self.b.id, "quantity": 1}]))
+        self.assertEqual(r.status_code, 429)
+
+    def test_ip_rate_limit(self):
+        p = product("many", stock=500)
+        codes = []
+        for n in range(21):
+            customer = {"first_name": "a", "last_name": "b", "phone": f"0912000{n:04d}"}
+            codes.append(self.post(payload([{"product": p.id, "quantity": 1}], customer=customer)).status_code)
+        self.assertEqual(codes[:20], [201] * 20)
+        self.assertEqual(codes[20], 429)
+
+    def test_cancel_returns_stock(self):
+        self.post(payload([{"product": self.a.id, "quantity": 4}]))
+        order = Order.objects.get()
+        cancel_order(order)
+        self.a.refresh_from_db()
+        order.refresh_from_db()
+        self.assertEqual((self.a.stock, order.status), (5, "cancelled"))
+        with self.assertRaises(ValueError):
+            cancel_order(order)
+
+    def test_order_survives_product_deletion(self):
+        self.post(payload([{"product": self.b.id, "quantity": 1}]))
+        self.b.delete()
+        item = Order.objects.get().items.get()
+        self.assertIsNone(item.product)
+        self.assertEqual(item.name, "b")
+
+
+class OrderReadTests(TestCase):
+    def setUp(self):
+        cache.clear()
+        self.p = product("p", price=1000, stock=10)
+        r = self.client.post(
+            CHECKOUT, payload([{"product": self.p.id, "quantity": 2}]), content_type="application/json"
+        )
+        self.token = r.json()["access_token"]
+        self.order = Order.objects.get()
+        self.url = f"/api/orders/{self.order.number}/"
+        self.owner = self.order.user
+
+    def test_token_gives_public_view_only(self):
+        r = self.client.get(self.url, {"token": self.token})
+        self.assertEqual(r.status_code, 200)
+        body = r.json()
+        for hidden in ("customer", "shipping", "note", "payment"):
+            self.assertNotIn(hidden, body)
+        self.assertEqual(body["items"][0]["quantity"], 2)
+        self.assertEqual(body["status_label"], "در انتظار پرداخت")
+
+    def test_no_or_wrong_token_is_404(self):
+        self.assertEqual(self.client.get(self.url).status_code, 404)
+        self.assertEqual(self.client.get(self.url, {"token": "nope"}).status_code, 404)
+        self.assertEqual(self.client.get("/api/orders/NC-999999/", {"token": self.token}).status_code, 404)
+
+    def test_expired_token_is_404(self):
+        Order.objects.update(access_token_expires_at=timezone.now() - timedelta(seconds=1))
+        self.assertEqual(self.client.get(self.url, {"token": self.token}).status_code, 404)
+
+    def test_owner_sees_full_order(self):
+        self.client.force_login(self.owner)
+        body = self.client.get(self.url).json()
+        self.assertEqual(body["customer"]["phone"], "09123456789")
+        self.assertEqual(body["shipping"]["city"], "تهران")
+        self.assertIsNone(body["payment"])
+
+    def test_other_user_gets_404(self):
+        self.client.force_login(User.objects.create_user("09350000000", phone_verified=True))
+        self.assertEqual(self.client.get(self.url).status_code, 404)
+
+    def test_list_requires_login_and_is_scoped(self):
+        self.assertEqual(self.client.get("/api/orders/").status_code, 401)
+        self.assertEqual(self.client.get("/api/orders/", {"token": self.token}).status_code, 401)
+        self.client.force_login(User.objects.create_user("09350000000", phone_verified=True))
+        self.assertEqual(self.client.get("/api/orders/").json()["count"], 0)
+        self.client.force_login(self.owner)
+        data = self.client.get("/api/orders/").json()
+        self.assertEqual(data["count"], 1)
+        self.assertEqual(data["results"][0]["number"], self.order.number)
+        self.assertEqual(data["results"][0]["items_count"], 2)
+
+    def test_token_is_not_stored_in_clear(self):
+        self.assertNotEqual(self.order.access_token_hash, self.token)
+        self.assertNotIn(self.token, str(list(Order.objects.values())))

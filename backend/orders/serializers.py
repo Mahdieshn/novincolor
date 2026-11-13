@@ -1,8 +1,12 @@
+from django.core.exceptions import ValidationError as DjangoValidationError
+from drf_spectacular.utils import extend_schema_field, inline_serializer
 from rest_framework import serializers
 
+from accounts.phone import DIGIT_TABLE, normalize_phone
 from catalog.serializers import ImageSerializer
 
 from .cart import MAX_LINES, MAX_QUANTITY
+from .models import Order, OrderItem
 
 
 class CartLineInSerializer(serializers.Serializer):
@@ -70,3 +74,143 @@ def serialize_cart(result):
             }
         )
     return {"items": items, "subtotal": result.subtotal, "has_problems": result.has_problems}
+
+
+# ---- checkout ------------------------------------------------------------
+
+
+class PhoneField(serializers.CharField):
+    def to_internal_value(self, data):
+        value = super().to_internal_value(data)
+        try:
+            return normalize_phone(value)
+        except DjangoValidationError as exc:
+            raise serializers.ValidationError(exc.messages[0])
+
+
+class CustomerSerializer(serializers.Serializer):
+    first_name = serializers.CharField(max_length=150)
+    last_name = serializers.CharField(max_length=150)
+    phone = PhoneField(required=False, help_text="Required for guests; ignored when signed in.")
+
+
+class PostalCodeField(serializers.CharField):
+    def to_internal_value(self, data):
+        value = super().to_internal_value(data).translate(DIGIT_TABLE).strip()
+        if not (len(value) == 10 and value.isdigit()):
+            raise serializers.ValidationError("کد پستی باید ۱۰ رقم باشد.")
+        return value
+
+
+class ShippingSerializer(serializers.Serializer):
+    province = serializers.CharField(max_length=100)
+    city = serializers.CharField(max_length=100)
+    address = serializers.CharField(max_length=1000)
+    postal_code = PostalCodeField()
+
+
+class CheckoutInSerializer(CartValidateInSerializer):
+    customer = CustomerSerializer()
+    shipping = ShippingSerializer()
+    note = serializers.CharField(max_length=1000, required=False, allow_blank=True, default="")
+
+
+# ---- orders --------------------------------------------------------------
+
+
+class OrderItemSerializer(serializers.ModelSerializer):
+    image = serializers.SerializerMethodField()
+    line_total = serializers.IntegerField()
+
+    class Meta:
+        model = OrderItem
+        fields = ["product", "name", "slug", "image", "unit_price", "quantity", "line_total"]
+
+    @extend_schema_field(ImageSerializer(allow_null=True))
+    def get_image(self, obj):
+        url = obj.image_url
+        return {"url": url, "alt": obj.name} if url else None
+
+
+class OrderSummarySerializer(serializers.ModelSerializer):
+    status_label = serializers.CharField()
+    items_count = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Order
+        fields = ["number", "status", "status_label", "created_at", "total", "items_count"]
+
+    def get_items_count(self, obj) -> int:
+        return sum(i.quantity for i in obj.items.all())
+
+
+OrderCustomer = inline_serializer(
+    "OrderCustomer",
+    {"first_name": serializers.CharField(), "last_name": serializers.CharField(), "phone": serializers.CharField()},
+)
+OrderShipping = inline_serializer(
+    "OrderShipping",
+    {
+        "province": serializers.CharField(),
+        "city": serializers.CharField(),
+        "address": serializers.CharField(),
+        "postal_code": serializers.CharField(),
+    },
+)
+OrderPayment = inline_serializer(
+    "OrderPayment",
+    {"gateway": serializers.CharField(), "reference": serializers.CharField()},
+    allow_null=True,
+)
+
+
+class OrderDetailSerializer(OrderSummarySerializer):
+    """`customer`, `shipping`, `note` and `payment` are present only for the signed-in owner."""
+
+    items = OrderItemSerializer(many=True)
+    customer = serializers.SerializerMethodField()
+    shipping = serializers.SerializerMethodField()
+    payment = serializers.SerializerMethodField()
+
+    class Meta(OrderSummarySerializer.Meta):
+        fields = OrderSummarySerializer.Meta.fields + [
+            "paid_at",
+            "subtotal",
+            "shipping_cost",
+            "items",
+            "customer",
+            "shipping",
+            "note",
+            "payment",
+        ]
+
+    def __init__(self, *args, owner=False, **kwargs):
+        super().__init__(*args, **kwargs)
+        if not owner:
+            for name in ("customer", "shipping", "note", "payment"):
+                self.fields.pop(name)
+
+    @extend_schema_field(OrderCustomer)
+    def get_customer(self, obj):
+        return {"first_name": obj.first_name, "last_name": obj.last_name, "phone": obj.phone}
+
+    @extend_schema_field(OrderShipping)
+    def get_shipping(self, obj):
+        return {"province": obj.province, "city": obj.city, "address": obj.address, "postal_code": obj.postal_code}
+
+    @extend_schema_field(OrderPayment)
+    def get_payment(self, obj):
+        if not obj.payment_gateway:
+            return None
+        return {"gateway": obj.payment_gateway, "reference": obj.payment_reference}
+
+
+class CheckoutOutSerializer(serializers.Serializer):
+    order = OrderDetailSerializer()
+    access_token = serializers.CharField(help_text="Shown once; valid 24 hours.")
+
+
+class CheckoutProblemLineSerializer(serializers.Serializer):
+    product = serializers.IntegerField()
+    code = serializers.ChoiceField(choices=["unavailable", "out_of_stock", "insufficient_stock", "price_changed"])
+    message = serializers.CharField()

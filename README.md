@@ -13,7 +13,7 @@ Online store for car paint and polish products. Replaces an existing WordPress/W
 
 | If you are... | Read |
 | --- | --- |
-| Building the **frontend** | [docs/FRONTEND_GUIDE.md](docs/FRONTEND_GUIDE.md) (start here), then [docs/API_DRAFTS.md](docs/API_DRAFTS.md) for endpoints not built yet (checkout, payment, orders) |
+| Building the **frontend** | [docs/FRONTEND_GUIDE.md](docs/FRONTEND_GUIDE.md) (start here), then [docs/API_DRAFTS.md](docs/API_DRAFTS.md) for the endpoint not built yet (payment) |
 | Looking for the **exact API schema** | [docs/openapi.yaml](docs/openapi.yaml), or Swagger UI at http://localhost:3000/api/docs/ while the backend runs |
 | Wondering **what changed in the API** | [docs/API_CHANGELOG.md](docs/API_CHANGELOG.md) |
 | Working on the **backend** or the roadmap | [PLAN.md](PLAN.md) |
@@ -90,6 +90,17 @@ Optionally create an admin user for `/admin/` (you can also just sign in with a 
 ```bash
 .venv\Scripts\python manage.py createsuperuser
 ```
+
+### Resetting the database (like `migrate:fresh --seed`)
+
+```bash
+.venv\Scripts\python manage.py fresh                       # drop all tables, migrate, load demo data (asks to confirm)
+.venv\Scripts\python manage.py fresh --yes --admin 09120000000   # no prompt, plus a dev superuser (password: admin)
+.venv\Scripts\python manage.py fresh --import path\to\export.csv # real catalog instead of demo data
+.venv\Scripts\python manage.py fresh --no-seed             # empty schema only
+```
+
+Only runs with `DEBUG=True`. It wipes the database in `DATABASE_URL`, including imported real products, so use SQLite or a separate dev database if you want to keep them.
 
 ### 3. Frontend setup (first time only)
 

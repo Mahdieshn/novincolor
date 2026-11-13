@@ -107,7 +107,7 @@ Browser ──► Nuxt :3000 ──► server/middleware/django-proxy.ts ──�
 Guests can buy without logging in. At checkout they type name and phone, and the backend creates or finds an **unverified** customer for that phone. **Typing a phone number is never proof of identity**, so:
 
 - Never show order history for a phone just because it was typed into a form. Order history, addresses and profile exist only for a real session (after OTP).
-- A guest sees their order result through a short-lived token returned at checkout (see [API_DRAFTS.md](API_DRAFTS.md)), not through their phone number.
+- A guest sees their order result through a short-lived token returned at checkout (see "Checkout and orders" below), not through their phone number.
 - After a guest purchase, offer "sign in to track your orders", which goes through the normal OTP flow.
 
 ### Using the user in the UI
@@ -225,6 +225,52 @@ export interface CartValidation {
   items: CartLine[]          // same order as the request
   subtotal: number           // lines that exist and are in stock, at the requested quantity
   has_problems: boolean
+}
+
+export type OrderStatus =
+  | 'pending_payment'  // created, not paid (or payment failed; can retry)
+  | 'paid'
+  | 'processing'
+  | 'shipped'
+  | 'delivered'
+  | 'cancelled'
+
+export interface OrderItem {
+  product: number | null     // null if the product was deleted later
+  name: string               // snapshot at purchase time
+  slug: string | null
+  image: ImageRef | null
+  unit_price: number
+  quantity: number
+  line_total: number
+}
+
+export interface OrderSummary {
+  number: string             // "NC-100245"
+  status: OrderStatus
+  status_label: string       // Persian text, show as is
+  created_at: string
+  total: number
+  items_count: number        // sum of quantities
+}
+
+export interface OrderDetail extends OrderSummary {
+  paid_at: string | null
+  subtotal: number
+  shipping_cost: number
+  items: OrderItem[]
+  // Only for the signed-in owner (absent when read with an access token):
+  customer?: { first_name: string; last_name: string; phone: string }
+  shipping?: { province: string; city: string; address: string; postal_code: string }
+  note?: string
+  payment?: { gateway: string; reference: string } | null
+}
+
+export interface CheckoutRequest {
+  items: { product: number; quantity: number; price?: number }[]
+  customer: { first_name: string; last_name: string; phone?: string } // phone required for guests, ignored when signed in
+  shipping: { province: string; city: string; address: string; postal_code: string }
+  note?: string
 }
 
 export interface AuthUser {
@@ -384,6 +430,53 @@ Response `200` whenever the body is well-formed. Problems are reported per line;
 A line can have more than one problem (for example `insufficient_stock` and `price_changed`). `subtotal` counts lines that exist and have stock at the **requested** quantity, so fix `insufficient_stock` lines before showing it as a final total. Checkout must be blocked while any line is `unavailable`, `out_of_stock` or `insufficient_stock`.
 
 `400` for a malformed body (messages in Persian, per field): empty `items`, more than 50 lines, `quantity` outside 1..99, the same product twice, unknown field types.
+
+### Checkout and orders
+
+#### `POST /api/checkout/` (CSRF, anonymous allowed)
+
+Creates an order from the cart. The server recomputes every price and **reserves the stock immediately**. Send the same `items` you send to `cart/validate/`, including `price` (the unit price the shopper saw), so a stale price is caught instead of silently charged.
+
+```json
+{
+  "items": [ { "product": 396, "quantity": 2, "price": 920000 } ],
+  "customer": { "first_name": "علی", "last_name": "رضایی", "phone": "09123456789" },
+  "shipping": { "province": "تهران", "city": "تهران", "address": "خیابان ...", "postal_code": "1234567890" },
+  "note": ""
+}
+```
+
+- Signed in: the order belongs to the session user; `customer.phone` is ignored (the account phone is used). Names are still required.
+- Guest: `customer.phone` is required. The order is attached to an **unverified** account for that number. This gives the guest no access to anyone's history.
+- Persian digits are accepted in `phone` and `postal_code`; the server normalises them.
+
+`201`:
+
+```json
+{ "order": { "...": "OrderDetail with customer, shipping, note, payment" }, "access_token": "k3J9..." }
+```
+
+`access_token` is shown **once** and is valid for 24 hours. Keep it in memory or `sessionStorage` (never a cookie, never the URL of a page that gets indexed) until payment finishes. It lets you read this one order with `GET /api/orders/<number>/?token=...`.
+
+Errors:
+
+- `400` field errors, same shape as everywhere: `{"customer": {"phone": ["شماره موبایل معتبر نیست."]}}`, `{"shipping": {"postal_code": ["کد پستی باید ۱۰ رقم باشد."]}}`.
+- `400` cart problems: `{"items": [ { "product": 396, "code": "out_of_stock", "message": "..." } ]}`. Codes are the ones from cart validation (`unavailable`, `out_of_stock`, `insufficient_stock`, `price_changed`), and **any** problem blocks the order, including `price_changed`. Nothing is created and no stock is taken. Re-run `cart/validate/` and show its result.
+- `429` too many orders (20 per hour per IP, 10 per hour per phone). Show the Persian `detail`.
+
+Shipping is free for now (`shipping_cost: 0`), but always display `shipping_cost` and `total` from the response; the rule will change without a contract change.
+
+#### `GET /api/orders/` (signed in)
+
+Paginated `OrderSummary`, newest first. `401` when signed out (a guest token does not work here).
+
+#### `GET /api/orders/<number>/`
+
+- Signed in as the owner: full `OrderDetail`.
+- `?token=<access_token>`: `OrderDetail` without `customer`, `shipping`, `note`, `payment`.
+- Anything else, including an expired token and another user's order: `404` (never `403`).
+
+Payment (`POST /api/orders/<number>/pay/`) is not built yet; see [API_DRAFTS.md](API_DRAFTS.md). Until it exists the order stays `pending_payment`.
 
 ### Auth (`/api/auth/`)
 

@@ -12,11 +12,25 @@ import io
 from django.core.files.base import ContentFile
 from django.core.management.base import BaseCommand
 from django.db import transaction
+from django.utils import timezone
 from PIL import Image, ImageDraw
 
+from accounts.models import User
 from catalog.models import Brand, Category, Product, ProductImage
+from orders.models import Order, OrderItem
 
 PREFIX = "demo-"
+DEMO_PHONE_PREFIX = "0999000000"  # demo customers: 09990000001, 09990000002, ...
+
+# customer, [(product number, quantity)], status
+ORDERS = [
+    (1, [(1, 2), (5, 1)], "pending_payment"),
+    (1, [(2, 1)], "paid"),
+    (2, [(8, 3), (10, 5)], "processing"),
+    (2, [(6, 1)], "shipped"),
+    (3, [(5, 2), (9, 1)], "delivered"),
+    (3, [(1, 1)], "cancelled"),
+]
 
 CATEGORIES = [
     ("پولیش و واکس", "polish-wax"),
@@ -57,8 +71,43 @@ class Command(BaseCommand):
     def add_arguments(self, parser):
         parser.add_argument("--clear", action="store_true", help="Delete the demo data.")
 
+    def seed_orders(self):
+        """Demo customers with orders in every status (product stock is left alone)."""
+        users = [
+            User.objects.create_user(f"{DEMO_PHONE_PREFIX}{n}", first_name=f"مشتری{n}", last_name="نمونه", phone_verified=True)
+            for n in (1, 2, 3)
+        ]
+        for customer, lines, status in ORDERS:
+            user = users[customer - 1]
+            products = [(Product.objects.get(slug=f"{PREFIX}{n}"), qty) for n, qty in lines]
+            subtotal = sum(p.final_price * qty for p, qty in products)
+            order = Order.objects.create(
+                user=user,
+                status=status,
+                first_name=user.first_name,
+                last_name=user.last_name,
+                phone=user.phone,
+                province="تهران",
+                city="تهران",
+                address="خیابان نمونه، پلاک ۱",
+                postal_code="1234567890",
+                subtotal=subtotal,
+                total=subtotal,
+                paid_at=None if status in ("pending_payment", "cancelled") else timezone.now(),
+                payment_gateway="" if status in ("pending_payment", "cancelled") else "saderat",
+                payment_reference="" if status in ("pending_payment", "cancelled") else f"DEMO{customer}{len(lines)}",
+            )
+            for product, qty in products:
+                first = product.images.first()
+                OrderItem.objects.create(
+                    order=order, product=product, name=product.name, slug=product.slug,
+                    image=first.image.name if first else "", unit_price=product.final_price, quantity=qty,
+                )
+
     @transaction.atomic
     def handle(self, clear, **options):
+        Order.objects.filter(user__phone__startswith=DEMO_PHONE_PREFIX).delete()
+        User.objects.filter(phone__startswith=DEMO_PHONE_PREFIX).delete()
         Product.objects.filter(slug__startswith=PREFIX).delete()
         if clear:
             Category.objects.filter(slug__startswith=PREFIX).delete()
@@ -100,4 +149,5 @@ class Command(BaseCommand):
                 image.image.save(
                     f"demo-{i}-{order}.png", placeholder(f"demo {i}.{order}", palette[(i + order) % 6]), save=True
                 )
-        self.stdout.write(self.style.SUCCESS(f"Demo data ready: {len(PRODUCTS)} products."))
+        self.seed_orders()
+        self.stdout.write(self.style.SUCCESS(f"Demo data ready: {len(PRODUCTS)} products, {len(ORDERS)} orders."))
