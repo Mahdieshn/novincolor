@@ -38,6 +38,9 @@ watch(() => route.fullPath, () => {
             <SheetTitle>دسته‌بندی‌ها</SheetTitle>
           </SheetHeader>
           <nav class="flex flex-col gap-1 px-4">
+            <NuxtLink to="/products" class="rounded-md px-3 py-2 text-sm font-medium hover:bg-accent">
+              همه محصولات
+            </NuxtLink>
             <NuxtLink
               v-for="category in categories"
               :key="category.id"
@@ -53,6 +56,12 @@ watch(() => route.fullPath, () => {
       <NuxtLink to="/" class="text-lg font-bold">نوین‌کالر</NuxtLink>
 
       <nav class="hidden items-center gap-1 lg:flex" aria-label="دسته‌بندی‌ها">
+        <NuxtLink
+          to="/products"
+          class="rounded-md px-3 py-2 text-sm text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+        >
+          همه محصولات
+        </NuxtLink>
         <NuxtLink
           v-for="category in categories?.slice(0, 6)"
           :key="category.id"

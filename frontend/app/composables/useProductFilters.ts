@@ -20,6 +20,8 @@ export function useProductFilters() {
 
   const filters = computed(() => ({
     page: Math.max(1, Number.parseInt(first(route.query.page), 10) || 1),
+    // Only set on /products and /search; category pages take the category from the route instead.
+    category: first(route.query.category),
     brand: first(route.query.brand),
     ordering: first(route.query.ordering) || 'default',
     inStock: first(route.query.in_stock) === '1',
@@ -29,7 +31,7 @@ export function useProductFilters() {
 
   const activeCount = computed(() => {
     const f = filters.value
-    return [f.brand, f.inStock, f.minPrice, f.maxPrice, f.ordering !== 'default'].filter(Boolean).length
+    return [f.category, f.brand, f.inStock, f.minPrice, f.maxPrice, f.ordering !== 'default'].filter(Boolean).length
   })
 
   // Merge `patch` into the current query; empty values remove the key.
@@ -45,7 +47,7 @@ export function useProductFilters() {
 
   // Keeps everything but the filters (e.g. `q` on the search page).
   function reset() {
-    return update({ brand: undefined, ordering: undefined, in_stock: undefined, min_price: undefined, max_price: undefined })
+    return update({ category: undefined, brand: undefined, ordering: undefined, in_stock: undefined, min_price: undefined, max_price: undefined })
   }
 
   return { filters, activeCount, update, reset }

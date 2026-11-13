@@ -5,10 +5,14 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 
+// The category filter is shown only where the page does not already fix the category.
+defineProps<{ withCategory?: boolean }>()
+
 const { filters, activeCount, update, reset } = useProductFilters()
 // No top-level await here: this component is also rendered inside a Sheet (teleported,
 // outside Suspense). ProductListing already awaits the same `useBrands()` key.
 const { data: brands } = useBrands()
+const { data: categories } = useCategories()
 
 // Price inputs are applied with the button, not on every keystroke.
 const minPrice = ref(filters.value.minPrice)
@@ -37,6 +41,20 @@ const ALL = 'all'
         <SelectTrigger class="w-full"><SelectValue /></SelectTrigger>
         <SelectContent>
           <SelectItem v-for="o in ORDERINGS" :key="o.value" :value="o.value">{{ o.label }}</SelectItem>
+        </SelectContent>
+      </Select>
+    </div>
+
+    <div v-if="withCategory && categories?.length" class="grid gap-2">
+      <Label>دسته‌بندی</Label>
+      <Select
+        :model-value="filters.category || ALL"
+        @update:model-value="(v) => update({ category: v === ALL ? undefined : String(v) })"
+      >
+        <SelectTrigger class="w-full"><SelectValue /></SelectTrigger>
+        <SelectContent>
+          <SelectItem :value="ALL">همه دسته‌بندی‌ها</SelectItem>
+          <SelectItem v-for="c in categories" :key="c.id" :value="c.slug">{{ c.name }}</SelectItem>
         </SelectContent>
       </Select>
     </div>
