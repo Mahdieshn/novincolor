@@ -68,10 +68,14 @@
 
 مدل‌ها: `Category`، `Product` (نام، slug فارسی/لاتین، توضیح، قیمت به **تومان با عدد صحیح**، موجودی، SKU، فعال/غیرفعال)، `ProductImage`.
 
-- [ ] فیلد `legacy_id` (شناسه ووکامرس، یکتا و اختیاری) روی `Product` و `Category`، برای مهاجرت و نگاشت اقلام سفارش‌های قدیمی
-- [ ] slugها با `SlugField(allow_unicode=True)` و **بدون تغییر** از وردپرس (آدرس‌ها `/product/<slug>` و `/product-category/<slug>` می‌مانند)
-- [ ] مقایسه slug به‌صورت decode‌شده (در آدرس وردپرس hex کوچک است، مثلاً `%d9%be`)، تا تفاوت بزرگ/کوچک بودن حروف hex مشکل نسازد
-- [ ] مدل‌ها و مدیریت در Django admin (آپلود تصویر، `MEDIA_ROOT`)
+- [x] اپ `catalog`: مدل‌های `Category`، `Brand`، `Product`، `ProductImage` + migration + ادمین + ۸ تست (۲۹ تست کل پروژه)
+- [x] `Product`: name، slug یکتا، sku، barcode (GTIN برای ترب)، short_description، description، price و sale_price (تومان صحیح؛ constraint: حراج < قیمت)، stock (ناموجود یعنی ۰)، weight_grams، brand، categories (چندبه‌چند)، `attributes` (JSON: لیست مرتب `{name, value}` با اعتبارسنجی)، `status` (۰ = فعال، ۱ = غیرفعال)، sort_order، seo_title، seo_description، legacy_id
+- [x] `Category` هم seo_title و seo_description دارد
+- [x] `legacy_id` یکتا و اختیاری برای مهاجرت از ووکامرس
+- [ ] slugها **بدون تغییر** از وردپرس (آدرس‌ها `/product/<slug>` و `/product-category/<slug>`). در CSV ستون slug نیست؛ از Store API عمومی سایت (`/wp-json/wc/store/v1/products`) گرفته می‌شود. slug به‌صورت decode‌شده ذخیره می‌شود و مقایسه هم decode‌شده است (hex کوچک/بزرگ مهم نباشد)
+- [ ] تصاویر در import دانلود و روی سرور خودمان ذخیره می‌شوند (تا ۶ تصویر برای هر محصول)
+- [ ] اصلاح داده: ۲۰ محصول پیش‌نویس وردپرس → `status=1`؛ ۵ نام تکراری در CSV نیاز به slug یکتا دارند
+- [ ] فید ترب (بعد از API): آدرس صفحه، نام، قیمت نهایی، قیمت قبل از حراج، موجودی، تصویر، SKU، برند، دسته، بارکد؛ جزئیات از مستندات ترب
 - [ ] API: `GET /api/categories/`، `GET /api/products/` (فیلتر دسته، جستجو، مرتب‌سازی، صفحه‌بندی)، `GET /api/products/<slug>/`
 - [ ] تست‌ها و مستندات OpenAPI
 
