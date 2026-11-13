@@ -87,3 +87,22 @@ def cancel_order(order):
     order.status = Order.Status.CANCELLED
     order.save(update_fields=["status", "updated_at"])
     return order
+
+
+# status -> the only statuses an admin may move it to (cancelling unpaid orders has its own function)
+NEXT_STATUS = {
+    Order.Status.PAID: {Order.Status.PROCESSING, Order.Status.SHIPPED},
+    Order.Status.PROCESSING: {Order.Status.SHIPPED},
+    Order.Status.SHIPPED: {Order.Status.DELIVERED},
+}
+
+
+@transaction.atomic
+def advance_order(order, target):
+    """Move a paid order forward (paid -> processing -> shipped -> delivered). Raises ValueError otherwise."""
+    order = Order.objects.select_for_update().get(pk=order.pk)
+    if target not in NEXT_STATUS.get(order.status, set()):
+        raise ValueError(f"{order.status} -> {target} is not allowed")
+    order.status = target
+    order.save(update_fields=["status", "updated_at"])
+    return order

@@ -1,7 +1,19 @@
-from django.contrib import admin, messages
+import csv
 
-from .checkout import cancel_order
+from django.contrib import admin, messages
+from django.http import HttpResponse
+from django.utils import timezone
+
+from .checkout import advance_order, cancel_order
 from .models import Order, OrderItem, Payment
+
+# A spreadsheet runs a cell as a formula if it starts with one of these.
+_FORMULA_START = ("=", "+", "-", "@", "\t", "\r")
+
+
+def _cell(value):
+    text = "" if value is None else str(value)
+    return "'" + text if text.startswith(_FORMULA_START) else text
 
 
 class OrderItemInline(admin.TabularInline):
@@ -33,18 +45,46 @@ class OrderAdmin(admin.ModelAdmin):
     search_fields = ["number", "phone", "last_name", "payment_reference"]
     date_hierarchy = "created_at"
     inlines = [OrderItemInline, PaymentInline]
-    # Money and identity are history: staff change the status and the shipping details, nothing else.
+    # Money, identity and status are history: status changes go through the actions below so stock and
+    # the allowed order of steps are respected. Staff can still correct the shipping details and note.
     readonly_fields = [
-        "number", "user", "subtotal", "shipping_cost", "total", "payment_gateway",
+        "number", "status", "user", "subtotal", "shipping_cost", "total", "payment_gateway",
         "payment_reference", "paid_at", "created_at", "updated_at",
     ]
-    actions = ["cancel_unpaid"]
+    actions = ["mark_processing", "mark_shipped", "mark_delivered", "cancel_unpaid", "export_csv"]
 
     def has_add_permission(self, request):
         return False
 
     def has_delete_permission(self, request, obj=None):
         return False
+
+    def _advance(self, request, queryset, target):
+        done = 0
+        for order in queryset:
+            try:
+                advance_order(order, target)
+                done += 1
+            except ValueError:
+                self.message_user(
+                    request,
+                    f"{order.number}: از وضعیت «{order.status_label}» نمی‌شود به «{Order.Status(target).label}» رفت.",
+                    messages.WARNING,
+                )
+        if done:
+            self.message_user(request, f"{done} سفارش به «{Order.Status(target).label}» تغییر کرد.")
+
+    @admin.action(description="تغییر وضعیت به «در حال آماده‌سازی»")
+    def mark_processing(self, request, queryset):
+        self._advance(request, queryset, Order.Status.PROCESSING)
+
+    @admin.action(description="تغییر وضعیت به «ارسال‌شده»")
+    def mark_shipped(self, request, queryset):
+        self._advance(request, queryset, Order.Status.SHIPPED)
+
+    @admin.action(description="تغییر وضعیت به «تحویل‌شده»")
+    def mark_delivered(self, request, queryset):
+        self._advance(request, queryset, Order.Status.DELIVERED)
 
     @admin.action(description="لغو سفارش‌های پرداخت‌نشده و بازگرداندن موجودی")
     def cancel_unpaid(self, request, queryset):
@@ -57,3 +97,23 @@ class OrderAdmin(admin.ModelAdmin):
                 self.message_user(request, f"{order.number}: فقط سفارش در انتظار پرداخت قابل لغو است.", messages.WARNING)
         if done:
             self.message_user(request, f"{done} سفارش لغو شد.")
+
+    @admin.action(description="خروجی CSV از سفارش‌های انتخاب‌شده")
+    def export_csv(self, request, queryset):
+        response = HttpResponse(content_type="text/csv; charset=utf-8")
+        response["Content-Disposition"] = f'attachment; filename="orders-{timezone.localdate()}.csv"'
+        response.write("﻿")  # BOM so Excel reads Persian correctly
+        writer = csv.writer(response)
+        writer.writerow(
+            ["شماره", "تاریخ (UTC)", "وضعیت", "نام", "نام خانوادگی", "موبایل", "استان", "شهر", "نشانی",
+             "کد پستی", "اقلام", "جمع اقلام", "ارسال", "مبلغ نهایی", "درگاه", "شماره پیگیری"]
+        )
+        for order in queryset.prefetch_related("items"):
+            items = " | ".join(f"{i.name} × {i.quantity}" for i in order.items.all())
+            row = [
+                order.number, order.created_at.strftime("%Y-%m-%d %H:%M"), order.status_label, order.first_name,
+                order.last_name, order.phone, order.province, order.city, order.address, order.postal_code, items,
+                order.subtotal, order.shipping_cost, order.total, order.payment_gateway, order.payment_reference,
+            ]
+            writer.writerow([_cell(v) for v in row])
+        return response
