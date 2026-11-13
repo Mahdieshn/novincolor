@@ -50,9 +50,11 @@ INSTALLED_APPS = [
     "rest_framework",
     "drf_spectacular",
     "corsheaders",
+    "django_ckeditor_5",
     "accounts",
     "catalog",
     "orders",
+    "post",
     "core",
 ]
 
@@ -139,6 +141,35 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 MEDIA_URL = "media/"
 MEDIA_ROOT = BASE_DIR / "media"
 
+# Blog editor (CKEditor 5). Staff upload images into the article text; they go to MEDIA_ROOT/uploads/.
+# What the editor produces is cleaned again on save (post/sanitize.py).
+CKEDITOR_5_FILE_UPLOAD_PERMISSION = "staff"
+CKEDITOR_5_UPLOAD_FILE_TYPES = ["jpeg", "png", "gif", "webp"]  # no svg: it can carry scripts
+CKEDITOR_5_MAX_FILE_SIZE = 5  # MB
+CKEDITOR_5_USER_LANGUAGE = True
+CKEDITOR_5_CONFIGS = {
+    "post": {
+        "language": {"ui": "fa", "content": "fa"},
+        "toolbar": [
+            "heading", "|", "bold", "italic", "underline", "strikethrough", "|",
+            "link", "bulletedList", "numberedList", "blockQuote", "|",
+            "insertImage", "insertTable", "horizontalLine", "|", "undo", "redo", "|", "sourceEditing",
+        ],
+        "heading": {
+            "options": [
+                {"model": "paragraph", "title": "پاراگراف", "class": "ck-heading_paragraph"},
+                {"model": "heading2", "view": "h2", "title": "عنوان ۲", "class": "ck-heading_heading2"},
+                {"model": "heading3", "view": "h3", "title": "عنوان ۳", "class": "ck-heading_heading3"},
+                {"model": "heading4", "view": "h4", "title": "عنوان ۴", "class": "ck-heading_heading4"},
+            ]
+        },
+        "image": {
+            "toolbar": ["imageTextAlternative", "toggleImageCaption", "|", "imageStyle:inline", "imageStyle:block", "imageStyle:side"],
+        },
+        "table": {"contentToolbar": ["tableColumn", "tableRow", "mergeTableCells"]},
+    }
+}
+
 
 # Django REST framework / CORS
 
@@ -175,16 +206,22 @@ SMSIR_API_KEY = env("SMSIR_API_KEY", default="")
 SMSIR_OTP_TEMPLATE_ID = env("SMSIR_OTP_TEMPLATE_ID", default="")  # template made in the sms.ir panel
 SMSIR_OTP_PARAMETER = env("SMSIR_OTP_PARAMETER", default="CODE")  # the parameter name used in that template
 SMSIR_LINE_NUMBER = env("SMSIR_LINE_NUMBER", default="")  # our service line; order SMS are sent only if this and the key are set
-# Order SMS texts. Placeholders: {order} order number, {total} amount in toman, {tracking} tracking code.
-# Public address of the shop (no trailing slash). The paid SMS carries the short link {SITE_URL}/o/<order number>;
-# while it is empty the "paid" text without a link is used.
+# Order SMS texts. Placeholders: {name} first name, {order} customer-facing order code, {tracking} tracking code, {link} short link.
+# Public address of the shop (no trailing slash). The paid SMS carries the short link {SITE_URL}/o/<order code>,
+# while it is empty (or the link cannot be built) the "paid" text without a link is used.
 SITE_URL = env("SITE_URL", default="").rstrip("/")
+# Shop manager(s) who get an SMS when a new order is registered (paid): comma-separated mobile numbers.
+SMS_ADMIN_PHONES = [p.strip() for p in env("SMS_ADMIN_PHONES", default="").split(",") if p.strip()]
+SMS_ADMIN_TEXT = "سفارش جدید ثبت شد 🛒\nمبلغ: {total} تومان"
+# Managers also get an SMS when an order leaves a product with this much stock or less.
+SMS_LOW_STOCK_THRESHOLD = 2
+SMS_LOW_STOCK_TEXT = "موجودی {product} رو به اتمام است."
 SMS_ORDER_TEXTS = {
-    "paid": "{name} عزیز، ممنون که نوین کالر رو انتخاب کردی ❤️\nپرداخت {total} تومانی سفارش {order} با موفقیت انجام شد و ما کارمون رو شروع کردیم.",
-    "paid_link": "{name} عزیز، ممنون که نوین کالر رو انتخاب کردی ❤️\nپرداخت {total} تومانی سفارش {order} با موفقیت انجام شد و ما کارمون رو شروع کردیم.\nپیگیری سفارش: {link}",
+    "paid": "{name} عزیز، ممنون از خریدت ❤️\nسفارش {order} ثبت شد و داریم آماده‌ش می‌کنیم.",
+    "paid_link": "{name} عزیز، ممنون از خریدت ❤️\nسفارش {order} ثبت شد و داریم آماده‌ش می‌کنیم.\nپیگیری: {link}",
     "processing": "{name} عزیز، سفارش {order} داره با دقت آماده می‌شه تا هر چه زودتر به دستت برسه 🛍️",
-    "shipped": "{name} عزیز، خبر خوب! سفارش {order} از پیش ما راهی شد و به‌زودی به دستت می‌رسه 📦",
-    "shipped_tracking": "{name} عزیز، خبر خوب! سفارش {order} از پیش ما راهی شد 📦\nکد رهگیری: {tracking}\nامیدواریم از خریدت لذت ببری.",
+    "shipped": "{name} عزیز، سفارش {order} ارسال شد و به‌زودی به دستت می‌رسه 📦",
+    "shipped_tracking": "{name} عزیز، سفارش {order} ارسال شد 📦\nکد رهگیری: {tracking}",
 }
 OTP_CHANNELS = {"console": "accounts.channels.ConsoleChannel"}
 if SMSIR_API_KEY:
