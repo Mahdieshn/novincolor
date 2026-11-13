@@ -101,13 +101,13 @@ useHead({
       </ol>
     </nav>
 
-    <div class="grid gap-8 md:grid-cols-2">
+    <div class="grid gap-5 md:grid-cols-2 md:gap-8">
       <ProductGallery :images="gallery" :name="product.name" />
 
       <div class="flex flex-col gap-4">
         <div>
           <p v-if="product.brand" class="text-sm text-muted-foreground">{{ product.brand.name }}</p>
-          <h1 class="text-2xl font-bold leading-9">{{ product.name }}</h1>
+          <h1 class="text-xl font-bold leading-9 sm:text-2xl">{{ product.name }}</h1>
           <p v-if="product.sku" class="mt-1 text-xs text-muted-foreground">
             کد محصول: <bdi dir="ltr">{{ product.sku }}</bdi>
           </p>
@@ -142,14 +142,14 @@ useHead({
 
     <section v-if="product.attributes.length" class="mt-10">
       <h2 class="mb-3 text-lg font-bold">مشخصات</h2>
-      <table class="w-full overflow-hidden rounded-xl border text-sm">
+      <div class="overflow-x-auto rounded-xl border"><table class="w-full text-sm">
         <tbody>
           <tr v-for="(attr, i) in product.attributes" :key="i" class="border-b last:border-0 odd:bg-muted/40">
             <th scope="row" class="w-1/3 px-4 py-2 text-start font-medium">{{ attr.name }}</th>
             <td class="px-4 py-2">{{ attr.value }}</td>
           </tr>
         </tbody>
-      </table>
+      </table></div>
     </section>
 
     <section v-if="product.description" class="mt-10">
@@ -168,6 +168,6 @@ useHead({
 .product-html a { color: var(--primary); text-decoration: underline; }
 .product-html img { max-width: 100%; height: auto; border-radius: 0.5rem; }
 .product-html h2, .product-html h3, .product-html h4 { font-weight: 700; margin-block: 1rem 0.5rem; }
-.product-html table { width: 100%; border-collapse: collapse; }
+.product-html table { display: block; max-width: 100%; overflow-x: auto; border-collapse: collapse; }
 .product-html td, .product-html th { border: 1px solid var(--border); padding: 0.4rem 0.6rem; }
 </style>

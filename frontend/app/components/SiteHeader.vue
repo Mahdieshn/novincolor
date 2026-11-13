@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { ChevronDown, Menu, Moon, Search, ShoppingCart, Sun, User } from '@lucide/vue'
+import { ChevronDown, Moon, Search, ShoppingCart, Sun, User } from '@lucide/vue'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
 
 const { user } = useAuth()
 const { toggle: toggleTheme } = useTheme()
+const searchOpen = useState('search:open', () => false)
 const { count: cartCount, ready: cartReady } = useCart()
 const { data: categories } = await useCategories()
 const { data: brands } = await useBrands()
@@ -15,77 +15,25 @@ const panelClass = 'invisible absolute start-0 top-full z-50 pt-2 opacity-0 tran
 
 const route = useRoute()
 const search = ref(typeof route.query.q === 'string' ? route.query.q : '')
-const menuOpen = ref(false)
 
 function submitSearch() {
   const q = search.value.trim()
   if (!q) return
-  menuOpen.value = false
   return navigateTo({ path: '/search', query: { q } })
 }
 
-watch(() => route.fullPath, () => {
-  menuOpen.value = false
-})
 </script>
 
 <template>
   <header class="sticky top-0 z-40 bg-brand-maroon text-brand-ivory shadow-lg shadow-brand-deep/20">
-    <div class="mx-auto flex h-16 w-full max-w-7xl items-center gap-2 px-4 sm:gap-4">
-      <Sheet v-model:open="menuOpen">
-        <SheetTrigger as-child>
-          <Button
-            variant="ghost"
-            size="icon"
-            class="shrink-0 hover:bg-white/10 hover:text-brand-ivory lg:hidden"
-            aria-label="باز کردن منو"
-          >
-            <Menu />
-          </Button>
-        </SheetTrigger>
-        <SheetContent side="right" class="w-72">
-          <SheetHeader>
-            <SheetTitle class="font-display text-xl font-bold text-primary">دسته‌بندی‌ها</SheetTitle>
-          </SheetHeader>
-          <nav class="flex flex-col gap-1 px-4">
-            <NuxtLink to="/products" class="rounded-md px-3 py-2 text-sm font-medium hover:bg-accent">
-              همه محصولات
-            </NuxtLink>
-            <NuxtLink
-              v-for="category in categories"
-              :key="category.id"
-              :to="categoryPath(category.slug)"
-              class="rounded-md px-3 py-2 text-sm hover:bg-accent"
-            >
-              {{ category.name }}
-            </NuxtLink>
-            <template v-if="brands?.length">
-              <p class="mt-4 px-3 text-xs font-bold text-muted-foreground">برندها</p>
-              <NuxtLink
-                v-for="brand in brands"
-                :key="brand.id"
-                :to="{ path: '/products', query: { brand: brand.slug } }"
-                class="rounded-md px-3 py-2 text-sm hover:bg-accent"
-              >
-                {{ brand.name }}
-              </NuxtLink>
-            </template>
-            <div class="mt-4 flex flex-col gap-1 border-t pt-4">
-              <NuxtLink to="/blog" class="rounded-md px-3 py-2 text-sm hover:bg-accent">وبلاگ</NuxtLink>
-              <NuxtLink to="/about-us" class="rounded-md px-3 py-2 text-sm hover:bg-accent">درباره ما</NuxtLink>
-              <NuxtLink to="/contact-us" class="rounded-md px-3 py-2 text-sm hover:bg-accent">تماس با ما</NuxtLink>
-            </div>
-          </nav>
-        </SheetContent>
-      </Sheet>
-
+    <div class="mx-auto flex h-14 w-full max-w-7xl sm:h-16 items-center gap-2 px-4 sm:gap-4">
       <!-- Monogram on phones, the name from sm up (never both: they say the same thing). -->
       <NuxtLink to="/" class="shrink-0" aria-label="نوین‌کالر، صفحه اول">
         <BrandLogo variant="mark" label="" class="h-9 sm:hidden" />
         <BrandLogo variant="wordmark" label="" class="hidden h-10 sm:block" />
       </NuxtLink>
 
-      <form class="relative hidden min-w-0 max-w-2xl flex-1 md:block" role="search" @submit.prevent="submitSearch">
+      <form class="relative hidden min-w-0 max-w-2xl flex-1 lg:block" role="search" @submit.prevent="submitSearch">
         <Input
           v-model="search"
           type="search"
@@ -106,18 +54,18 @@ watch(() => route.fullPath, () => {
         <NuxtLink
           v-if="user"
           to="/account"
-          class="inline-flex h-10 items-center gap-2 rounded-full px-3 text-sm font-medium hover:bg-white/10"
+          class="hidden h-10 items-center gap-2 rounded-full px-3 text-sm font-medium hover:bg-white/10 lg:inline-flex"
         >
           <User class="size-5" />
-          <span class="hidden sm:inline">{{ user.first_name || 'حساب من' }}</span>
+          <span>{{ user.first_name || 'حساب من' }}</span>
         </NuxtLink>
-        <Button v-else as-child variant="accent" class="h-10 rounded-full px-4 font-bold">
+        <Button v-else as-child variant="accent" class="hidden h-10 rounded-full px-4 font-bold lg:inline-flex">
           <NuxtLink to="/login">ورود / ثبت‌نام</NuxtLink>
         </Button>
 
         <NuxtLink
           to="/cart"
-          class="relative inline-flex size-10 shrink-0 items-center justify-center rounded-full hover:bg-white/10"
+          class="relative hidden size-10 shrink-0 items-center justify-center rounded-full hover:bg-white/10 lg:inline-flex"
           :aria-label="cartReady && cartCount > 0 ? `سبد خرید، ${formatNumber(cartCount)} کالا` : 'سبد خرید'"
         >
           <ShoppingCart class="size-5" />
@@ -128,6 +76,17 @@ watch(() => route.fullPath, () => {
             {{ formatNumber(cartCount) }}
           </span>
         </NuxtLink>
+
+        <!-- Phones: search lives in the header as an icon; it opens the sheet owned by MobileNav. -->
+        <Button
+          variant="ghost"
+          size="icon"
+          class="size-10 shrink-0 rounded-full hover:bg-white/10 hover:text-brand-ivory lg:hidden"
+          aria-label="جستجو"
+          @click="searchOpen = true"
+        >
+          <Search />
+        </Button>
 
         <!-- Both icons are always rendered and swapped by CSS, so SSR and the first paint always agree. -->
         <Button
@@ -193,21 +152,5 @@ watch(() => route.fullPath, () => {
       </div>
     </nav>
 
-    <form class="relative px-4 pb-3 md:hidden" role="search" @submit.prevent="submitSearch">
-      <Input
-        v-model="search"
-        type="search"
-        placeholder="جستجوی محصول..."
-        aria-label="جستجو"
-        class="h-11 rounded-full border-transparent bg-white/10 ps-11 text-brand-ivory shadow-none placeholder:text-brand-sand/70 focus-visible:border-brand-orange focus-visible:ring-brand-orange/40"
-      />
-      <button
-        type="submit"
-        class="absolute inset-y-0 start-4 flex w-11 items-center justify-center text-brand-sand hover:text-brand-orange"
-        aria-label="جستجو"
-      >
-        <Search class="size-5" />
-      </button>
-    </form>
   </header>
 </template>

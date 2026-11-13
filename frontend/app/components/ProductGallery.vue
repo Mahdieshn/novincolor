@@ -27,8 +27,8 @@ const current = computed(() => props.images[selected.value])
       </div>
     </div>
 
-    <ul v-if="images.length > 1" class="flex flex-wrap gap-2" aria-label="تصاویر محصول">
-      <li v-for="(image, index) in images" :key="image.url">
+    <ul v-if="images.length > 1" class="flex gap-2 overflow-x-auto pb-1 md:flex-wrap" aria-label="تصاویر محصول">
+      <li v-for="(image, index) in images" :key="image.url" class="shrink-0">
         <button
           type="button"
           class="size-16 overflow-hidden rounded-lg border bg-muted outline-none focus-visible:ring-3 focus-visible:ring-ring/50"

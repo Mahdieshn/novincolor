@@ -114,7 +114,7 @@ function maxFor(line: CartLine | undefined) {
       </section>
 
       <aside>
-        <div class="sticky top-24 rounded-xl border p-4">
+        <div class="rounded-xl lg:sticky lg:top-24 border p-4">
           <h2 class="mb-3 font-bold">خلاصه سفارش</h2>
           <div class="flex items-center justify-between text-sm">
             <span class="text-muted-foreground">جمع کل</span>

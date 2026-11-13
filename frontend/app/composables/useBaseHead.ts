@@ -8,6 +8,7 @@ export function useBaseHead() {
       { rel: 'icon', href: '/favicon.ico', sizes: 'any' },
     ],
     meta: [
+      { name: 'viewport', content: 'width=device-width, initial-scale=1, viewport-fit=cover' },
       { name: 'theme-color', content: '#680001' },
       { name: 'color-scheme', content: 'light dark' },
     ],

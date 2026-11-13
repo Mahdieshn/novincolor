@@ -49,7 +49,7 @@ watch(() => route.fullPath, () => { filtersOpen.value = false })
 <template>
   <div class="grid gap-6 lg:grid-cols-[16rem_1fr]">
     <aside class="hidden lg:block">
-      <div class="sticky top-24 rounded-xl border p-4">
+      <div class="rounded-xl lg:sticky lg:top-24 border p-4">
         <h2 class="mb-4 font-bold">فیلترها</h2>
         <ProductFilters :with-category="!category" />
       </div>

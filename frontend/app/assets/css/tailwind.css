@@ -109,6 +109,7 @@
     @apply border-border outline-ring/50;
   }
   body {
+    overflow-x: clip;
     @apply bg-background text-foreground font-sans leading-7 antialiased;
   }
   /* Page titles: display face in the interactive colour (maroon / amber). */

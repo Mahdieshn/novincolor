@@ -209,7 +209,7 @@ const err = (key: string) => fieldErrors.value[key]
       </div>
 
       <aside>
-        <div class="sticky top-24 grid gap-3 rounded-xl border p-4">
+        <div class="grid lg:sticky lg:top-24 gap-3 rounded-xl border p-4">
           <h2 class="font-bold">خلاصه سفارش</h2>
 
           <div v-if="errorMessage" class="text-sm text-destructive" role="alert">
