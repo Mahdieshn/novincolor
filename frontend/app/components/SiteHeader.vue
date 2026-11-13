@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { Menu, Search, User } from '@lucide/vue'
+import { Menu, Search, ShoppingCart, User } from '@lucide/vue'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
 
 const { user } = useAuth()
+const { count: cartCount, ready: cartReady } = useCart()
 const { data: categories } = await useCategories()
 
 const route = useRoute()
@@ -80,6 +81,20 @@ watch(() => route.fullPath, () => {
       <Button v-else as-child variant="outline" size="sm" class="ms-auto md:ms-0">
         <NuxtLink to="/login">ورود / ثبت‌نام</NuxtLink>
       </Button>
+
+      <NuxtLink
+        to="/cart"
+        class="relative inline-flex size-9 items-center justify-center rounded-md hover:bg-accent"
+        :aria-label="cartReady && cartCount > 0 ? `سبد خرید، ${formatNumber(cartCount)} کالا` : 'سبد خرید'"
+      >
+        <ShoppingCart class="size-5" />
+        <span
+          v-if="cartReady && cartCount > 0"
+          class="absolute -end-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-destructive px-1 text-xs text-white"
+        >
+          {{ formatNumber(cartCount) }}
+        </span>
+      </NuxtLink>
     </div>
 
     <form class="flex items-center gap-2 px-4 pb-3 md:hidden" role="search" @submit.prevent="submitSearch">

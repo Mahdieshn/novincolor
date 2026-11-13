@@ -35,6 +35,7 @@ async function logout() {
   <section class="auth-card">
     <h1>حساب کاربری</h1>
     <p>شماره موبایل: <bdi dir="ltr">{{ auth.user.value?.phone }}</bdi></p>
+    <p><NuxtLink to="/account/orders">سفارش‌های من</NuxtLink></p>
 
     <form @submit.prevent="save">
       <label for="first_name">نام</label>

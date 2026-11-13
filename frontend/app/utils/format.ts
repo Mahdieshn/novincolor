@@ -21,3 +21,8 @@ export function productPath(slug: string): string {
 export function categoryPath(slug: string): string {
   return `/product-category/${encodeURIComponent(slug)}`
 }
+
+// Jalali date, fixed to Tehran time so the server render and the browser always agree.
+export function formatDate(iso: string): string {
+  return new Intl.DateTimeFormat('fa-IR-u-ca-persian', { dateStyle: 'medium', timeZone: 'Asia/Tehran' }).format(new Date(iso))
+}

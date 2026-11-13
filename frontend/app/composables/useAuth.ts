@@ -12,11 +12,6 @@ export interface ApiError {
   retryAfter?: number
 }
 
-function readCsrfCookie(): string {
-  const match = document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/)
-  return match?.[1] ?? ''
-}
-
 // Turns a failed Django/DRF response into a message that can be shown to the user.
 export function toApiError(error: any): ApiError {
   const data = error?.data
@@ -42,16 +37,7 @@ export function useAuth() {
     }
   }
 
-  // Client only: unsafe requests need the CSRF cookie and header.
-  async function api<T>(url: string, options: Parameters<typeof $fetch>[1] = {}) {
-    if (!readCsrfCookie()) {
-      await $fetch('/api/auth/csrf/')
-    }
-    return $fetch<T>(url, {
-      ...options,
-      headers: { ...(options.headers as Record<string, string>), 'X-CSRFToken': readCsrfCookie() },
-    })
-  }
+  const { api } = useApi()
 
   const requestOtp = (phone: string) =>
     api<{ cooldown: number }>('/api/auth/otp/request/', { method: 'POST', body: { phone } })
