@@ -59,10 +59,10 @@ watch(() => route.fullPath, () => {
         </SheetContent>
       </Sheet>
 
-      <!-- Monogram on phones, full lockup from sm up. -->
+      <!-- Monogram on phones, the name from sm up (never both: they say the same thing). -->
       <NuxtLink to="/" class="shrink-0 text-logo-ink" aria-label="نوین‌کالر، صفحه اول">
         <BrandLogo variant="mark" label="" class="h-9 sm:hidden" />
-        <BrandLogo variant="horizontal" label="" class="hidden h-10 sm:block" />
+        <BrandLogo variant="wordmark" label="" class="hidden h-9 sm:block" />
       </NuxtLink>
 
       <nav class="hidden items-center gap-1 lg:flex" aria-label="دسته‌بندی‌ها">

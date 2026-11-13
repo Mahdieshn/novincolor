@@ -6,7 +6,7 @@
 // viewBox and is stretched over the outer viewport (an offset origin here would crop the symbol).
 const BOXES = {
   mark: { viewBox: '0 0 1794 1161', ratio: 1794 / 1161 },
-  horizontal: { viewBox: '0 0 5101.9 1161', ratio: 5101.9 / 1161 },
+  wordmark: { viewBox: '0 0 2162 476', ratio: 2162 / 476 },
   stacked: { viewBox: '0 0 2162 1911', ratio: 2162 / 1911 },
 } as const
 
