@@ -175,6 +175,7 @@ class OrderDetailSerializer(OrderSummarySerializer):
     class Meta(OrderSummarySerializer.Meta):
         fields = OrderSummarySerializer.Meta.fields + [
             "paid_at",
+            "tracking_code",
             "subtotal",
             "shipping_cost",
             "items",

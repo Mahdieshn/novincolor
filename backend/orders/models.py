@@ -49,6 +49,7 @@ class Order(models.Model):
     payment_gateway = models.CharField("درگاه", max_length=20, blank=True)
     payment_reference = models.CharField("شناسه پرداخت", max_length=100, blank=True)
     paid_at = models.DateTimeField("زمان پرداخت", null=True, blank=True)
+    tracking_code = models.CharField("کد رهگیری مرسوله", max_length=50, blank=True)
 
     # Only a hash of the guest token is stored; the token itself is shown once.
     access_token_hash = models.CharField(max_length=64, blank=True, editable=False)

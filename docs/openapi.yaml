@@ -794,6 +794,10 @@ components:
           format: date-time
           nullable: true
           title: زمان پرداخت
+        tracking_code:
+          type: string
+          title: کد رهگیری مرسوله
+          maxLength: 50
         subtotal:
           type: integer
           maximum: 2147483647

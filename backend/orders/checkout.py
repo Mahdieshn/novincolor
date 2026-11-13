@@ -13,6 +13,7 @@ from catalog.models import Product
 
 from .cart import check_cart
 from .models import Order, OrderItem
+from .notifications import notify_order
 
 
 class CartProblems(Exception):
@@ -104,4 +105,5 @@ def advance_order(order, target):
         raise ValueError(f"{order.status} -> {target} is not allowed")
     order.status = target
     order.save(update_fields=["status", "updated_at"])
+    notify_order(order, target)  # no-op for statuses without a message
     return order

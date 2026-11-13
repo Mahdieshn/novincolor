@@ -147,6 +147,10 @@ OTP for 09123456789: 123456
 
 Type any valid Iranian mobile number (`09xxxxxxxxx`); the account is created on first login.
 
+## SMS
+
+Login codes use an sms.ir template (`SMSIR_API_KEY`, `SMSIR_OTP_TEMPLATE_ID`, `SMSIR_OTP_PARAMETER`). Order messages (paid, processing, shipped) are plain texts sent from our service line (`SMSIR_LINE_NUMBER`); the texts are `SMS_ORDER_TEXTS` in `config/settings.py`. Without the key and line number no SMS is sent. In the admin, save the order's tracking code before running the "shipped" action so it is included in the message.
+
 ## Payment gateways
 
 Codes are listed in `PAYMENT_GATEWAYS` (comma separated). `dev` is a fake bank that only works with `DEBUG=True`. `saderat` needs `SADERAT_TERMINAL_ID` (8 digits from the bank) and `PUBLIC_BASE_URL` (the public site address, used to build the callback URL). `kish` (IranKish) needs `KISH_TERMINAL_ID`, `KISH_PASSWORD`, `KISH_ACCEPTOR_ID` and `KISH_PUBLIC_KEY` (the bank's RSA public key, PEM; in `.env` write it on one line with `\n` between lines). Adding a bank means one file in `backend/orders/payments/`.

@@ -255,6 +255,7 @@ export interface OrderSummary {
 
 export interface OrderDetail extends OrderSummary {
   paid_at: string | null
+  tracking_code: string      // postal tracking code once shipped, else ""
   subtotal: number
   shipping_cost: number
   items: OrderItem[]

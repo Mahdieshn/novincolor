@@ -4,6 +4,8 @@ Newest first. Every change to a response shape, a URL, a parameter or a status c
 
 ## 2026-11-14
 
+- Order detail (`GET /api/orders/<number>/`) has a new field `tracking_code` (string, empty until the shop enters it when shipping). Show it on the order page when not empty.
+
 - **Breaking (small):** order status `delivered` is removed. Statuses are now `pending_payment`, `paid`, `processing`, `shipped`, `cancelled`; `shipped` is the final happy state. Remove `delivered` from your status type and labels.
 
 - Payment gateway `kish` (IranKish) is implemented. `POST /api/orders/<number>/pay/` with `{"gateway": "kish"}` returns `method: "POST"` with `fields {tokenIdentity}`; submit it as a hidden form, same as `saderat`. Nothing else changes for the frontend.

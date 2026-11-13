@@ -172,6 +172,14 @@ SESSION_COOKIE_AGE = 60 * 60 * 24 * 30
 SMSIR_API_KEY = env("SMSIR_API_KEY", default="")
 SMSIR_OTP_TEMPLATE_ID = env("SMSIR_OTP_TEMPLATE_ID", default="")  # template made in the sms.ir panel
 SMSIR_OTP_PARAMETER = env("SMSIR_OTP_PARAMETER", default="CODE")  # the parameter name used in that template
+SMSIR_LINE_NUMBER = env("SMSIR_LINE_NUMBER", default="")  # our service line; order SMS are sent only if this and the key are set
+# Order SMS texts. Placeholders: {order} order number, {total} amount in toman, {tracking} tracking code.
+SMS_ORDER_TEXTS = {
+    "paid": "نوین کالر: سفارش {order} به مبلغ {total} تومان با موفقیت پرداخت شد و در صف بررسی قرار گرفت. سپاس از خرید شما.",
+    "processing": "نوین کالر: سفارش {order} در حال آماده‌سازی است.",
+    "shipped": "نوین کالر: سفارش {order} ارسال شد.",
+    "shipped_tracking": "نوین کالر: سفارش {order} ارسال شد. کد رهگیری مرسوله: {tracking}",
+}
 OTP_CHANNELS = {"console": "accounts.channels.ConsoleChannel"}
 if SMSIR_API_KEY:
     OTP_CHANNELS["sms"] = "accounts.channels.SmsIrChannel"
