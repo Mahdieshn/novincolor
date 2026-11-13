@@ -52,6 +52,7 @@ INSTALLED_APPS = [
     "corsheaders",
     "accounts",
     "catalog",
+    "orders",
     "core",
 ]
 
@@ -147,6 +148,7 @@ REST_FRAMEWORK = {
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
     "DEFAULT_PAGINATION_CLASS": "core.pagination.StandardPagination",
     "PAGE_SIZE": 24,
+    "DEFAULT_THROTTLE_RATES": {"checkout": "20/hour"},
 }
 
 SPECTACULAR_SETTINGS = {

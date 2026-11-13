@@ -2,6 +2,12 @@
 
 Newest first. Every change to a response shape, a URL, a parameter or a status code is listed here, and `openapi.yaml` is regenerated in the same commit. Entries are marked **breaking** when existing frontend code must change.
 
+## 2026-11-14
+
+- New: `POST /api/checkout/`, `GET /api/orders/`, `GET /api/orders/<number>/`. Differences from the earlier draft: a `price_changed` problem also blocks checkout (send `price` per item to get this protection); stock is reserved at checkout; `429` limits are 20 orders/hour per IP and 10/hour per phone; `shipping_cost` is always `0` for now. Guest `access_token` is stored hashed and expires after 24 hours. Payment is still a draft. See [FRONTEND_GUIDE.md](FRONTEND_GUIDE.md) "Checkout and orders".
+
+- New: `POST /api/cart/validate/`. Stateless cart check (real prices, stock, problems per line). Contract differs from the earlier draft in two ways: an unavailable product returns `null` for `name`, `slug`, `image`, `unit_price` and `line_total` (no details are leaked for inactive products), and a line may carry several problems at once. See [FRONTEND_GUIDE.md](FRONTEND_GUIDE.md) section 7.
+
 ## 2026-11-13
 
 - Catalog API live: `GET /api/categories/`, `GET /api/brands/`, `GET /api/products/`, `GET /api/products/<slug>/`.

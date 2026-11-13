@@ -187,6 +187,38 @@ paths:
                 items:
                   $ref: '#/components/schemas/Brand'
           description: ''
+  /api/cart/validate/:
+    post:
+      operationId: cart_validate_create
+      description: 'Stateless: nothing is stored. Always 200 for a well-formed body;
+        problems are reported per line. The server never changes quantities itself.'
+      summary: Check a cart against real prices and stock
+      tags:
+      - cart
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CartValidateInRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CartValidateInRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CartValidateInRequest'
+        required: true
+      security:
+      - sessionCookie: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CartOut'
+          description: ''
+        '400':
+          description: Malformed body
   /api/categories/:
     get:
       operationId: categories_list
@@ -205,6 +237,45 @@ paths:
                 items:
                   $ref: '#/components/schemas/Category'
           description: ''
+  /api/checkout/:
+    post:
+      operationId: checkout_create
+      description: 'Prices come from the server; any `price` sent is only used to
+        detect a stale cart. Stock is reserved immediately. Signed in: the order belongs
+        to the session user and `customer.phone` is ignored. Guest: `customer.phone`
+        is required and the order is attached to an unverified account for that number
+        (this gives the guest no access to order history). The returned `access_token`
+        is shown once and lets the same browser read this order for 24 hours.'
+      summary: Create an order from a cart
+      tags:
+      - orders
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CheckoutInRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CheckoutInRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CheckoutInRequest'
+        required: true
+      security:
+      - sessionCookie: []
+      - {}
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CheckoutOut'
+          description: ''
+        '400':
+          description: 'Field errors, or cart problems as `{"items": [{"product":
+            1, "code": "out_of_stock", "message": "..."}]}`'
+        '429':
+          description: Too many orders
   /api/health/:
     get:
       operationId: health_retrieve
@@ -217,6 +288,68 @@ paths:
       responses:
         '200':
           description: No response body
+  /api/orders/:
+    get:
+      operationId: orders_list
+      description: Signed-in customer's orders, newest first. Guests (even with a
+        token) cannot list orders.
+      summary: My orders
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: یک شماره صفحه‌ در مجموعه نتایج صفحه‌بندی شده.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: تعداد نتایج برای نمایش در هر صفحه.
+        schema:
+          type: integer
+      tags:
+      - orders
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedOrderSummaryList'
+          description: ''
+  /api/orders/{number}/:
+    get:
+      operationId: orders_retrieve
+      description: The signed-in owner gets the full order. Anyone with `?token=<access_token>`
+        gets it without `customer`, `shipping`, `note` and `payment`. Everything else
+        is 404 (not 403) so order numbers cannot be probed.
+      summary: One order
+      parameters:
+      - in: path
+        name: number
+        schema:
+          type: string
+        required: true
+      - in: query
+        name: token
+        schema:
+          type: string
+        description: Guest access token
+      tags:
+      - orders
+      security:
+      - sessionCookie: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderDetail'
+          description: ''
+        '404':
+          description: Not found or no access
   /api/products/:
     get:
       operationId: products_list
@@ -344,6 +477,99 @@ components:
       - id
       - name
       - slug
+    CartLineInRequest:
+      type: object
+      properties:
+        product:
+          type: integer
+          minimum: 1
+        quantity:
+          type: integer
+          maximum: 99
+          minimum: 1
+        price:
+          type: integer
+          minimum: 0
+          description: Unit price the shopper last saw (toman). If it is out of date
+            the line gets price_changed.
+      required:
+      - product
+      - quantity
+    CartLineOut:
+      type: object
+      description: Everything except `product`, `quantity`, `max_quantity` and `problems`
+        is null for an unavailable product.
+      properties:
+        product:
+          type: integer
+        name:
+          type: string
+          nullable: true
+        slug:
+          type: string
+          nullable: true
+        image:
+          allOf:
+          - $ref: '#/components/schemas/Image'
+          nullable: true
+        unit_price:
+          type: integer
+          nullable: true
+        quantity:
+          type: integer
+        line_total:
+          type: integer
+          nullable: true
+        max_quantity:
+          type: integer
+        problems:
+          type: array
+          items:
+            $ref: '#/components/schemas/CartProblem'
+      required:
+      - image
+      - line_total
+      - max_quantity
+      - name
+      - problems
+      - product
+      - quantity
+      - slug
+      - unit_price
+    CartOut:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/CartLineOut'
+        subtotal:
+          type: integer
+        has_problems:
+          type: boolean
+      required:
+      - has_problems
+      - items
+      - subtotal
+    CartProblem:
+      type: object
+      properties:
+        code:
+          $ref: '#/components/schemas/CodeEnum'
+        message:
+          type: string
+      required:
+      - code
+      - message
+    CartValidateInRequest:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/CartLineInRequest'
+      required:
+      - items
     Category:
       type: object
       properties:
@@ -392,6 +618,48 @@ components:
       - id
       - name
       - slug
+    CheckoutInRequest:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/CartLineInRequest'
+        customer:
+          $ref: '#/components/schemas/CustomerRequest'
+        shipping:
+          $ref: '#/components/schemas/ShippingRequest'
+        note:
+          type: string
+          default: ''
+          maxLength: 1000
+      required:
+      - customer
+      - items
+      - shipping
+    CheckoutOut:
+      type: object
+      properties:
+        order:
+          $ref: '#/components/schemas/OrderDetail'
+        access_token:
+          type: string
+          description: Shown once; valid 24 hours.
+      required:
+      - access_token
+      - order
+    CodeEnum:
+      enum:
+      - unavailable
+      - out_of_stock
+      - insufficient_stock
+      - price_changed
+      type: string
+      description: |-
+        * `unavailable` - unavailable
+        * `out_of_stock` - out_of_stock
+        * `insufficient_stock` - insufficient_stock
+        * `price_changed` - price_changed
     CsrfResponse:
       type: object
       properties:
@@ -401,6 +669,24 @@ components:
             type: string
       required:
       - channels
+    CustomerRequest:
+      type: object
+      properties:
+        first_name:
+          type: string
+          minLength: 1
+          maxLength: 150
+        last_name:
+          type: string
+          minLength: 1
+          maxLength: 150
+        phone:
+          type: string
+          minLength: 1
+          description: Required for guests; ignored when signed in.
+      required:
+      - first_name
+      - last_name
     Error:
       type: object
       properties:
@@ -420,6 +706,129 @@ components:
           maxLength: 255
       required:
       - url
+    OrderDetail:
+      type: object
+      description: '`customer`, `shipping`, `note` and `payment` are present only
+        for the signed-in owner.'
+      properties:
+        number:
+          type: string
+          nullable: true
+          title: شماره سفارش
+          maxLength: 20
+        status:
+          allOf:
+          - $ref: '#/components/schemas/StatusEnum'
+          title: وضعیت
+        status_label:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+          title: تاریخ ثبت
+        total:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          title: مبلغ نهایی (تومان)
+        items_count:
+          type: integer
+          readOnly: true
+        paid_at:
+          type: string
+          format: date-time
+          nullable: true
+          title: زمان پرداخت
+        subtotal:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          title: جمع اقلام (تومان)
+        shipping_cost:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          title: هزینه ارسال (تومان)
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderItem'
+      required:
+      - created_at
+      - items
+      - items_count
+      - status_label
+      - subtotal
+      - total
+    OrderItem:
+      type: object
+      properties:
+        product:
+          type: integer
+          nullable: true
+        name:
+          type: string
+          title: نام
+          maxLength: 255
+        slug:
+          type: string
+          maxLength: 255
+        image:
+          allOf:
+          - $ref: '#/components/schemas/Image'
+          nullable: true
+          readOnly: true
+        unit_price:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          title: قیمت واحد (تومان)
+        quantity:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          title: تعداد
+        line_total:
+          type: integer
+      required:
+      - image
+      - line_total
+      - name
+      - quantity
+      - unit_price
+    OrderSummary:
+      type: object
+      properties:
+        number:
+          type: string
+          nullable: true
+          title: شماره سفارش
+          maxLength: 20
+        status:
+          allOf:
+          - $ref: '#/components/schemas/StatusEnum'
+          title: وضعیت
+        status_label:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+          title: تاریخ ثبت
+        total:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          title: مبلغ نهایی (تومان)
+        items_count:
+          type: integer
+          readOnly: true
+      required:
+      - created_at
+      - items_count
+      - status_label
+      - total
     OtpRequested:
       type: object
       properties:
@@ -437,6 +846,29 @@ components:
       required:
       - created
       - user
+    PaginatedOrderSummaryList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderSummary'
     PaginatedProductListList:
       type: object
       required:
@@ -634,6 +1066,45 @@ components:
           type: string
       required:
       - phone
+    ShippingRequest:
+      type: object
+      properties:
+        province:
+          type: string
+          minLength: 1
+          maxLength: 100
+        city:
+          type: string
+          minLength: 1
+          maxLength: 100
+        address:
+          type: string
+          minLength: 1
+          maxLength: 1000
+        postal_code:
+          type: string
+          minLength: 1
+      required:
+      - address
+      - city
+      - postal_code
+      - province
+    StatusEnum:
+      enum:
+      - pending_payment
+      - paid
+      - processing
+      - shipped
+      - delivered
+      - cancelled
+      type: string
+      description: |-
+        * `pending_payment` - در انتظار پرداخت
+        * `paid` - پرداخت‌شده
+        * `processing` - در حال آماده‌سازی
+        * `shipped` - ارسال‌شده
+        * `delivered` - تحویل‌شده
+        * `cancelled` - لغوشده
     Throttled:
       type: object
       properties:

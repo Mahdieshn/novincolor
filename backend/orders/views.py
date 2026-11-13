@@ -1,0 +1,151 @@
+from datetime import timedelta
+
+from django.http import Http404
+from django.utils import timezone
+from drf_spectacular.utils import OpenApiParameter, OpenApiResponse, extend_schema
+from rest_framework import status
+from rest_framework.decorators import api_view, permission_classes, throttle_classes
+from rest_framework.exceptions import Throttled
+from rest_framework.generics import ListAPIView
+from rest_framework.permissions import AllowAny, IsAuthenticated
+from rest_framework.response import Response
+from rest_framework.throttling import SimpleRateThrottle
+
+from accounts.views import client_ip
+
+from .cart import check_cart
+from .checkout import CartProblems, create_order, user_for_guest
+from .models import Order
+from .serializers import (
+    CartOutSerializer,
+    CartValidateInSerializer,
+    CheckoutInSerializer,
+    CheckoutOutSerializer,
+    OrderDetailSerializer,
+    OrderSummarySerializer,
+    serialize_cart,
+)
+
+MAX_ORDERS_PER_PHONE_PER_HOUR = 10
+
+
+@extend_schema(
+    tags=["cart"],
+    summary="Check a cart against real prices and stock",
+    description=(
+        "Stateless: nothing is stored. Always 200 for a well-formed body; problems are reported per line. "
+        "The server never changes quantities itself."
+    ),
+    request=CartValidateInSerializer,
+    responses={200: CartOutSerializer, 400: OpenApiResponse(description="Malformed body")},
+)
+@api_view(["POST"])
+def cart_validate(request):
+    serializer = CartValidateInSerializer(data=request.data)
+    serializer.is_valid(raise_exception=True)
+    result = check_cart(serializer.validated_data["items"])
+    return Response(serialize_cart(result))
+
+
+class CheckoutThrottle(SimpleRateThrottle):
+    scope = "checkout"
+
+    def get_cache_key(self, request, view):
+        return self.cache_format % {"scope": self.scope, "ident": client_ip(request)}
+
+
+@extend_schema(
+    tags=["orders"],
+    summary="Create an order from a cart",
+    description=(
+        "Prices come from the server; any `price` sent is only used to detect a stale cart. "
+        "Stock is reserved immediately. Signed in: the order belongs to the session user and "
+        "`customer.phone` is ignored. Guest: `customer.phone` is required and the order is attached to an "
+        "unverified account for that number (this gives the guest no access to order history). "
+        "The returned `access_token` is shown once and lets the same browser read this order for 24 hours."
+    ),
+    request=CheckoutInSerializer,
+    responses={
+        201: CheckoutOutSerializer,
+        400: OpenApiResponse(
+            description=(
+                "Field errors, or cart problems as "
+                '`{"items": [{"product": 1, "code": "out_of_stock", "message": "..."}]}`'
+            )
+        ),
+        429: OpenApiResponse(description="Too many orders"),
+    },
+)
+@api_view(["POST"])
+@permission_classes([AllowAny])
+@throttle_classes([CheckoutThrottle])
+def checkout(request):
+    serializer = CheckoutInSerializer(data=request.data)
+    serializer.is_valid(raise_exception=True)
+    data = serializer.validated_data
+    customer = dict(data["customer"])
+
+    if request.user.is_authenticated:
+        user = request.user
+        customer["phone"] = user.phone
+    else:
+        if not customer.get("phone"):
+            return Response({"customer": {"phone": ["شماره موبایل الزامی است."]}}, status=status.HTTP_400_BAD_REQUEST)
+        user = user_for_guest(customer["phone"])
+
+    recent = Order.objects.filter(phone=customer["phone"], created_at__gte=timezone.now() - timedelta(hours=1))
+    if recent.count() >= MAX_ORDERS_PER_PHONE_PER_HOUR:
+        raise Throttled(detail="تعداد سفارش‌ها از حد مجاز گذشته است. بعداً دوباره تلاش کنید.")
+
+    try:
+        order, token = create_order(
+            items=data["items"], user=user, customer=customer, shipping=data["shipping"], note=data["note"]
+        )
+    except CartProblems as exc:
+        problems = [
+            {"product": line.product_id, "code": p["code"], "message": p["message"]}
+            for line in exc.lines
+            for p in line.problems
+        ]
+        return Response({"items": problems}, status=status.HTTP_400_BAD_REQUEST)
+
+    order = Order.objects.prefetch_related("items").get(pk=order.pk)
+    body = {"order": OrderDetailSerializer(order, owner=True).data, "access_token": token}
+    return Response(body, status=status.HTTP_201_CREATED)
+
+
+@extend_schema(
+    tags=["orders"],
+    summary="My orders",
+    description="Signed-in customer's orders, newest first. Guests (even with a token) cannot list orders.",
+    responses={200: OrderSummarySerializer(many=True)},
+)
+class OrderListView(ListAPIView):
+    permission_classes = [IsAuthenticated]
+    serializer_class = OrderSummarySerializer
+
+    def get_queryset(self):
+        return Order.objects.filter(user=self.request.user).prefetch_related("items")
+
+
+@extend_schema(
+    tags=["orders"],
+    summary="One order",
+    description=(
+        "The signed-in owner gets the full order. Anyone with `?token=<access_token>` gets it without "
+        "`customer`, `shipping`, `note` and `payment`. Everything else is 404 (not 403) so order numbers "
+        "cannot be probed."
+    ),
+    parameters=[OpenApiParameter("token", str, required=False, description="Guest access token")],
+    responses={200: OrderDetailSerializer, 404: OpenApiResponse(description="Not found or no access")},
+)
+@api_view(["GET"])
+@permission_classes([AllowAny])
+def order_detail(request, number):
+    order = Order.objects.prefetch_related("items").filter(number=number).first()
+    if order is None:
+        raise Http404
+    owner = request.user.is_authenticated and order.user_id == request.user.id
+    if not owner and not order.token_is_valid(request.query_params.get("token")):
+        raise Http404
+    return Response(OrderDetailSerializer(order, owner=owner).data)

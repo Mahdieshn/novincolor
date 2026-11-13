@@ -8,7 +8,7 @@ For a developer who has never seen this project and has to build the storefront 
 | --- | --- |
 | Run everything locally | [README](../README.md) |
 | How the frontend talks to the backend, rules, live endpoints, pages to build | this file |
-| Endpoints that are **not built yet** (cart, checkout, orders, payment), with agreed draft shapes | [API_DRAFTS.md](API_DRAFTS.md) |
+| Endpoints that are **not built yet** (checkout, payment, orders), with agreed draft shapes | [API_DRAFTS.md](API_DRAFTS.md) |
 | Machine-readable schema of the **live** API (generate TypeScript types from it) | [openapi.yaml](openapi.yaml), or Swagger UI at `http://localhost:3000/api/docs/` |
 | What changed in the API since you last looked | [API_CHANGELOG.md](API_CHANGELOG.md) |
 
@@ -107,7 +107,7 @@ Browser ──► Nuxt :3000 ──► server/middleware/django-proxy.ts ──�
 Guests can buy without logging in. At checkout they type name and phone, and the backend creates or finds an **unverified** customer for that phone. **Typing a phone number is never proof of identity**, so:
 
 - Never show order history for a phone just because it was typed into a form. Order history, addresses and profile exist only for a real session (after OTP).
-- A guest sees their order result through a short-lived token returned at checkout (see [API_DRAFTS.md](API_DRAFTS.md)), not through their phone number.
+- A guest sees their order result through a short-lived token returned at checkout (see "Checkout and orders" below), not through their phone number.
 - After a guest purchase, offer "sign in to track your orders", which goes through the normal OTP flow.
 
 ### Using the user in the UI
@@ -202,6 +202,75 @@ export interface ProductDetail extends ProductListItem {
   seo_title: string          // never empty: falls back to the product name
   seo_description: string    // may be ""
   updated_at: string         // ISO 8601 UTC
+}
+
+export interface CartProblem {
+  code: 'unavailable' | 'out_of_stock' | 'insufficient_stock' | 'price_changed'
+  message: string            // Persian, safe to show
+}
+
+export interface CartLine {
+  product: number
+  name: string | null        // null when the product is unavailable
+  slug: string | null
+  image: ImageRef | null
+  unit_price: number | null  // current price (final_price); null when unavailable
+  quantity: number           // as you sent it
+  line_total: number | null  // unit_price * quantity; null when unavailable
+  max_quantity: number       // how many can be bought now (0 when out of stock / unavailable), capped at 99
+  problems: CartProblem[]
+}
+
+export interface CartValidation {
+  items: CartLine[]          // same order as the request
+  subtotal: number           // lines that exist and are in stock, at the requested quantity
+  has_problems: boolean
+}
+
+export type OrderStatus =
+  | 'pending_payment'  // created, not paid (or payment failed; can retry)
+  | 'paid'
+  | 'processing'
+  | 'shipped'
+  | 'delivered'
+  | 'cancelled'
+
+export interface OrderItem {
+  product: number | null     // null if the product was deleted later
+  name: string               // snapshot at purchase time
+  slug: string | null
+  image: ImageRef | null
+  unit_price: number
+  quantity: number
+  line_total: number
+}
+
+export interface OrderSummary {
+  number: string             // "NC-100245"
+  status: OrderStatus
+  status_label: string       // Persian text, show as is
+  created_at: string
+  total: number
+  items_count: number        // sum of quantities
+}
+
+export interface OrderDetail extends OrderSummary {
+  paid_at: string | null
+  subtotal: number
+  shipping_cost: number
+  items: OrderItem[]
+  // Only for the signed-in owner (absent when read with an access token):
+  customer?: { first_name: string; last_name: string; phone: string }
+  shipping?: { province: string; city: string; address: string; postal_code: string }
+  note?: string
+  payment?: { gateway: string; reference: string } | null
+}
+
+export interface CheckoutRequest {
+  items: { product: number; quantity: number; price?: number }[]
+  customer: { first_name: string; last_name: string; phone?: string } // phone required for guests, ignored when signed in
+  shipping: { province: string; city: string; address: string; postal_code: string }
+  note?: string
 }
 
 export interface AuthUser {
@@ -313,10 +382,101 @@ Display rules:
 
 - Show `final_price`. Show `price` struck through only when `sale_price !== null`.
 - `in_stock: false`: show "ناموجود", disable add-to-cart.
-- Cart rule: **the cart lives on the client, the server recomputes every price**. Never trust a price you stored in the cart at payment time; always call the cart validation endpoint first ([API_DRAFTS.md](API_DRAFTS.md)).
+- Cart rule: **the cart lives on the client, the server recomputes every price**. Never trust a price you stored in the cart at payment time; always call `POST /api/cart/validate/` first (section 7).
 - `description` and `short_description` are HTML written by the shop owner (imported from WordPress). Render with `v-html` inside a styled container; it contains `<strong>`, lists, links and occasionally images. It is trusted content, never put user-supplied text through `v-html`.
 - `attributes` is an ordered list for a "مشخصات" table. Names are free text.
 - `images[0]` is the main image. Always give `<img>` explicit `width`/`height` (or an aspect-ratio box) to avoid layout shift.
+
+### Cart validation (public, stateless)
+
+The cart lives in the browser (for example `localStorage`) as a list of `{ product, quantity }`. The server stores nothing; it only tells you what is really true right now. Call it when the cart page opens, when quantities change, and right before checkout.
+
+#### `POST /api/cart/validate/` (CSRF, anonymous allowed)
+
+Request (`price` is optional: the unit price the shopper last saw, in toman):
+
+```json
+{ "items": [ { "product": 556, "quantity": 2, "price": 649000 } ] }
+```
+
+Response `200` whenever the body is well-formed. Problems are reported per line; the server **never changes quantities itself**, the UI decides:
+
+```json
+{
+  "items": [
+    { "product": 556, "name": "ست واکس لاستیک و سپر", "slug": "ست-واکس-لاستیک-و-سپر",
+      "image": { "url": "/media/products/2026/11/x.jpg", "alt": "..." },
+      "unit_price": 649000, "quantity": 2, "line_total": 1298000,
+      "max_quantity": 10, "problems": [] },
+    { "product": 498, "name": "دستمال میکروفایبر نانو 40*40", "slug": "...", "image": { "...": "..." },
+      "unit_price": 262000, "quantity": 1, "line_total": 262000, "max_quantity": 0,
+      "problems": [ { "code": "out_of_stock", "message": "این محصول ناموجود است." } ] },
+    { "product": 99999, "name": null, "slug": null, "image": null,
+      "unit_price": null, "quantity": 1, "line_total": null, "max_quantity": 0,
+      "problems": [ { "code": "unavailable", "message": "این محصول دیگر در دسترس نیست." } ] }
+  ],
+  "subtotal": 1298000,
+  "has_problems": true
+}
+```
+
+| `code` | Meaning | What the UI does |
+| --- | --- | --- |
+| `unavailable` | Product does not exist or is inactive (all details are `null`) | Remove the line and tell the shopper |
+| `out_of_stock` | `max_quantity` is 0 | Remove or grey out the line; block checkout |
+| `insufficient_stock` | `quantity` is more than `max_quantity` | Lower the quantity to `max_quantity` and tell the shopper |
+| `price_changed` | The `price` you sent differs; `unit_price` is the new price | Show the new price and ask the shopper to confirm |
+
+A line can have more than one problem (for example `insufficient_stock` and `price_changed`). `subtotal` counts lines that exist and have stock at the **requested** quantity, so fix `insufficient_stock` lines before showing it as a final total. Checkout must be blocked while any line is `unavailable`, `out_of_stock` or `insufficient_stock`.
+
+`400` for a malformed body (messages in Persian, per field): empty `items`, more than 50 lines, `quantity` outside 1..99, the same product twice, unknown field types.
+
+### Checkout and orders
+
+#### `POST /api/checkout/` (CSRF, anonymous allowed)
+
+Creates an order from the cart. The server recomputes every price and **reserves the stock immediately**. Send the same `items` you send to `cart/validate/`, including `price` (the unit price the shopper saw), so a stale price is caught instead of silently charged.
+
+```json
+{
+  "items": [ { "product": 396, "quantity": 2, "price": 920000 } ],
+  "customer": { "first_name": "علی", "last_name": "رضایی", "phone": "09123456789" },
+  "shipping": { "province": "تهران", "city": "تهران", "address": "خیابان ...", "postal_code": "1234567890" },
+  "note": ""
+}
+```
+
+- Signed in: the order belongs to the session user; `customer.phone` is ignored (the account phone is used). Names are still required.
+- Guest: `customer.phone` is required. The order is attached to an **unverified** account for that number. This gives the guest no access to anyone's history.
+- Persian digits are accepted in `phone` and `postal_code`; the server normalises them.
+
+`201`:
+
+```json
+{ "order": { "...": "OrderDetail with customer, shipping, note, payment" }, "access_token": "k3J9..." }
+```
+
+`access_token` is shown **once** and is valid for 24 hours. Keep it in memory or `sessionStorage` (never a cookie, never the URL of a page that gets indexed) until payment finishes. It lets you read this one order with `GET /api/orders/<number>/?token=...`.
+
+Errors:
+
+- `400` field errors, same shape as everywhere: `{"customer": {"phone": ["شماره موبایل معتبر نیست."]}}`, `{"shipping": {"postal_code": ["کد پستی باید ۱۰ رقم باشد."]}}`.
+- `400` cart problems: `{"items": [ { "product": 396, "code": "out_of_stock", "message": "..." } ]}`. Codes are the ones from cart validation (`unavailable`, `out_of_stock`, `insufficient_stock`, `price_changed`), and **any** problem blocks the order, including `price_changed`. Nothing is created and no stock is taken. Re-run `cart/validate/` and show its result.
+- `429` too many orders (20 per hour per IP, 10 per hour per phone). Show the Persian `detail`.
+
+Shipping is free for now (`shipping_cost: 0`), but always display `shipping_cost` and `total` from the response; the rule will change without a contract change.
+
+#### `GET /api/orders/` (signed in)
+
+Paginated `OrderSummary`, newest first. `401` when signed out (a guest token does not work here).
+
+#### `GET /api/orders/<number>/`
+
+- Signed in as the owner: full `OrderDetail`.
+- `?token=<access_token>`: `OrderDetail` without `customer`, `shipping`, `note`, `payment`.
+- Anything else, including an expired token and another user's order: `404` (never `403`).
+
+Payment (`POST /api/orders/<number>/pay/`) is not built yet; see [API_DRAFTS.md](API_DRAFTS.md). Until it exists the order stays `pending_payment`.
 
 ### Auth (`/api/auth/`)
 
@@ -378,7 +538,7 @@ Never show raw exception text, stack traces or English API messages (except CSRF
 | Category | `/product-category/<slug>` (`pages/product-category/[slug].vue`) | `/api/products/?category=<slug>` + filters | SSR, paginated, filters kept in the query string |
 | Product | `/product/<slug>` (`pages/product/[slug].vue`) | `/api/products/<slug>/` | SSR, 404 handling, JSON-LD |
 | Search | `/search?q=` | `/api/products/?q=` | SSR |
-| Cart | `/cart` | client state + cart validation | not indexed |
+| Cart | `/cart` | client state + `POST /api/cart/validate/` | not indexed |
 | Checkout | `/checkout` | checkout endpoint | guest or signed in, not indexed |
 | Payment result | `/payment/result` | order status | not indexed |
 | Login | `/login` | auth | done |
