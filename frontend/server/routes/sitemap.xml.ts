@@ -26,6 +26,12 @@ export default defineEventHandler(async (event) => {
     const paths = [
       '/',
       '/products',
+      // Static pages (the old Persian privacy address redirects to /privacy).
+      '/about-us',
+      '/contact-us',
+      '/faq',
+      '/terms',
+      '/privacy',
       ...categories.map((c) => `/product-category/${encodeURIComponent(c.slug)}`),
       ...products.map((slug) => `/product/${encodeURIComponent(slug)}`),
     ]

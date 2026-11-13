@@ -4,7 +4,7 @@ const { data: categories } = await useCategories()
 
 <template>
   <footer class="mt-8 border-t bg-muted/40">
-    <div class="mx-auto grid w-full max-w-7xl gap-6 px-4 py-8 sm:grid-cols-2">
+    <div class="mx-auto grid w-full max-w-7xl gap-6 px-4 py-8 sm:grid-cols-3">
       <div>
         <p class="font-bold">نوین‌کالر</p>
         <p class="mt-2 text-sm text-muted-foreground">
@@ -20,6 +20,16 @@ const { data: categories } = await useCategories()
               {{ category.name }}
             </NuxtLink>
           </li>
+        </ul>
+      </nav>
+      <nav aria-label="اطلاعات فروشگاه">
+        <p class="font-bold">اطلاعات فروشگاه</p>
+        <ul class="mt-2 grid gap-1 text-sm text-muted-foreground">
+          <li><NuxtLink to="/about-us" class="hover:text-foreground">درباره ما</NuxtLink></li>
+          <li><NuxtLink to="/contact-us" class="hover:text-foreground">تماس با ما</NuxtLink></li>
+          <li><NuxtLink to="/faq" class="hover:text-foreground">سوالات متداول</NuxtLink></li>
+          <li><NuxtLink to="/terms" class="hover:text-foreground">قوانین فروشگاه</NuxtLink></li>
+          <li><NuxtLink to="/privacy" class="hover:text-foreground">سیاست حفظ حریم خصوصی</NuxtLink></li>
         </ul>
       </nav>
     </div>
