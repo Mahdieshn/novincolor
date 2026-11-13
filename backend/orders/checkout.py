@@ -13,7 +13,7 @@ from catalog.models import Product
 
 from .cart import check_cart
 from .models import Order, OrderItem
-from .notifications import notify_order
+from .notifications import notify_low_stock, notify_order
 
 
 class CartProblems(Exception):
@@ -74,6 +74,8 @@ def create_order(*, items, user, customer, shipping, note=""):
             quantity=line.quantity,
         )
         Product.objects.filter(pk=product.pk).update(stock=F("stock") - line.quantity)
+        product.refresh_from_db(fields=["stock"])
+        notify_low_stock(product)  # no-op unless the stock is now nearly gone
     return order, order.issue_access_token()
 
 

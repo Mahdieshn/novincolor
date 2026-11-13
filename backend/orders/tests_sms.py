@@ -100,6 +100,27 @@ class OrderSmsTests(TestCase):
         _, m = self.pay()
         self.assertEqual(m.call_count, 1)  # customer only: SMS_ADMIN_PHONES is empty
 
+    def place(self, stock, quantity=1):
+        with patch(POST, return_value=OK) as m, self.captureOnCommitCallbacks(execute=True):
+            _, _, product = place_order(self.client, quantity=quantity, stock=stock)
+        return product, m
+
+    def test_manager_gets_low_stock_sms(self):
+        with override_settings(SMS_ADMIN_PHONES=["09120000000"]):
+            product, m = self.place(stock=4, quantity=2)  # 4 -> 2
+        self.assertEqual(m.call_count, 1)
+        self.assertEqual(m.call_args.args[1]["mobiles"], ["09120000000"])
+        self.assertEqual(m.call_args.args[1]["messageText"], f"موجودی {product.name} رو به اتمام است.")
+
+    def test_no_low_stock_sms_while_stock_is_above_threshold(self):
+        with override_settings(SMS_ADMIN_PHONES=["09120000000"]):
+            _, m = self.place(stock=10)  # 10 -> 9
+        m.assert_not_called()
+
+    def test_no_low_stock_sms_when_no_manager_is_configured(self):
+        _, m = self.place(stock=2)
+        m.assert_not_called()
+
     def test_paid_message_has_the_short_link_only_when_site_url_is_set(self):
         from .notifications import render
 

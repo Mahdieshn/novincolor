@@ -80,6 +80,23 @@ def _deliver(order_pk, event):
                 log.exception("Admin SMS for order %s to %s failed", order_pk, phone)
 
 
+def _deliver_low_stock(product_name):
+    text = settings.SMS_LOW_STOCK_TEXT.format(product=product_name)
+    for phone in settings.SMS_ADMIN_PHONES:
+        try:
+            send_text(phone, text)
+        except Exception:  # noqa: BLE001 - a failed SMS must never break checkout
+            log.exception("Low-stock SMS for %r to %s failed", product_name, phone)
+
+
+def notify_low_stock(product):
+    """Tell the managers a product is nearly sold out (stock <= SMS_LOW_STOCK_THRESHOLD), after the commit."""
+    if product.stock > settings.SMS_LOW_STOCK_THRESHOLD or not settings.SMS_ADMIN_PHONES or not enabled():
+        return
+    name = product.name
+    transaction.on_commit(lambda: _deliver_low_stock(name))
+
+
 def notify_order(order, event):
     """Queue the SMS for after the current transaction commits (no-op when SMS is not configured)."""
     if event not in EVENTS or not enabled():

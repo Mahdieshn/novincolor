@@ -213,6 +213,9 @@ SITE_URL = env("SITE_URL", default="").rstrip("/")
 # Shop manager(s) who get an SMS when a new order is registered (paid): comma-separated mobile numbers.
 SMS_ADMIN_PHONES = [p.strip() for p in env("SMS_ADMIN_PHONES", default="").split(",") if p.strip()]
 SMS_ADMIN_TEXT = "سفارش جدید ثبت شد 🛒\nمبلغ: {total} تومان"
+# Managers also get an SMS when an order leaves a product with this much stock or less.
+SMS_LOW_STOCK_THRESHOLD = 2
+SMS_LOW_STOCK_TEXT = "موجودی {product} رو به اتمام است."
 SMS_ORDER_TEXTS = {
     "paid": "{name} عزیز، ممنون از خریدت ❤️\nسفارش {order} ثبت شد و داریم آماده‌ش می‌کنیم.",
     "paid_link": "{name} عزیز، ممنون از خریدت ❤️\nسفارش {order} ثبت شد و داریم آماده‌ش می‌کنیم.\nپیگیری: {link}",
