@@ -29,7 +29,7 @@ Browser ──► Nuxt :3000 ──► server/middleware/django-proxy.ts ──�
 - Use `localhost`, not `127.0.0.1`, in the browser. Cookies and CSRF are bound to the origin.
 - Django's address for server-side calls is `runtimeConfig.apiBase` (default `http://127.0.0.1:8000`, override with the `NUXT_API_BASE` env var).
 - The proxy deliberately does **not follow redirects** (`redirect: 'manual'`), so `Set-Cookie` headers reach the browser. Do not replace it with Nuxt `routeRules` proxying; that silently loses the session cookie.
-- `/media/` (product images) is served by Django in production but is not in the dev proxy list yet. Add it to `proxiedPrefixes` in [django-proxy.ts](../frontend/server/middleware/django-proxy.ts) when the catalog arrives.
+- `/media/` (product images) is proxied to Django too (`proxiedPrefixes` in [django-proxy.ts](../frontend/server/middleware/django-proxy.ts)). Image URLs in API responses are relative (`/media/products/...`); use them as-is.
 
 If you see `502 Bad Gateway` / `ECONNREFUSED 127.0.0.1:8000`, Django is not running.
 
@@ -108,15 +108,36 @@ Anonymous POSTs also need CSRF (the backend enforces it even for logged-out user
 
 `otp/request` returns the same response whether or not an account exists. The phone number itself cannot be changed through the API.
 
+### Catalog (public, read-only, no CSRF, no login)
+
+Only **active** products are returned; inactive ones are 404. Exact stock is never exposed, only `in_stock`.
+
+| Request | Notes |
+| --- | --- |
+| `GET /api/categories/` | Not paginated. `{id, name, slug, product_count, seo_title, seo_description}` |
+| `GET /api/brands/` | Not paginated. `{id, name, slug}` |
+| `GET /api/products/` | Paginated. Item: `{id, name, slug, price, sale_price, final_price, in_stock, brand, image}`. `image` is the first image `{url, alt}` or `null` |
+| `GET /api/products/<slug>/` | Item fields plus `sku, barcode, short_description, description (HTML), weight_grams, attributes, images, categories, seo_title, seo_description, updated_at`. Slug is the Persian slug (URL-encode it) |
+
+`/api/products/` query parameters:
+
+| Param | Meaning |
+| --- | --- |
+| `category=<slug>`, `brand=<slug>` | Filter |
+| `q=<text>` | Search in name, brand name, or exact SKU |
+| `in_stock=1` | Only products with stock |
+| `min_price`, `max_price` | Integer toman, compared with `final_price` |
+| `ordering=` | `newest`, `price`, `-price`; default is the admin-defined order |
+| `page`, `page_size` | Page size defaults to 24, max 100 |
+
+A bad value (for example `ordering=x` or `min_price=abc`) returns `400` with a field error. `price` is the regular price and `final_price` is what the customer pays (the sale price when there is one); show `price` struck through only when `sale_price` is not null. `description` is trusted HTML written in the admin and may be rendered with `v-html`. `attributes` is an ordered list `[{"name", "value"}]` for the specifications table.
+
 ## 7. Endpoints coming (not built yet)
 
 The backend is being built first, in the order in [PLAN.md](../PLAN.md). Expected shape, **subject to change until it appears in `/api/docs/`**:
 
 | Endpoint | Purpose |
 | --- | --- |
-| `GET /api/categories/` | Category list |
-| `GET /api/products/` | Product list: filter by category, search, sort, paginate |
-| `GET /api/products/<slug>/` | Product detail |
 | `POST /api/cart/validate/` | Send cart lines, get real prices and stock |
 | `POST /api/checkout/` | Create an order (guest or signed in) |
 | `GET /api/orders/`, `GET /api/orders/<id>/` | Signed-in customer's orders |

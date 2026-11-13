@@ -1,0 +1,78 @@
+from rest_framework import serializers
+
+from .models import Brand, Category, Product, ProductImage
+
+
+class CategorySerializer(serializers.ModelSerializer):
+    product_count = serializers.IntegerField(read_only=True)
+
+    class Meta:
+        model = Category
+        fields = ["id", "name", "slug", "product_count", "seo_title", "seo_description"]
+
+
+class BrandSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Brand
+        fields = ["id", "name", "slug"]
+
+
+class ImageSerializer(serializers.ModelSerializer):
+    url = serializers.SerializerMethodField()
+
+    class Meta:
+        model = ProductImage
+        fields = ["url", "alt"]
+
+    def get_url(self, obj):
+        return obj.image.url
+
+
+class CategoryRefSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Category
+        fields = ["id", "name", "slug"]
+
+
+class ProductListSerializer(serializers.ModelSerializer):
+    price = serializers.IntegerField(read_only=True)
+    final_price = serializers.IntegerField(read_only=True)
+    in_stock = serializers.BooleanField(source="is_in_stock", read_only=True)
+    brand = BrandSerializer(read_only=True)
+    image = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Product
+        fields = ["id", "name", "slug", "price", "sale_price", "final_price", "in_stock", "brand", "image"]
+
+    def get_image(self, obj):
+        images = list(obj.images.all())
+        return ImageSerializer(images[0]).data if images else None
+
+
+class ProductDetailSerializer(ProductListSerializer):
+    images = ImageSerializer(many=True, read_only=True)
+    categories = CategoryRefSerializer(many=True, read_only=True)
+    seo_title = serializers.SerializerMethodField()
+    seo_description = serializers.SerializerMethodField()
+
+    class Meta(ProductListSerializer.Meta):
+        fields = ProductListSerializer.Meta.fields + [
+            "sku",
+            "barcode",
+            "short_description",
+            "description",
+            "weight_grams",
+            "attributes",
+            "images",
+            "categories",
+            "seo_title",
+            "seo_description",
+            "updated_at",
+        ]
+
+    def get_seo_title(self, obj):
+        return obj.seo_title or obj.name
+
+    def get_seo_description(self, obj):
+        return obj.seo_description

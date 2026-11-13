@@ -76,8 +76,9 @@
 - [ ] تصاویر در import دانلود و روی سرور خودمان ذخیره می‌شوند (تا ۶ تصویر برای هر محصول)
 - [ ] اصلاح داده: ۲۰ محصول پیش‌نویس وردپرس → `status=1`؛ ۵ نام تکراری در CSV نیاز به slug یکتا دارند
 - [ ] فید ترب (بعد از API): آدرس صفحه، نام، قیمت نهایی، قیمت قبل از حراج، موجودی، تصویر، SKU، برند، دسته، بارکد؛ جزئیات از مستندات ترب
-- [ ] API: `GET /api/categories/`، `GET /api/products/` (فیلتر دسته، جستجو، مرتب‌سازی، صفحه‌بندی)، `GET /api/products/<slug>/`
-- [ ] تست‌ها و مستندات OpenAPI
+- [x] API فقط‌خواندنی و عمومی: `GET /api/categories/`، `GET /api/brands/`، `GET /api/products/` (فیلتر `category`، `brand`، `q`، `in_stock`، `min_price`، `max_price`؛ مرتب‌سازی `newest`، `price`، `-price`؛ صفحه‌بندی `page` و `page_size` تا ۱۰۰)، `GET /api/products/<slug>/`. فقط محصولات فعال دیده می‌شوند و موجودی دقیق نمایش داده نمی‌شود (فقط `in_stock`)
+- [x] تست‌های API (۴۰ تست کل پروژه، روی Postgres)؛ `/media/` در dev از Django و از طریق پروکسی Nuxt سرو می‌شود
+- [ ] مستندات OpenAPI (با drf-spectacular در A0)
 
 ## A2 — سبد خرید (سمت بک‌اند)
 
