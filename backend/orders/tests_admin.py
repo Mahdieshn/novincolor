@@ -2,6 +2,7 @@ import csv
 import io
 
 from django.test import TestCase, override_settings
+from django.utils import timezone
 
 from accounts.models import User
 
@@ -96,6 +97,82 @@ class OrderInvoiceTests(TestCase):
         order = make_order(self.customer)
         r = self.client.get(f"/admin/orders/order/{order.pk}/change/")
         self.assertContains(r, f"/admin/orders/order/{order.pk}/invoice/")
+
+
+@override_settings(ADMIN_GATE_ENABLED=True)
+class SalesReportTests(TestCase):
+    URL = "/admin/orders/order/report/"
+
+    def setUp(self):
+        from catalog.models import Brand, Category, Product
+
+        self.staff = User.objects.create_superuser("09120000001", "pw12345!x")
+        self.client.force_login(self.staff)
+        self.client.post("/admin/", {"password": "pw12345!x"})
+        customer = User.objects.create_user("09123456789", phone_verified=True)
+        brand = Brand.objects.create(name="برند الف", slug="b-a")
+        self.cat = Category.objects.create(name="رنگ", slug="paint")
+        self.p1 = Product.objects.create(name="اکریلیک", slug="acr", price=1000, brand=brand)
+        self.p1.categories.add(self.cat)
+        self.p2 = Product.objects.create(name="قلم‌مو", slug="brush", price=500)
+        self.brand = brand
+        self.paid = make_order(customer, status="paid", subtotal=3500, total=3500)
+        self.paid.items.create(product=self.p1, name="اکریلیک", unit_price=1000, quantity=3)
+        self.paid.items.create(product=self.p2, name="قلم‌مو", unit_price=500, quantity=1)
+        self.unpaid = make_order(customer, subtotal=1000, total=1000)
+        self.unpaid.items.create(product=self.p1, name="اکریلیک", unit_price=1000, quantity=1)
+
+    def run_report(self, **over):
+        day = timezone.localdate().isoformat()
+        params = {"go": 1, "date_from": day, "date_to": day, "scope": "all", "status": "sold", **over}
+        return self.client.get(self.URL, params)
+
+    def test_form_page_and_changelist_link(self):
+        self.assertEqual(self.client.get(self.URL).status_code, 200)
+        self.assertContains(self.client.get("/admin/orders/order/"), self.URL)
+
+    def test_all_orders_skips_unpaid_by_default(self):
+        html = self.run_report().content.decode()
+        self.assertIn("جمع فروش", html)
+        self.assertIn("۳٬۵۰۰", html)
+        self.assertIn(self.paid.public_id, html)
+        self.assertNotIn(self.unpaid.public_id, html)
+
+    def test_status_all_includes_unpaid(self):
+        html = self.run_report(status="all").content.decode()
+        self.assertIn(self.unpaid.public_id, html)
+        self.assertIn("۴٬۵۰۰", html)
+
+    def test_scope_counts_only_matching_items(self):
+        html = self.run_report(scope="product", product=self.p2.pk).content.decode()
+        self.assertIn("۵۰۰", html)
+        self.assertNotIn("اکریلیک", html)
+        html = self.run_report(scope="category", category=self.cat.pk).content.decode()
+        self.assertIn("۳٬۰۰۰", html)
+        self.assertNotIn("قلم‌مو", html)
+        html = self.run_report(scope="brand", brand=self.brand.pk).content.decode()
+        self.assertIn("۳٬۰۰۰", html)
+
+    def test_jalali_dates_and_empty_range(self):
+        r = self.run_report(date_from="1300/01/01", date_to="1300/01/05")
+        self.assertContains(r, "سفارشی با این شرایط پیدا نشد")
+
+    def test_invalid_input_shows_form_again(self):
+        r = self.run_report(date_from="xx", scope="product")
+        self.assertContains(r, "errorlist")
+
+    def test_requires_staff(self):
+        self.client.logout()
+        self.assertEqual(self.run_report().status_code, 404)
+
+
+class JalaliRoundTripTests(TestCase):
+    def test_round_trip(self):
+        from .invoice import gregorian_to_jalali, jalali_to_gregorian
+
+        self.assertEqual(jalali_to_gregorian(1404, 1, 1), (2025, 3, 21))
+        for g in [(2024, 3, 20), (2026, 11, 13), (2030, 12, 31), (2000, 2, 29)]:
+            self.assertEqual(jalali_to_gregorian(*gregorian_to_jalali(*g)), g)
 
 
 class JalaliTests(TestCase):
