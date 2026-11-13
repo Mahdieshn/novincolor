@@ -60,7 +60,7 @@ Browser ──► Nuxt :3000 ──► server/middleware/django-proxy.ts ──�
 | --- | --- |
 | URLs | All under `/api/`, **with a trailing slash**: `/api/products/`. Without it Django redirects, and a redirect loses a POST body. |
 | Format | JSON in and out (`Content-Type: application/json`). Field names are `snake_case`. |
-| Money | **Integer toman**, e.g. `4990000`. Never floats or strings. Formatting is the frontend's job. |
+| Money | **Integer toman**, e.g. `4990000`. Never floats or strings. This is the project's one official unit: every price, total and fee in the API is toman, and you never convert to rial. Formatting for display is the frontend's job. (The backend converts to rial only inside bank adapters, in `backend/core/money.py`.) |
 | Dates | ISO 8601 in UTC, e.g. `2026-11-13T12:37:58.365201Z`. Convert to Jalali/local on the frontend. |
 | Phone numbers | Any common format is accepted on input (`0912...`, `+98912...`, Persian digits). Always returned as `09xxxxxxxxx`. |
 | Images | Relative paths such as `/media/products/2026/11/x.jpg`, already percent-encoded. Use as-is in `src`. |

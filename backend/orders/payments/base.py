@@ -26,7 +26,7 @@ class Gateway:
     code = ""
 
     def start(self, payment, callback_url) -> PayStart:
-        """Ask the bank for a payment session. `payment.amount` is in toman; banks usually want rial."""
+        """Ask the bank for a payment session. `payment.amount` is in toman; convert with `core.money.toman_to_rial` if the bank wants rial."""
         raise NotImplementedError
 
     def payment_id(self, params):
