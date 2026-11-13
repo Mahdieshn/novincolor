@@ -1,40 +1,21 @@
 <script setup lang="ts">
+import { ConfigProvider } from 'reka-ui'
+
 useHead({
   htmlAttrs: { lang: 'fa', dir: 'rtl' },
   titleTemplate: (title) => (title ? `${title} | نوین‌کالر` : 'نوین‌کالر'),
 })
-
-const { user } = useAuth()
 </script>
 
 <template>
-  <div class="layout">
-    <header>
-      <NuxtLink to="/">نوین‌کالر</NuxtLink>
-      <NuxtLink v-if="user" to="/account">{{ user.first_name || 'حساب من' }}</NuxtLink>
-      <NuxtLink v-else to="/login">ورود / ثبت‌نام</NuxtLink>
-    </header>
-    <main>
+  <ConfigProvider dir="rtl">
+    <NuxtLayout>
       <NuxtPage />
-    </main>
-  </div>
+    </NuxtLayout>
+  </ConfigProvider>
 </template>
 
 <style>
-body {
-  margin: 0;
-  font-family: Tahoma, system-ui, sans-serif;
-  line-height: 1.7;
-}
-.layout > header {
-  display: flex;
-  justify-content: space-between;
-  padding: 0.75rem 1.25rem;
-  border-bottom: 1px solid #ddd;
-}
-.layout > main {
-  padding: 1.25rem;
-}
 .auth-card {
   max-width: 24rem;
   margin: 2rem auto;
