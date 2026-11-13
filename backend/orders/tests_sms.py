@@ -72,6 +72,34 @@ class OrderSmsTests(TestCase):
         self.assertIn(order.public_id, m.call_args.args[1]["messageText"])
         self.assertNotIn("100,000", m.call_args.args[1]["messageText"])  # no price in the SMS
 
+    def pay(self):
+        order, token, _ = place_order(self.client)
+        with patch(POST, return_value=OK) as m, self.captureOnCommitCallbacks(execute=True):
+            self.client.post(
+                f"/api/orders/{order.public_id}/pay/", {"gateway": "dev", "access_token": token}, content_type="application/json"
+            )
+            payment = order.payments.get()
+            self.client.get("/api/payments/callback/dev/", {"payment": payment.pk, "result": "ok"})
+        order.refresh_from_db()
+        return order, m
+
+    def test_manager_gets_new_order_sms_with_total_when_paid(self):
+        with override_settings(SMS_ADMIN_PHONES=["09120000000"]):
+            order, m = self.pay()
+        texts = {c.args[1]["mobiles"][0]: c.args[1]["messageText"] for c in m.call_args_list}
+        self.assertEqual(order.status, "paid")
+        self.assertEqual(len(texts), 2)
+        self.assertIn(f"{order.total:,}", texts["09120000000"])
+        self.assertNotIn(order.public_id, texts["09120000000"])
+
+    def test_manager_gets_nothing_on_other_events_or_when_unset(self):
+        order = make_order(self.customer, status="processing")
+        with override_settings(SMS_ADMIN_PHONES=["09120000000"]):
+            m = self.advance(order, "shipped")
+        self.assertEqual([c.args[1]["mobiles"] for c in m.call_args_list], [["09123456789"]])
+        _, m = self.pay()
+        self.assertEqual(m.call_count, 1)  # customer only: SMS_ADMIN_PHONES is empty
+
     def test_paid_message_has_the_short_link_only_when_site_url_is_set(self):
         from .notifications import render
 
