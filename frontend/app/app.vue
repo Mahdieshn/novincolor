@@ -21,11 +21,6 @@ const { user } = useAuth()
 </template>
 
 <style>
-body {
-  margin: 0;
-  font-family: Tahoma, system-ui, sans-serif;
-  line-height: 1.7;
-}
 .layout > header {
   display: flex;
   justify-content: space-between;
