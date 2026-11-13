@@ -85,7 +85,6 @@ export type OrderStatus =
   | 'paid'
   | 'processing'
   | 'shipped'
-  | 'delivered'
   | 'cancelled'
 
 export interface OrderItem {

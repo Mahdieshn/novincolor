@@ -4,6 +4,8 @@ Newest first. Every change to a response shape, a URL, a parameter or a status c
 
 ## 2026-11-14
 
+- **Breaking (small):** order status `delivered` is removed. Statuses are now `pending_payment`, `paid`, `processing`, `shipped`, `cancelled`; `shipped` is the final happy state. Remove `delivered` from your status type and labels.
+
 - Payment gateway `kish` (IranKish) is implemented. `POST /api/orders/<number>/pay/` with `{"gateway": "kish"}` returns `method: "POST"` with `fields {tokenIdentity}`; submit it as a hidden form, same as `saderat`. Nothing else changes for the frontend.
 
 - Payment gateway `saderat` (Bank Saderat) is implemented. `POST /api/orders/<number>/pay/` with `{"gateway": "saderat"}` returns `method: "POST"` with `fields {TerminalID, token}`; submit them as a hidden form. Nothing else changes for the frontend.

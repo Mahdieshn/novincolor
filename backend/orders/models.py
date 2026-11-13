@@ -22,7 +22,6 @@ class Order(models.Model):
         PAID = "paid", "پرداخت‌شده"
         PROCESSING = "processing", "در حال آماده‌سازی"
         SHIPPED = "shipped", "ارسال‌شده"
-        DELIVERED = "delivered", "تحویل‌شده"
         CANCELLED = "cancelled", "لغوشده"
 
     # "NC-100245". Derived from the primary key right after insert, so it is unique

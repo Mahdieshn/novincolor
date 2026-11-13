@@ -1175,7 +1175,6 @@ components:
       - paid
       - processing
       - shipped
-      - delivered
       - cancelled
       type: string
       description: |-
@@ -1183,7 +1182,6 @@ components:
         * `paid` - پرداخت‌شده
         * `processing` - در حال آماده‌سازی
         * `shipped` - ارسال‌شده
-        * `delivered` - تحویل‌شده
         * `cancelled` - لغوشده
     Throttled:
       type: object

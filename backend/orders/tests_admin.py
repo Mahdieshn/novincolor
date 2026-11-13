@@ -30,19 +30,18 @@ class OrderAdminActionTests(TestCase):
         order.refresh_from_db()
         self.assertEqual(order.status, "processing")
         self.act("mark_shipped", order)
-        self.act("mark_delivered", order)
         order.refresh_from_db()
-        self.assertEqual(order.status, "delivered")
+        self.assertEqual(order.status, "shipped")
 
     def test_cannot_ship_unpaid_or_go_backwards(self):
         unpaid = make_order(self.customer)
         self.act("mark_shipped", unpaid)
         unpaid.refresh_from_db()
         self.assertEqual(unpaid.status, "pending_payment")
-        delivered = make_order(self.customer, status="delivered")
-        self.act("mark_processing", delivered)
-        delivered.refresh_from_db()
-        self.assertEqual(delivered.status, "delivered")
+        shipped = make_order(self.customer, status="shipped")
+        self.act("mark_processing", shipped)
+        shipped.refresh_from_db()
+        self.assertEqual(shipped.status, "shipped")
 
     def test_status_is_not_editable_in_the_form(self):
         order = make_order(self.customer)

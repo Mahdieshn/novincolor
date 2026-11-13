@@ -51,7 +51,7 @@ class OrderAdmin(admin.ModelAdmin):
         "number", "status", "user", "subtotal", "shipping_cost", "total", "payment_gateway",
         "payment_reference", "paid_at", "created_at", "updated_at",
     ]
-    actions = ["mark_processing", "mark_shipped", "mark_delivered", "cancel_unpaid", "export_csv"]
+    actions = ["mark_processing", "mark_shipped", "cancel_unpaid", "export_csv"]
 
     def has_add_permission(self, request):
         return False
@@ -81,10 +81,6 @@ class OrderAdmin(admin.ModelAdmin):
     @admin.action(description="تغییر وضعیت به «ارسال‌شده»")
     def mark_shipped(self, request, queryset):
         self._advance(request, queryset, Order.Status.SHIPPED)
-
-    @admin.action(description="تغییر وضعیت به «تحویل‌شده»")
-    def mark_delivered(self, request, queryset):
-        self._advance(request, queryset, Order.Status.DELIVERED)
 
     @admin.action(description="لغو سفارش‌های پرداخت‌نشده و بازگرداندن موجودی")
     def cancel_unpaid(self, request, queryset):
