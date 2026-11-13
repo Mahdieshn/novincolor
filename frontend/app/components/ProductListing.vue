@@ -1,0 +1,108 @@
+<script setup lang="ts">
+import { SlidersHorizontal } from '@lucide/vue'
+import { Button } from '@/components/ui/button'
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
+import { Skeleton } from '@/components/ui/skeleton'
+import type { Paginated, ProductListItem } from '~/types/api'
+
+const PAGE_SIZE = 24
+
+// Filtered, paginated product grid shared by the category and search pages.
+const props = defineProps<{ category?: string; q?: string }>()
+
+await useBrands() // preload for ProductFilters (same key, fetched during SSR)
+
+const { filters, activeCount, reset } = useProductFilters()
+const filtersOpen = ref(false)
+
+const query = computed(() => ({
+  category: props.category || undefined,
+  q: props.q || undefined,
+  brand: filters.value.brand || undefined,
+  ordering: filters.value.ordering === 'default' ? undefined : filters.value.ordering,
+  in_stock: filters.value.inStock ? 1 : undefined,
+  min_price: filters.value.minPrice || undefined,
+  max_price: filters.value.maxPrice || undefined,
+  page: filters.value.page > 1 ? filters.value.page : undefined,
+  page_size: PAGE_SIZE,
+}))
+
+const { data, status, error, refresh } = await useFetch<Paginated<ProductListItem>>('/api/products/', {
+  query,
+})
+
+// A page past the end is a real 404 (good for SEO); other errors are shown inline.
+if (error.value?.statusCode === 404) {
+  throw createError({ statusCode: 404, statusMessage: 'صفحه پیدا نشد', fatal: true })
+}
+
+const totalPages = computed(() => Math.max(1, Math.ceil((data.value?.count ?? 0) / PAGE_SIZE)))
+const errorMessage = computed(() => (error.value ? toApiError(error.value).message : ''))
+
+const route = useRoute()
+watch(() => route.fullPath, () => { filtersOpen.value = false })
+</script>
+
+<template>
+  <div class="grid gap-6 lg:grid-cols-[16rem_1fr]">
+    <aside class="hidden lg:block">
+      <div class="sticky top-24 rounded-xl border p-4">
+        <h2 class="mb-4 font-bold">فیلترها</h2>
+        <ProductFilters />
+      </div>
+    </aside>
+
+    <section>
+      <div class="mb-4 flex items-center justify-between gap-2">
+        <p class="text-sm text-muted-foreground">
+          <template v-if="data">{{ formatNumber(data.count) }} محصول</template>
+        </p>
+        <Sheet v-model:open="filtersOpen">
+          <SheetTrigger as-child>
+            <Button variant="outline" size="sm" class="lg:hidden">
+              <SlidersHorizontal />
+              فیلترها
+              <span v-if="activeCount > 0">({{ formatNumber(activeCount) }})</span>
+            </Button>
+          </SheetTrigger>
+          <SheetContent side="right" class="w-80 overflow-y-auto">
+            <SheetHeader>
+              <SheetTitle>فیلترها</SheetTitle>
+            </SheetHeader>
+            <div class="px-4 pb-6">
+              <ProductFilters />
+            </div>
+          </SheetContent>
+        </Sheet>
+      </div>
+
+      <div v-if="error" class="rounded-xl border border-destructive/40 p-6 text-center" role="alert">
+        <p class="text-destructive">{{ errorMessage }}</p>
+        <Button class="mt-3" variant="outline" size="sm" @click="refresh()">تلاش دوباره</Button>
+      </div>
+
+      <div v-else-if="status === 'pending' && !data" class="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4">
+        <Skeleton v-for="n in 8" :key="n" class="aspect-[3/4] rounded-xl" />
+      </div>
+
+      <div v-else-if="data && data.results.length === 0" class="rounded-xl border p-10 text-center">
+        <p class="font-medium">محصولی پیدا نشد.</p>
+        <Button v-if="activeCount > 0" class="mt-3" variant="outline" size="sm" @click="reset()">
+          حذف فیلترها
+        </Button>
+      </div>
+
+      <template v-else-if="data">
+        <ul
+          class="grid grid-cols-2 gap-4 transition-opacity md:grid-cols-3 xl:grid-cols-4"
+          :class="{ 'opacity-60': status === 'pending' }"
+        >
+          <li v-for="product in data.results" :key="product.id">
+            <ProductCard :product="product" />
+          </li>
+        </ul>
+        <ProductPagination :page="filters.page" :total-pages="totalPages" />
+      </template>
+    </section>
+  </div>
+</template>
