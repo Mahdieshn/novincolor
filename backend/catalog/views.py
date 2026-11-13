@@ -33,6 +33,14 @@ def _int_param(params, name):
     return number
 
 
+MAX_FILTER_VALUES = 50
+
+
+def _slug_list(params, name):
+    """All non-empty values of a repeatable query parameter: ?brand=a&brand=b -> ["a", "b"]."""
+    return [v.strip() for v in params.getlist(name)[:MAX_FILTER_VALUES] if v.strip()]
+
+
 def active_products():
     return (
         Product.objects.filter(status=Product.Status.ACTIVE)
@@ -64,8 +72,14 @@ class BrandListView(generics.ListAPIView):
     tags=["catalog"],
     summary="List active products (paginated)",
     parameters=[
-        OpenApiParameter("category", str, description="Category slug"),
-        OpenApiParameter("brand", str, description="Brand slug"),
+        OpenApiParameter(
+            "category", {"type": "array", "items": {"type": "string"}}, style="form", explode=True,
+            description="Category slug. Repeat to select several (?category=a&category=b): products in any of them",
+        ),
+        OpenApiParameter(
+            "brand", {"type": "array", "items": {"type": "string"}}, style="form", explode=True,
+            description="Brand slug. Repeat to select several (?brand=a&brand=b): products of any of them",
+        ),
         OpenApiParameter("q", str, description="Search in name, brand name, or exact SKU"),
         OpenApiParameter("in_stock", bool, description="1/true: only products with stock"),
         OpenApiParameter("min_price", int, description="Toman, compared with final_price"),
@@ -75,7 +89,10 @@ class BrandListView(generics.ListAPIView):
     responses={200: ProductListSerializer(many=True), 400: OpenApiResponse(description="Invalid filter value")},
 )
 class ProductListView(generics.ListAPIView):
-    """Filters: category, brand (slugs), q, in_stock, min_price, max_price; ordering: newest, price, -price."""
+    """Filters: category, brand (slugs, repeatable), q, in_stock, min_price, max_price; ordering: newest, price, -price.
+
+    Several values of the same filter are OR-ed (any of these brands); different filters are AND-ed.
+    """
 
     serializer_class = ProductListSerializer
 
@@ -83,10 +100,10 @@ class ProductListView(generics.ListAPIView):
         params = self.request.query_params
         qs = active_products()
 
-        if category := params.get("category"):
-            qs = qs.filter(categories__slug=category)
-        if brand := params.get("brand"):
-            qs = qs.filter(brand__slug=brand)
+        if categories := _slug_list(params, "category"):
+            qs = qs.filter(categories__slug__in=categories)  # the join can repeat a product: see distinct() below
+        if brands := _slug_list(params, "brand"):
+            qs = qs.filter(brand__slug__in=brands)
         if q := params.get("q", "").strip():
             qs = qs.filter(Q(name__icontains=q) | Q(sku__iexact=q) | Q(brand__name__icontains=q))
         if params.get("in_stock") in ("1", "true", "True"):

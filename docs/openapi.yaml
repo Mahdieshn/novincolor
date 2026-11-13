@@ -399,20 +399,32 @@ paths:
   /api/products/:
     get:
       operationId: products_list
-      description: 'Filters: category, brand (slugs), q, in_stock, min_price, max_price;
-        ordering: newest, price, -price.'
+      description: |-
+        Filters: category, brand (slugs, repeatable), q, in_stock, min_price, max_price; ordering: newest, price, -price.
+
+        Several values of the same filter are OR-ed (any of these brands); different filters are AND-ed.
       summary: List active products (paginated)
       parameters:
       - in: query
         name: brand
         schema:
-          type: string
-        description: Brand slug
+          type: array
+          items:
+            type: string
+        description: 'Brand slug. Repeat to select several (?brand=a&brand=b): products
+          of any of them'
+        explode: true
+        style: form
       - in: query
         name: category
         schema:
-          type: string
-        description: Category slug
+          type: array
+          items:
+            type: string
+        description: 'Category slug. Repeat to select several (?category=a&category=b):
+          products in any of them'
+        explode: true
+        style: form
       - in: query
         name: in_stock
         schema:

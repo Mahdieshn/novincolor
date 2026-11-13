@@ -19,9 +19,9 @@ const filtersOpen = ref(false)
 
 const query = computed(() => ({
   // Fixed by the page (category route) or chosen in the filter panel (/products, /search).
-  category: props.category || filters.value.category || undefined,
+  category: props.category ? [props.category] : filters.value.category.length ? filters.value.category : undefined,
   q: props.q || undefined,
-  brand: filters.value.brand || undefined,
+  brand: filters.value.brand.length ? filters.value.brand : undefined,
   ordering: filters.value.ordering === 'default' ? undefined : filters.value.ordering,
   in_stock: filters.value.inStock ? 1 : undefined,
   min_price: filters.value.minPrice || undefined,

@@ -4,6 +4,8 @@ Newest first. Every change to a response shape, a URL, a parameter or a status c
 
 ## 2026-11-14
 
+- Changed (not breaking): `GET /api/products/` accepts `category` and `brand` **more than once** (`?category=a&category=b&brand=x&brand=y`). Values of the same filter are OR-ed, different filters are AND-ed, a product that is in several selected categories is returned once. A single value behaves exactly as before; empty values are ignored.
+
 - Payment gateway `kish` (IranKish) is implemented. `POST /api/orders/<number>/pay/` with `{"gateway": "kish"}` returns `method: "POST"` with `fields {tokenIdentity}`; submit it as a hidden form, same as `saderat`. Nothing else changes for the frontend.
 
 - Payment gateway `saderat` (Bank Saderat) is implemented. `POST /api/orders/<number>/pay/` with `{"gateway": "saderat"}` returns `method: "POST"` with `fields {TerminalID, token}`; submit them as a hidden form. Nothing else changes for the frontend.

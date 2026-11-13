@@ -8,7 +8,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 // The category filter is shown only where the page does not already fix the category.
 defineProps<{ withCategory?: boolean }>()
 
-const { filters, activeCount, update, reset } = useProductFilters()
+const { filters, activeCount, update, toggle, reset } = useProductFilters()
+// This component can be mounted twice (sidebar and mobile Sheet): ids must be unique.
+const uid = useId()
 // No top-level await here: this component is also rendered inside a Sheet (teleported,
 // outside Suspense). ProductListing already awaits the same `useBrands()` key.
 const { data: brands } = useBrands()
@@ -26,8 +28,6 @@ function applyPrice() {
   const clean = (v: string) => toLatinDigits(v).replace(/\D/g, '') || undefined
   return update({ min_price: clean(minPrice.value), max_price: clean(maxPrice.value) })
 }
-
-const ALL = 'all'
 </script>
 
 <template>
@@ -45,41 +45,41 @@ const ALL = 'all'
       </Select>
     </div>
 
-    <div v-if="withCategory && categories?.length" class="grid gap-2">
-      <Label>دسته‌بندی</Label>
-      <Select
-        :model-value="filters.category || ALL"
-        @update:model-value="(v) => update({ category: v === ALL ? undefined : String(v) })"
-      >
-        <SelectTrigger class="w-full"><SelectValue /></SelectTrigger>
-        <SelectContent>
-          <SelectItem :value="ALL">همه دسته‌بندی‌ها</SelectItem>
-          <SelectItem v-for="c in categories" :key="c.id" :value="c.slug">{{ c.name }}</SelectItem>
-        </SelectContent>
-      </Select>
-    </div>
+    <fieldset v-if="withCategory && categories?.length" class="grid gap-2">
+      <legend class="mb-1 text-sm font-medium">دسته‌بندی</legend>
+      <div class="grid max-h-56 gap-2 overflow-y-auto">
+        <div v-for="c in categories" :key="c.id" class="flex items-center gap-2">
+          <Checkbox
+            :id="`${uid}-cat-${c.id}`"
+            :model-value="filters.category.includes(c.slug)"
+            @update:model-value="toggle('category', c.slug)"
+          />
+          <Label :for="`${uid}-cat-${c.id}`" class="cursor-pointer font-normal">{{ c.name }}</Label>
+        </div>
+      </div>
+    </fieldset>
 
-    <div v-if="brands?.length" class="grid gap-2">
-      <Label>برند</Label>
-      <Select
-        :model-value="filters.brand || ALL"
-        @update:model-value="(v) => update({ brand: v === ALL ? undefined : String(v) })"
-      >
-        <SelectTrigger class="w-full"><SelectValue /></SelectTrigger>
-        <SelectContent>
-          <SelectItem :value="ALL">همه برندها</SelectItem>
-          <SelectItem v-for="b in brands" :key="b.id" :value="b.slug">{{ b.name }}</SelectItem>
-        </SelectContent>
-      </Select>
-    </div>
+    <fieldset v-if="brands?.length" class="grid gap-2">
+      <legend class="mb-1 text-sm font-medium">برند</legend>
+      <div class="grid max-h-56 gap-2 overflow-y-auto">
+        <div v-for="b in brands" :key="b.id" class="flex items-center gap-2">
+          <Checkbox
+            :id="`${uid}-brand-${b.id}`"
+            :model-value="filters.brand.includes(b.slug)"
+            @update:model-value="toggle('brand', b.slug)"
+          />
+          <Label :for="`${uid}-brand-${b.id}`" class="cursor-pointer font-normal">{{ b.name }}</Label>
+        </div>
+      </div>
+    </fieldset>
 
     <div class="flex items-center gap-2">
       <Checkbox
-        id="in-stock"
+        :id="`${uid}-stock`"
         :model-value="filters.inStock"
         @update:model-value="(v) => update({ in_stock: v === true ? '1' : undefined })"
       />
-      <Label for="in-stock">فقط کالاهای موجود</Label>
+      <Label :for="`${uid}-stock`" class="cursor-pointer font-normal">فقط کالاهای موجود</Label>
     </div>
 
     <form class="grid gap-2" @submit.prevent="applyPrice">
