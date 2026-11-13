@@ -34,8 +34,8 @@ class Brand(models.Model):
 
 class Product(models.Model):
     class Status(models.IntegerChoices):
-        ACTIVE = 0, "فعال"
-        INACTIVE = 1, "غیرفعال"
+        INACTIVE = 0, "غیرفعال"
+        ACTIVE = 1, "فعال"
 
     legacy_id = models.PositiveIntegerField(null=True, blank=True, unique=True, editable=False)
     name = models.CharField("نام", max_length=255)

@@ -69,12 +69,12 @@
 مدل‌ها: `Category`، `Product` (نام، slug فارسی/لاتین، توضیح، قیمت به **تومان با عدد صحیح**، موجودی، SKU، فعال/غیرفعال)، `ProductImage`.
 
 - [x] اپ `catalog`: مدل‌های `Category`، `Brand`، `Product`، `ProductImage` + migration + ادمین + ۸ تست (۲۹ تست کل پروژه)
-- [x] `Product`: name، slug یکتا، sku، barcode (GTIN برای ترب)، short_description، description، price و sale_price (تومان صحیح؛ constraint: حراج < قیمت)، stock (ناموجود یعنی ۰)، weight_grams، brand، categories (چندبه‌چند)، `attributes` (JSON: لیست مرتب `{name, value}` با اعتبارسنجی)، `status` (۰ = فعال، ۱ = غیرفعال)، sort_order، seo_title، seo_description، legacy_id
+- [x] `Product`: name، slug یکتا، sku، barcode (GTIN برای ترب)، short_description، description، price و sale_price (تومان صحیح؛ constraint: حراج < قیمت)، stock (ناموجود یعنی ۰)، weight_grams، brand، categories (چندبه‌چند)، `attributes` (JSON: لیست مرتب `{name, value}` با اعتبارسنجی)، `status` (۱ = فعال، ۰ = غیرفعال)، sort_order، seo_title، seo_description، legacy_id
 - [x] `Category` هم seo_title و seo_description دارد
 - [x] `legacy_id` یکتا و اختیاری برای مهاجرت از ووکامرس
 - [ ] slugها **بدون تغییر** از وردپرس (آدرس‌ها `/product/<slug>` و `/product-category/<slug>`). در CSV ستون slug نیست؛ از Store API عمومی سایت (`/wp-json/wc/store/v1/products`) گرفته می‌شود. slug به‌صورت decode‌شده ذخیره می‌شود و مقایسه هم decode‌شده است (hex کوچک/بزرگ مهم نباشد)
 - [ ] تصاویر در import دانلود و روی سرور خودمان ذخیره می‌شوند (تا ۶ تصویر برای هر محصول)
-- [ ] اصلاح داده: ۲۰ محصول پیش‌نویس وردپرس → `status=1`؛ ۵ نام تکراری در CSV نیاز به slug یکتا دارند
+- [ ] اصلاح داده: ۲۰ محصول پیش‌نویس وردپرس → `status=0` (غیرفعال)؛ ۵ نام تکراری در CSV نیاز به slug یکتا دارند
 - [ ] فید ترب (بعد از API): آدرس صفحه، نام، قیمت نهایی، قیمت قبل از حراج، موجودی، تصویر، SKU، برند، دسته، بارکد؛ جزئیات از مستندات ترب
 - [x] API فقط‌خواندنی و عمومی: `GET /api/categories/`، `GET /api/brands/`، `GET /api/products/` (فیلتر `category`، `brand`، `q`، `in_stock`، `min_price`، `max_price`؛ مرتب‌سازی `newest`، `price`، `-price`؛ صفحه‌بندی `page` و `page_size` تا ۱۰۰)، `GET /api/products/<slug>/`. فقط محصولات فعال دیده می‌شوند و موجودی دقیق نمایش داده نمی‌شود (فقط `in_stock`)
 - [x] تست‌های API (۴۰ تست کل پروژه، روی Postgres)؛ `/media/` در dev از Django و از طریق پروکسی Nuxt سرو می‌شود

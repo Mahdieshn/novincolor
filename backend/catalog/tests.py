@@ -14,9 +14,9 @@ def make_product(**kwargs):
 class ProductModelTests(TestCase):
     def test_defaults_and_status_values(self):
         product = make_product()
-        self.assertEqual(product.status, 0)
+        self.assertEqual(product.status, 1)
         self.assertTrue(product.is_active)
-        self.assertEqual(Product.Status.INACTIVE.value, 1)
+        self.assertEqual(Product.Status.INACTIVE.value, 0)
         self.assertFalse(product.is_in_stock)
         self.assertEqual(product.attributes, [])
 
