@@ -147,6 +147,10 @@ OTP for 09123456789: 123456
 
 Type any valid Iranian mobile number (`09xxxxxxxxx`); the account is created on first login.
 
+## Payment gateways
+
+Codes are listed in `PAYMENT_GATEWAYS` (comma separated). `dev` is a fake bank that only works with `DEBUG=True`. `saderat` needs `SADERAT_TERMINAL_ID` (8 digits from the bank) and `PUBLIC_BASE_URL` (the public site address, used to build the callback URL). Adding a bank means one file in `backend/orders/payments/`.
+
 ## Tests
 
 ```bash

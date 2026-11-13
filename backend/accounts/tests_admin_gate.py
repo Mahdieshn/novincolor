@@ -8,6 +8,8 @@ from .models import User
 PW = "correct-horse-1"
 
 
+# Independent of the developer's .env (which may set ADMIN_GATE_ENABLED=False for local work).
+@override_settings(ADMIN_GATE_ENABLED=True, ADMIN_GATE_MINUTES=60, ADMIN_GATE_MAX_FAILS=5)
 class AdminGateTests(TestCase):
     def setUp(self):
         self.staff = User.objects.create_superuser("09120000001", PW)

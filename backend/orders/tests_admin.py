@@ -1,7 +1,7 @@
 import csv
 import io
 
-from django.test import TestCase
+from django.test import TestCase, override_settings
 
 from accounts.models import User
 
@@ -9,6 +9,7 @@ from .models import Order
 from .tests_checkout import make_order
 
 
+@override_settings(ADMIN_GATE_ENABLED=True)
 class OrderAdminActionTests(TestCase):
     def setUp(self):
         self.staff = User.objects.create_superuser("09120000001", "pw12345!x")

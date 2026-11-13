@@ -1,0 +1,23 @@
+"""Tiny HTTP helper for gateways (standard library only, so tests can patch one function)."""
+
+import json
+import urllib.error
+import urllib.parse
+import urllib.request
+
+from .base import GatewayError
+
+
+def post_form(url, data, timeout=15):
+    """POST `data` as application/x-www-form-urlencoded and return the decoded JSON body.
+
+    Certificates are always verified. Any network, HTTP or JSON problem becomes GatewayError.
+    """
+    body = urllib.parse.urlencode(data).encode()
+    request = urllib.request.Request(url, data=body, method="POST")
+    request.add_header("Content-Type", "application/x-www-form-urlencoded")
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as response:
+            return json.loads(response.read().decode("utf-8"))
+    except (urllib.error.URLError, TimeoutError, ValueError, OSError) as exc:
+        raise GatewayError(f"Request to {url} failed: {exc}") from exc

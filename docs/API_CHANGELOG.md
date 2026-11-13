@@ -4,6 +4,8 @@ Newest first. Every change to a response shape, a URL, a parameter or a status c
 
 ## 2026-11-14
 
+- Payment gateway `saderat` (Bank Saderat) is implemented. `POST /api/orders/<number>/pay/` with `{"gateway": "saderat"}` returns `method: "POST"` with `fields {TerminalID, token}`; submit them as a hidden form. Nothing else changes for the frontend.
+
 - New: `POST /api/orders/<number>/pay/` and the backend bank callback (`/api/payments/callback/<gateway>/`, redirects to `/payment/result?order=&status=&token=`). Differences from the draft: the token in the redirect is a **new** token that replaces the checkout one; `400` for an unknown gateway; unpaid orders auto-cancel after ~1 hour. Only the fake `dev` gateway (DEBUG only) exists until the bank documents arrive. See [FRONTEND_GUIDE.md](FRONTEND_GUIDE.md).
 
 - New: `POST /api/checkout/`, `GET /api/orders/`, `GET /api/orders/<number>/`. Differences from the earlier draft: a `price_changed` problem also blocks checkout (send `price` per item to get this protection); stock is reserved at checkout; `429` limits are 20 orders/hour per IP and 10/hour per phone; `shipping_cost` is always `0` for now. Guest `access_token` is stored hashed and expires after 24 hours. Payment is still a draft. See [FRONTEND_GUIDE.md](FRONTEND_GUIDE.md) "Checkout and orders".

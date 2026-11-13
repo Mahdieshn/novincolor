@@ -8,8 +8,9 @@ from django.conf import settings
 
 from .base import Gateway, GatewayError, PayStart, VerifyResult  # noqa: F401
 from .dev import DevGateway
+from .saderat import SaderatGateway
 
-REGISTRY = {DevGateway.code: DevGateway}
+REGISTRY = {DevGateway.code: DevGateway, SaderatGateway.code: SaderatGateway}
 
 
 def enabled_codes():

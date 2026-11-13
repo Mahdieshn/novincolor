@@ -189,6 +189,7 @@ ADMIN_GATE_MAX_FAILS = env.int("ADMIN_GATE_MAX_FAILS", default=5)
 # "dev" is a fake bank and is ignored unless DEBUG=True.
 PAYMENT_GATEWAYS = env.list("PAYMENT_GATEWAYS", default=["dev"] if DEBUG else [])
 # Public address of the site as the bank's browser redirect sees it (used to build callback URLs).
+SADERAT_TERMINAL_ID = env("SADERAT_TERMINAL_ID", default="")  # 8 digits, from the bank
 PUBLIC_BASE_URL = env("PUBLIC_BASE_URL", default="http://localhost:3000").rstrip("/")
 
 CORS_ALLOWED_ORIGINS = env("CORS_ALLOWED_ORIGINS")
