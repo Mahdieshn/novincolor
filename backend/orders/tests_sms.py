@@ -11,7 +11,9 @@ from .payments.base import GatewayError
 from .tests_checkout import make_order
 from .tests_payment import place_order
 
-SETTINGS = dict(SMSIR_API_KEY="KEY", SMSIR_LINE_NUMBER="30002000", DEBUG=True, PAYMENT_GATEWAYS=["dev"])
+SETTINGS = dict(
+    SMSIR_API_KEY="KEY", SMSIR_LINE_NUMBER="30002000", SITE_URL="https://shop.test", DEBUG=True, PAYMENT_GATEWAYS=["dev"]
+)
 POST = "orders.notifications.post_json"
 OK = {"status": 1, "message": "موفق", "data": {"packId": "x", "messageIds": [111], "cost": 1.0}}
 
@@ -27,16 +29,22 @@ class OrderSmsTests(TestCase):
             advance_order(order, target)
         return m
 
-    def test_processing_message(self):
-        order = make_order(self.customer, status="paid")
-        m = self.advance(order, "processing")
+    def test_shipped_message(self):
+        order = make_order(self.customer, status="processing")
+        m = self.advance(order, "shipped")
         url, body = m.call_args.args
         self.assertEqual(url, "https://api.sms.ir/v1/send/bulk")
         self.assertEqual(body["mobiles"], ["09123456789"])
         self.assertEqual(body["lineNumber"], 30002000)
         self.assertIn(order.public_id, body["messageText"])
-        self.assertIn("آماده", body["messageText"])
+        self.assertIn("ارسال", body["messageText"])
         self.assertEqual(m.call_args.kwargs["headers"]["X-API-KEY"], "KEY")
+
+    def test_processing_message(self):
+        order = make_order(self.customer, status="paid")
+        m = self.advance(order, "processing")
+        self.assertIn(order.public_id, m.call_args.args[1]["messageText"])
+        self.assertIn("آماده", m.call_args.args[1]["messageText"])
 
     def test_shipped_message_includes_tracking_code_when_present(self):
         order = make_order(self.customer, status="processing")
@@ -62,30 +70,34 @@ class OrderSmsTests(TestCase):
         order.refresh_from_db()
         self.assertEqual(order.status, "paid")
         self.assertIn(order.public_id, m.call_args.args[1]["messageText"])
-        self.assertIn("100,000", m.call_args.args[1]["messageText"])
+        self.assertNotIn("100,000", m.call_args.args[1]["messageText"])  # no price in the SMS
 
-    def test_paid_message_has_short_link_only_when_site_url_is_set(self):
+    def test_paid_message_has_the_short_link_only_when_site_url_is_set(self):
         from .notifications import render
 
         order = make_order(self.customer, status="paid")
-        with override_settings(SITE_URL="https://shop.test"):
-            self.assertIn(f"https://shop.test/o/{order.public_id}", render(order, "paid"))
+        self.assertIn(f"https://shop.test/o/{order.public_id}", render(order, "paid"))
         with override_settings(SITE_URL=""):
-            self.assertNotIn("/o/", render(order, "paid"))
+            text = render(order, "paid")
+        self.assertNotIn("/o/", text)
+        self.assertNotIn("پیگیری", text)
+        self.assertIn(order.public_id, text)
 
     def test_nothing_is_sent_when_not_configured(self):
-        order = make_order(self.customer, status="paid")
-        with override_settings(SMSIR_LINE_NUMBER=""):
-            m = self.advance(order, "processing")
-        m.assert_not_called()
+        for missing in ("SMSIR_API_KEY", "SMSIR_LINE_NUMBER"):
+            with self.subTest(missing=missing):
+                order = make_order(self.customer, status="processing")
+                with override_settings(**{missing: ""}):
+                    m = self.advance(order, "shipped")
+                m.assert_not_called()
 
     def test_sms_failure_never_breaks_the_status_change(self):
-        order = make_order(self.customer, status="paid")
+        order = make_order(self.customer, status="processing")
         with patch(POST, side_effect=GatewayError("down")), self.assertLogs("orders.notifications", level="ERROR"):
             with self.captureOnCommitCallbacks(execute=True):
-                advance_order(order, "processing")
+                advance_order(order, "shipped")
         order.refresh_from_db()
-        self.assertEqual(order.status, "processing")
+        self.assertEqual(order.status, "shipped")
 
 
 @override_settings(**SETTINGS)

@@ -206,16 +206,16 @@ SMSIR_API_KEY = env("SMSIR_API_KEY", default="")
 SMSIR_OTP_TEMPLATE_ID = env("SMSIR_OTP_TEMPLATE_ID", default="")  # template made in the sms.ir panel
 SMSIR_OTP_PARAMETER = env("SMSIR_OTP_PARAMETER", default="CODE")  # the parameter name used in that template
 SMSIR_LINE_NUMBER = env("SMSIR_LINE_NUMBER", default="")  # our service line; order SMS are sent only if this and the key are set
-# Order SMS texts. Placeholders: {order} order number, {total} amount in toman, {tracking} tracking code.
-# Public address of the shop (no trailing slash). The paid SMS carries the short link {SITE_URL}/o/<order number>;
-# while it is empty the "paid" text without a link is used.
+# Order SMS texts. Placeholders: {name} first name, {order} customer-facing order code, {tracking} tracking code, {link} short link.
+# Public address of the shop (no trailing slash). The paid SMS carries the short link {SITE_URL}/o/<order code>,
+# while it is empty (or the link cannot be built) the "paid" text without a link is used.
 SITE_URL = env("SITE_URL", default="").rstrip("/")
 SMS_ORDER_TEXTS = {
-    "paid": "{name} عزیز، ممنون که نوین کالر رو انتخاب کردی ❤️\nپرداخت {total} تومانی سفارش {order} با موفقیت انجام شد و ما کارمون رو شروع کردیم.",
-    "paid_link": "{name} عزیز، ممنون که نوین کالر رو انتخاب کردی ❤️\nپرداخت {total} تومانی سفارش {order} با موفقیت انجام شد و ما کارمون رو شروع کردیم.\nپیگیری سفارش: {link}",
+    "paid": "{name} عزیز، ممنون از خریدت ❤️\nسفارش {order} ثبت شد و داریم آماده‌ش می‌کنیم.",
+    "paid_link": "{name} عزیز، ممنون از خریدت ❤️\nسفارش {order} ثبت شد و داریم آماده‌ش می‌کنیم.\nپیگیری: {link}",
     "processing": "{name} عزیز، سفارش {order} داره با دقت آماده می‌شه تا هر چه زودتر به دستت برسه 🛍️",
-    "shipped": "{name} عزیز، خبر خوب! سفارش {order} ارسال شد و به‌زودی به دستت می‌رسه 📦",
-    "shipped_tracking": "{name} عزیز، خبر خوب! سفارش {order} ارسال شد و به‌زودی به دستت می‌رسه 📦\nکد رهگیری: {tracking}\nامیدواریم از خریدت لذت ببری.",
+    "shipped": "{name} عزیز، سفارش {order} ارسال شد و به‌زودی به دستت می‌رسه 📦",
+    "shipped_tracking": "{name} عزیز، سفارش {order} ارسال شد 📦\nکد رهگیری: {tracking}",
 }
 OTP_CHANNELS = {"console": "accounts.channels.ConsoleChannel"}
 if SMSIR_API_KEY:

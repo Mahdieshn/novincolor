@@ -2,7 +2,8 @@
 
 Plain-text messages through sms.ir's bulk API (POST /v1/send/bulk) from our service line; the texts live in
 `settings.SMS_ORDER_TEXTS`. Sending never breaks the order flow: it runs after the database commit and any
-failure is only logged. Without SMSIR_API_KEY and SMSIR_LINE_NUMBER nothing is sent.
+failure is only logged. Without SMSIR_API_KEY and SMSIR_LINE_NUMBER nothing is sent. The paid text carries a
+tracking link only when SITE_URL is set; without it the same text is sent without the link.
 """
 
 import logging
@@ -52,7 +53,6 @@ def render(order, event):
         link=f"{settings.SITE_URL}/o/{order.public_id}",
         name=order.first_name.strip() or "دوست",
         order=order.public_id,  # never the internal sequential number
-        total=f"{order.total:,}",
         tracking=order.tracking_code,
     )
 
