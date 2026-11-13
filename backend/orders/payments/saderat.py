@@ -1,4 +1,4 @@
-"""Bank Saderat (Sepehr / Shaparak "mabna" IPG with token).
+﻿"""Bank Saderat (Sepehr / Shaparak "mabna" IPG with token).
 
 Ported from the bank's PHP sample (php-IPG2-token). The flow:
 
@@ -21,7 +21,7 @@ from core.money import toman_to_rial
 from .base import Gateway, GatewayError, PayStart, VerifyResult
 from .http import post_form
 
-# The bank's sample uses host mabna.shaparak.ir; a community Laravel wrapper uses sepehr.shaparak.ir.
+# Default host sepehr.shaparak.ir is the one the live WordPress shop uses today; the bank's PHP sample uses mabna.shaparak.ir.
 # Same API either way, so the host is a setting (SADERAT_HOST). Use the one the bank tells you.
 
 

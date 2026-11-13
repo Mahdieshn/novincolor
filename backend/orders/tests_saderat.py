@@ -1,4 +1,4 @@
-from unittest.mock import patch
+﻿from unittest.mock import patch
 from urllib.parse import parse_qs, urlparse
 
 from django.core.cache import cache
@@ -62,7 +62,7 @@ class SaderatTests(TestCase):
             r.json(),
             {
                 "method": "POST",
-                "url": "https://mabna.shaparak.ir:8080/pay",
+                "url": "https://sepehr.shaparak.ir:8080/pay",
                 "fields": {"TerminalID": TERMINAL, "token": "TOK123"},
             },
         )
@@ -75,10 +75,10 @@ class SaderatTests(TestCase):
         self.assertEqual(payment.token, "TOK123")
 
     def test_host_is_configurable(self):
-        with override_settings(SADERAT_HOST="sepehr.shaparak.ir"):
+        with override_settings(SADERAT_HOST="mabna.shaparak.ir"):
             r, m = self.start()
-        self.assertEqual(m.call_args.args[0], "https://sepehr.shaparak.ir:8081/V1/PeymentApi/GetToken")
-        self.assertEqual(r.json()["url"], "https://sepehr.shaparak.ir:8080/pay")
+        self.assertEqual(m.call_args.args[0], "https://mabna.shaparak.ir:8081/V1/PeymentApi/GetToken")
+        self.assertEqual(r.json()["url"], "https://mabna.shaparak.ir:8080/pay")
 
     def test_token_failure_gives_502(self):
         with patch("orders.payments.saderat.post_form", return_value={"Status": 5, "Accesstoken": ""}):
