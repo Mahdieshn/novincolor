@@ -478,7 +478,7 @@ Paginated `OrderSummary`, newest first. `401` when signed out (a guest token doe
 
 #### `POST /api/orders/<number>/pay/` (CSRF)
 
-Start paying an order. Body: `{ "gateway": "saderat", "access_token": "k3J9..." }`. `access_token` is needed only for guests; a signed-in owner uses the session. Enabled gateway codes are decided by the shop (`PAYMENT_GATEWAYS`; `saderat` is implemented, `kish` is coming); in development only `"dev"` exists (a fake bank page, see below).
+Start paying an order. Body: `{ "gateway": "saderat", "access_token": "k3J9..." }`. `access_token` is needed only for guests; a signed-in owner uses the session. Enabled gateway codes are decided by the shop (`PAYMENT_GATEWAYS`; `saderat` is implemented, `kish` is implemented); in development only `"dev"` exists (a fake bank page, see below).
 
 `200`:
 

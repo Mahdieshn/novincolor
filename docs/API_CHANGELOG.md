@@ -4,6 +4,8 @@ Newest first. Every change to a response shape, a URL, a parameter or a status c
 
 ## 2026-11-14
 
+- Payment gateway `kish` (IranKish) is implemented. `POST /api/orders/<number>/pay/` with `{"gateway": "kish"}` returns `method: "POST"` with `fields {tokenIdentity}`; submit it as a hidden form, same as `saderat`. Nothing else changes for the frontend.
+
 - Payment gateway `saderat` (Bank Saderat) is implemented. `POST /api/orders/<number>/pay/` with `{"gateway": "saderat"}` returns `method: "POST"` with `fields {TerminalID, token}`; submit them as a hidden form. Nothing else changes for the frontend.
 
 - New: `POST /api/orders/<number>/pay/` and the backend bank callback (`/api/payments/callback/<gateway>/`, redirects to `/payment/result?order=&status=&token=`). Differences from the draft: the token in the redirect is a **new** token that replaces the checkout one; `400` for an unknown gateway; unpaid orders auto-cancel after ~1 hour. Only the fake `dev` gateway (DEBUG only) exists until the bank documents arrive. See [FRONTEND_GUIDE.md](FRONTEND_GUIDE.md).
