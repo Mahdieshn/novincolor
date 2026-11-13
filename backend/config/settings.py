@@ -50,9 +50,11 @@ INSTALLED_APPS = [
     "rest_framework",
     "drf_spectacular",
     "corsheaders",
+    "django_ckeditor_5",
     "accounts",
     "catalog",
     "orders",
+    "post",
     "core",
 ]
 
@@ -139,6 +141,35 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 MEDIA_URL = "media/"
 MEDIA_ROOT = BASE_DIR / "media"
 
+# Blog editor (CKEditor 5). Staff upload images into the article text; they go to MEDIA_ROOT/uploads/.
+# What the editor produces is cleaned again on save (post/sanitize.py).
+CKEDITOR_5_FILE_UPLOAD_PERMISSION = "staff"
+CKEDITOR_5_UPLOAD_FILE_TYPES = ["jpeg", "png", "gif", "webp"]  # no svg: it can carry scripts
+CKEDITOR_5_MAX_FILE_SIZE = 5  # MB
+CKEDITOR_5_USER_LANGUAGE = True
+CKEDITOR_5_CONFIGS = {
+    "post": {
+        "language": {"ui": "fa", "content": "fa"},
+        "toolbar": [
+            "heading", "|", "bold", "italic", "underline", "strikethrough", "|",
+            "link", "bulletedList", "numberedList", "blockQuote", "|",
+            "insertImage", "insertTable", "horizontalLine", "|", "undo", "redo", "|", "sourceEditing",
+        ],
+        "heading": {
+            "options": [
+                {"model": "paragraph", "title": "پاراگراف", "class": "ck-heading_paragraph"},
+                {"model": "heading2", "view": "h2", "title": "عنوان ۲", "class": "ck-heading_heading2"},
+                {"model": "heading3", "view": "h3", "title": "عنوان ۳", "class": "ck-heading_heading3"},
+                {"model": "heading4", "view": "h4", "title": "عنوان ۴", "class": "ck-heading_heading4"},
+            ]
+        },
+        "image": {
+            "toolbar": ["imageTextAlternative", "toggleImageCaption", "|", "imageStyle:inline", "imageStyle:block", "imageStyle:side"],
+        },
+        "table": {"contentToolbar": ["tableColumn", "tableRow", "mergeTableCells"]},
+    }
+}
+
 
 # Django REST framework / CORS
 
@@ -183,8 +214,8 @@ SMS_ORDER_TEXTS = {
     "paid": "{name} عزیز، ممنون که نوین کالر رو انتخاب کردی ❤️\nپرداخت {total} تومانی سفارش {order} با موفقیت انجام شد و ما کارمون رو شروع کردیم.",
     "paid_link": "{name} عزیز، ممنون که نوین کالر رو انتخاب کردی ❤️\nپرداخت {total} تومانی سفارش {order} با موفقیت انجام شد و ما کارمون رو شروع کردیم.\nپیگیری سفارش: {link}",
     "processing": "{name} عزیز، سفارش {order} داره با دقت آماده می‌شه تا هر چه زودتر به دستت برسه 🛍️",
-    "shipped": "{name} عزیز، خبر خوب! سفارش {order} از پیش ما راهی شد و به‌زودی به دستت می‌رسه 📦",
-    "shipped_tracking": "{name} عزیز، خبر خوب! سفارش {order} از پیش ما راهی شد 📦\nکد رهگیری: {tracking}\nامیدواریم از خریدت لذت ببری.",
+    "shipped": "{name} عزیز، خبر خوب! سفارش {order} ارسال شد و به‌زودی به دستت می‌رسه 📦",
+    "shipped_tracking": "{name} عزیز، خبر خوب! سفارش {order} ارسال شد و به‌زودی به دستت می‌رسه 📦\nکد رهگیری: {tracking}\nامیدواریم از خریدت لذت ببری.",
 }
 OTP_CHANNELS = {"console": "accounts.channels.ConsoleChannel"}
 if SMSIR_API_KEY:
