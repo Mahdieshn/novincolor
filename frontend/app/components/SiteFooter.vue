@@ -1,39 +1,48 @@
 <script setup lang="ts">
+import { contact } from '~/content/site'
+
 const { data: categories } = await useCategories()
 </script>
 
 <template>
-  <footer class="mt-8 border-t bg-muted/40">
-    <div class="mx-auto grid w-full max-w-7xl gap-6 px-4 py-8 sm:grid-cols-3">
-      <div>
-        <p class="font-bold">نوین‌کالر</p>
-        <p class="mt-2 text-sm text-muted-foreground">
-          فروشگاه اینترنتی رنگ و محصولات مراقبت از خودرو.
-        </p>
+  <footer class="mt-12 border-t-2 border-brand-orange bg-brand-deep text-brand-ivory/80">
+    <div class="mx-auto grid w-full max-w-7xl gap-8 px-4 py-10 sm:grid-cols-2 lg:grid-cols-4">
+      <div class="grid content-start gap-3 lg:col-span-1">
+        <BrandLogo variant="mark" class="h-16 w-[6.2rem] justify-self-start text-brand-ivory" />
+        <p class="text-sm leading-7">فروشگاه اینترنتی رنگ و محصولات مراقبت از خودرو.</p>
       </div>
+
       <nav aria-label="دسته‌بندی‌ها">
-        <p class="font-bold">دسته‌بندی‌ها</p>
-        <ul class="mt-2 grid gap-1 text-sm text-muted-foreground">
-          <li><NuxtLink to="/products" class="hover:text-foreground">همه محصولات</NuxtLink></li>
+        <p class="mb-3 font-display text-xl font-bold text-brand-orange">دسته‌بندی‌ها</p>
+        <ul class="grid gap-1.5 text-sm">
+          <li><NuxtLink to="/products" class="hover:text-white">همه محصولات</NuxtLink></li>
           <li v-for="category in categories" :key="category.id">
-            <NuxtLink :to="categoryPath(category.slug)" class="hover:text-foreground">
-              {{ category.name }}
-            </NuxtLink>
+            <NuxtLink :to="categoryPath(category.slug)" class="hover:text-white">{{ category.name }}</NuxtLink>
           </li>
         </ul>
       </nav>
+
       <nav aria-label="اطلاعات فروشگاه">
-        <p class="font-bold">اطلاعات فروشگاه</p>
-        <ul class="mt-2 grid gap-1 text-sm text-muted-foreground">
-          <li><NuxtLink to="/about-us" class="hover:text-foreground">درباره ما</NuxtLink></li>
-          <li><NuxtLink to="/contact-us" class="hover:text-foreground">تماس با ما</NuxtLink></li>
-          <li><NuxtLink to="/faq" class="hover:text-foreground">سوالات متداول</NuxtLink></li>
-          <li><NuxtLink to="/terms" class="hover:text-foreground">قوانین فروشگاه</NuxtLink></li>
-          <li><NuxtLink to="/privacy" class="hover:text-foreground">سیاست حفظ حریم خصوصی</NuxtLink></li>
+        <p class="mb-3 font-display text-xl font-bold text-brand-orange">اطلاعات فروشگاه</p>
+        <ul class="grid gap-1.5 text-sm">
+          <li><NuxtLink to="/about-us" class="hover:text-white">درباره ما</NuxtLink></li>
+          <li><NuxtLink to="/contact-us" class="hover:text-white">تماس با ما</NuxtLink></li>
+          <li><NuxtLink to="/faq" class="hover:text-white">سوالات متداول</NuxtLink></li>
+          <li><NuxtLink to="/terms" class="hover:text-white">قوانین فروشگاه</NuxtLink></li>
+          <li><NuxtLink to="/privacy" class="hover:text-white">سیاست حفظ حریم خصوصی</NuxtLink></li>
         </ul>
       </nav>
+
+      <div>
+        <p class="mb-3 font-display text-xl font-bold text-brand-orange">تماس</p>
+        <ul class="grid gap-1.5 text-sm">
+          <li><a :href="contact.phone.href" class="hover:text-white"><bdi dir="ltr">{{ contact.phone.display }}</bdi></a></li>
+          <li><a :href="`mailto:${contact.email}`" class="hover:text-white"><bdi dir="ltr">{{ contact.email }}</bdi></a></li>
+          <li class="leading-6">{{ contact.address }}</li>
+        </ul>
+      </div>
     </div>
-    <div class="border-t py-4 text-center text-xs text-muted-foreground">
+    <div class="border-t border-white/10 py-4 text-center text-xs text-brand-ivory/60">
       © نوین‌کالر
     </div>
   </footer>

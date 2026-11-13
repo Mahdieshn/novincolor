@@ -15,10 +15,10 @@ const discountPercent = computed(() =>
 
 <template>
   <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
-    <span class="font-bold">{{ formatToman(finalPrice) }}</span>
+    <span class="font-bold text-primary">{{ formatToman(finalPrice) }}</span>
     <template v-if="salePrice !== null">
       <del class="text-sm text-muted-foreground">{{ formatNumber(price) }}</del>
-      <span v-if="discountPercent > 0" class="rounded bg-destructive px-1.5 py-0.5 text-xs text-white">
+      <span v-if="discountPercent > 0" class="rounded-full bg-brand-orange px-2 py-0.5 text-xs font-bold text-brand-deep">
         {{ formatNumber(discountPercent) }}٪
       </span>
     </template>

@@ -7,10 +7,7 @@ import type { NuxtError } from '#app'
 // It lives outside app.vue, so the document language and direction are set again here.
 const props = defineProps<{ error: NuxtError }>()
 
-useHead({
-  htmlAttrs: { lang: 'fa', dir: 'rtl' },
-  titleTemplate: (title) => (title ? `${title} | نوین‌کالر` : 'نوین‌کالر'),
-})
+useBaseHead()
 
 const notFound = computed(() => props.error.statusCode === 404)
 const title = computed(() => (notFound.value ? 'صفحه پیدا نشد' : 'خطایی رخ داد'))

@@ -1,10 +1,7 @@
 <script setup lang="ts">
 import { ConfigProvider } from 'reka-ui'
 
-useHead({
-  htmlAttrs: { lang: 'fa', dir: 'rtl' },
-  titleTemplate: (title) => (title ? `${title} | نوین‌کالر` : 'نوین‌کالر'),
-})
+useBaseHead()
 </script>
 
 <template>

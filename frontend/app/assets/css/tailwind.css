@@ -1,11 +1,14 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "@fontsource-variable/vazirmatn";
+@import "@fontsource-variable/estedad";
 
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
+  /* Vazirmatn for text and UI; Estedad (modern, IRANSans-like, open licence) for display headings. */
   --font-sans: "Vazirmatn Variable", Tahoma, system-ui, sans-serif;
+  --font-display: "Estedad Variable", "Vazirmatn Variable", Tahoma, sans-serif;
 
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
@@ -30,49 +33,75 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+
+  /* Brand extras (not part of the shadcn set): bg-brand-orange, text-brand-ivory, text-logo-ink ... */
+  --color-brand-orange: var(--brand-orange);
+  --color-brand-maroon: var(--brand-maroon);
+  --color-brand-deep: var(--brand-deep);
+  --color-brand-sand: var(--brand-sand);
+  --color-brand-ivory: var(--brand-ivory);
+  --color-logo-ink: var(--logo-ink);
 }
 
+/*
+  Brand: oxblood #680001 and amber #FF9000 (from the logo) on warm ivory paper.
+  Light theme: maroon is the interactive colour. Dark theme: amber takes that role (maroon text would
+  vanish on a dark page), while brand surfaces (hero, footer) stay maroon in both themes.
+  Orange only carries dark text (maroon on orange is 6.9:1; white on orange would be 2.2:1).
+*/
 :root {
-  --radius: 0.625rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
+  --radius: 0.75rem;
+  --background: #fbf7f1;
+  --foreground: #24100e;
+  --card: #ffffff;
+  --card-foreground: #24100e;
+  --popover: #ffffff;
+  --popover-foreground: #24100e;
+  --primary: #680001;
+  --primary-foreground: #fff7ee;
+  --secondary: #f0e6da;
+  --secondary-foreground: #4a0001;
+  --muted: #f4ece2;
+  --muted-foreground: #6b5a52;
+  --accent: #f1e4d6;
+  --accent-foreground: #4a0001;
+  --destructive: #c2271b;
+  --border: #e8dccf;
+  --input: #dccbb9;
+  --ring: #ff9000;
+
+  /* Fixed brand colours (same in both themes). */
+  --brand-orange: #ff9000;
+  --brand-maroon: #680001;
+  --brand-deep: #3d0001;
+  --brand-sand: #e9d8c4;
+  --brand-ivory: #fff7ee;
+  /* The white part of the logo: dark on the light page, light on the dark page. */
+  --logo-ink: #680001;
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
+  color-scheme: dark;
+  --background: #150c0b;
+  --foreground: #f6ece4;
+  --card: #1f1311;
+  --card-foreground: #f6ece4;
+  --popover: #1f1311;
+  --popover-foreground: #f6ece4;
+  --primary: #ff9000;
+  --primary-foreground: #3d0001;
+  --secondary: #2a1a17;
+  --secondary-foreground: #f6ece4;
+  --muted: #241613;
+  --muted-foreground: #b8a69d;
+  --accent: #34201c;
+  --accent-foreground: #ffd9ad;
+  --destructive: #ff6b5e;
+  --border: #3a2622;
+  --input: #4a312c;
+  --ring: #ff9000;
+
+  --logo-ink: #fff7ee;
 }
 
 @layer base {
@@ -80,6 +109,13 @@
     @apply border-border outline-ring/50;
   }
   body {
-    @apply bg-background text-foreground font-sans leading-7;
+    @apply bg-background text-foreground font-sans leading-7 antialiased;
+  }
+  /* Page titles: display face in the interactive colour (maroon / amber). */
+  h1 {
+    @apply font-display text-primary;
+  }
+  ::selection {
+    background: color-mix(in oklab, var(--brand-orange) 45%, transparent);
   }
 }

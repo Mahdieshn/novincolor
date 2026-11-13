@@ -57,7 +57,7 @@ const paid = computed(() => !!order.value && order.value.status !== 'pending_pay
 
     <div v-else-if="order" class="rounded-xl border p-6" :role="paid ? 'status' : 'alert'">
       <template v-if="paid">
-        <p class="text-lg font-bold text-green-700">پرداخت با موفقیت انجام شد.</p>
+        <p class="text-lg font-bold text-green-700 dark:text-green-400">پرداخت با موفقیت انجام شد.</p>
         <p class="mt-2 text-sm">سفارش <bdi dir="ltr">{{ order.number }}</bdi> — {{ order.status_label }}</p>
         <p class="mt-1 text-sm text-muted-foreground">مبلغ: {{ formatToman(order.total) }}</p>
       </template>

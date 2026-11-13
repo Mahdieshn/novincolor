@@ -134,7 +134,7 @@ async function startPayment() {
           {{ paying ? 'در حال انتقال به درگاه...' : 'پرداخت آنلاین' }}
         </Button>
       </section>
-      <section v-else-if="order.status === 'paid'" class="rounded-xl border border-green-600/40 p-4 text-sm text-green-700" role="status">
+      <section v-else-if="order.status === 'paid'" class="rounded-xl border border-green-600/40 p-4 text-sm text-green-700 dark:text-green-400" role="status">
         پرداخت این سفارش با موفقیت انجام شده است.
       </section>
     </div>

@@ -58,7 +58,7 @@ async function logout() {
       </div>
       <div class="flex items-center gap-3">
         <Button type="submit" :disabled="saving">{{ saving ? 'در حال ذخیره...' : 'ذخیره' }}</Button>
-        <p v-if="message" class="text-sm text-green-700" role="status">{{ message }}</p>
+        <p v-if="message" class="text-sm text-green-700 dark:text-green-400" role="status">{{ message }}</p>
         <p v-if="error" class="text-sm text-destructive" role="alert">{{ error }}</p>
       </div>
     </form>

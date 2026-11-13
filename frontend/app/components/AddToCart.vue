@@ -39,13 +39,13 @@ onBeforeUnmount(() => clearTimeout(timer))
           <Plus />
         </Button>
       </div>
-      <Button class="flex-1" size="lg" @click="onAdd">
+      <Button class="flex-1" size="lg" variant="accent" @click="onAdd">
         <ShoppingCart />
         افزودن به سبد خرید
       </Button>
     </div>
 
-    <p v-if="justAdded" class="text-sm text-green-700" role="status">
+    <p v-if="justAdded" class="text-sm text-green-700 dark:text-green-400" role="status">
       به سبد خرید اضافه شد.
       <NuxtLink to="/cart" class="underline">مشاهده سبد خرید</NuxtLink>
     </p>

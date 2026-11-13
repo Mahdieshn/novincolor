@@ -8,7 +8,7 @@ defineProps<{ product: ProductListItem }>()
 <template>
   <NuxtLink
     :to="productPath(product.slug)"
-    class="group flex h-full flex-col overflow-hidden rounded-xl border bg-card transition-shadow hover:shadow-md"
+    class="group flex h-full flex-col overflow-hidden rounded-xl border-b-2 border-x border-t bg-card shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-b-brand-orange hover:shadow-lg"
   >
     <div class="relative aspect-square overflow-hidden bg-muted">
       <img
