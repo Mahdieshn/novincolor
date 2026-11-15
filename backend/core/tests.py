@@ -31,3 +31,19 @@ class LocationTests(TestCase):
 
     def test_seed_has_no_empty_province(self):
         self.assertFalse(Province.objects.filter(cities__isnull=True).exists())
+
+
+class AdminDashboardTests(TestCase):
+    def setUp(self):
+        from accounts.models import User
+
+        self.staff = User.objects.create_superuser("09120000009", "pw12345!x")
+        self.client.force_login(self.staff)
+
+    def test_dashboard_renders_with_theme_and_stats(self):
+        with self.settings(ADMIN_GATE_ENABLED=False):
+            response = self.client.get("/admin/")
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "core/admin.css")
+        self.assertContains(response, "فروش امروز")
+        self.assertContains(response, "آخرین سفارش‌ها")

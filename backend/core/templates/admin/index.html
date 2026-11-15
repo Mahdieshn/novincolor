@@ -1,0 +1,100 @@
+{% extends "admin/base_site.html" %}
+{% load i18n static admin_filters %}
+
+{% block extrastyle %}{{ block.super }}<link rel="stylesheet" href="{% static 'admin/css/dashboard.css' %}">{% endblock %}
+
+{% block coltype %}colM{% endblock %}
+{% block bodyclass %}{{ block.super }} dashboard{% endblock %}
+{% block nav-breadcrumbs %}{% endblock %}
+{% block nav-sidebar %}{% endblock %}
+
+{% block content %}
+{% if stats %}
+<div class="nc-hero">
+  <div>
+    <h1>سلام {{ user.first_name|default:"مدیر عزیز" }} 👋</h1>
+    <p>خلاصهٔ وضعیت فروشگاه در یک نگاه</p>
+  </div>
+  <div class="nc-quick">
+    <a href="{% url 'admin:orders_order_changelist' %}?status__exact=paid">سفارش‌های آمادهٔ پردازش</a>
+    <a href="{% url 'admin:catalog_product_add' %}">+ محصول جدید</a>
+    <a href="{% url 'admin:orders_order_report' %}">گزارش فروش</a>
+  </div>
+</div>
+
+<div class="nc-stats">
+  {% for s in stats %}
+    {% if s.url %}<a class="nc-stat {{ s.tone }}" href="{{ s.url }}">{% else %}<div class="nc-stat {{ s.tone }}">{% endif %}
+      <div class="label">{{ s.label }}</div>
+      <div class="value">{{ s.value }}{% if s.unit %}<small>{{ s.unit }}</small>{% endif %}</div>
+      {% if s.hint %}<div class="hint">{{ s.hint }}</div>{% endif %}
+    {% if s.url %}</a>{% else %}</div>{% endif %}
+  {% endfor %}
+</div>
+
+<div class="nc-grid">
+  <div>
+    <div class="module">
+      <h2>آخرین سفارش‌ها</h2>
+      {% if recent_orders %}
+      <table class="nc-table">
+        <thead><tr><th>سفارش</th><th>مشتری</th><th>وضعیت</th><th>مبلغ</th><th>زمان</th></tr></thead>
+        <tbody>
+        {% for o in recent_orders %}
+          <tr>
+            <td><a href="{% url 'admin:orders_order_change' o.pk %}">{{ o.number|default:o.public_id }}</a></td>
+            <td>{{ o.first_name }} {{ o.last_name }}</td>
+            <td><span class="nc-badge {{ o.status }}">{{ o.status_label }}</span></td>
+            <td class="num">{{ o.total_text }} تومان</td>
+            <td class="num">{{ o.created_at|date:"Y/m/d H:i" }}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      {% else %}<div class="nc-empty">هنوز سفارشی ثبت نشده است.</div>{% endif %}
+    </div>
+    <div id="content-main" class="app-list">
+      {% include "admin/app_list.html" with app_list=app_list show_changelinks=True %}
+    </div>
+  </div>
+
+  <div>
+    <div class="module">
+      <h2>موجودی کم (۵ یا کمتر)</h2>
+      {% if low_stock %}
+      <table class="nc-table">
+        <tbody>
+        {% for p in low_stock %}
+          <tr><td><a href="{% url 'admin:catalog_product_change' p.pk %}">{{ p.name }}</a></td><td class="num">{{ p.stock }} عدد</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      {% else %}<div class="nc-empty">همهٔ محصولات موجودی کافی دارند.</div>{% endif %}
+    </div>
+    <div class="module" id="recent-actions-module">
+      <h2>{% translate 'Recent actions' %}</h2>
+      {% load log %}
+      {% get_admin_log 8 as admin_log for_user user %}
+      {% if not admin_log %}
+        <div class="nc-empty">{% translate 'None available' %}</div>
+      {% else %}
+      <ul class="actionlist" style="padding: 8px 16px">
+        {% for entry in admin_log %}
+        <li class="{% if entry.is_addition %}addlink{% endif %}{% if entry.is_change %}changelink{% endif %}{% if entry.is_deletion %}deletelink{% endif %}">
+          {% if entry.is_deletion or not entry.get_admin_url %}{{ entry.object_repr|to_object_display_value }}{% else %}<a href="{{ entry.get_admin_url }}">{{ entry.object_repr|to_object_display_value }}</a>{% endif %}
+          <br><span class="mini quiet">{% if entry.content_type %}{% filter capfirst %}{{ entry.content_type.name }}{% endfilter %}{% endif %}</span>
+        </li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% else %}
+<div id="content-main" class="app-list">
+  {% include "admin/app_list.html" with app_list=app_list show_changelinks=True %}
+</div>
+{% endif %}
+{% endblock %}
+
+{% block sidebar %}{% endblock %}
