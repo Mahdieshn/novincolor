@@ -6,7 +6,5 @@
     </main>
     <SiteFooter />
     <MobileNav />
-    <!-- Keeps the footer clear of the fixed bottom tab bar on phones. -->
-    <div class="h-[calc(4.5rem+env(safe-area-inset-bottom))] lg:hidden" aria-hidden="true" />
   </div>
 </template>

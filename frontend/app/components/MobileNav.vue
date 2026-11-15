@@ -43,10 +43,11 @@ const tabClass = (active: boolean) => [
 </script>
 
 <template>
-  <!-- Floating "liquid glass" pill: translucent, blurred, with a light edge and soft shadow. Visual order
+  <!-- Floating "liquid glass" pill: translucent, blurred, with a soft shadow and a barely-there edge
+       (no solid white border: it glows against the dark footer). Visual order
        (DOM order = right to left in RTL): home on the right, then categories, cart (centre), contact, account on the left. -->
   <nav
-    class="fixed inset-x-6 bottom-[calc(0.5rem+env(safe-area-inset-bottom))] z-40 mx-auto max-w-xs rounded-full border border-white/40 bg-white/55 p-1 shadow-[0_8px_32px_rgb(0_0_0/0.18),inset_0_1px_0_rgb(255_255_255/0.6)] backdrop-blur-2xl backdrop-saturate-150 dark:border-white/15 dark:bg-white/10 dark:shadow-[0_8px_32px_rgb(0_0_0/0.5),inset_0_1px_0_rgb(255_255_255/0.2)] lg:hidden"
+    class="fixed inset-x-6 bottom-[calc(0.5rem+env(safe-area-inset-bottom))] z-40 mx-auto max-w-xs rounded-full bg-white/55 p-1 shadow-[0_8px_32px_rgb(0_0_0/0.18)] ring-1 ring-black/5 backdrop-blur-2xl backdrop-saturate-150 dark:bg-white/10 dark:shadow-[0_8px_32px_rgb(0_0_0/0.5)] dark:ring-white/5 lg:hidden"
     aria-label="ناوبری اصلی"
   >
     <div class="flex h-11 items-stretch gap-0.5">

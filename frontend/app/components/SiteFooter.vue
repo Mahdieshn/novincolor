@@ -1,6 +1,9 @@
 <script setup lang="ts">
 const { data: categories } = await useCategories()
 const { data: contact } = await useContact()
+
+// Current Persian (Jalali) year for the copyright line, e.g. ۱۴۰۵.
+const year = new Intl.DateTimeFormat('fa-IR-u-ca-persian', { year: 'numeric', timeZone: 'Asia/Tehran' }).format(new Date())
 </script>
 
 <template>
@@ -41,8 +44,9 @@ const { data: contact } = await useContact()
         </ul>
       </div>
     </div>
-    <div class="border-t border-white/10 py-4 text-center text-xs text-brand-ivory/60">
-      © نوین‌کالر
+    <!-- On phones the bottom padding also clears the fixed tab bar, so the footer colour runs to the screen edge. -->
+    <div class="border-t border-white/10 px-4 pt-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] text-center text-xs leading-6 text-brand-ivory/60 lg:pb-4">
+      <p>© {{ year }} فروشگاه اینترنی رنگ نوین تمامی حقوق این وب‌سایت محفوظ است.</p>
     </div>
   </footer>
 </template>
