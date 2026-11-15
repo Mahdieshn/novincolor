@@ -1,12 +1,11 @@
 <script setup lang="ts">
-definePageMeta({ middleware: 'auth' })
-useSeoMeta({ title: 'جزئیات سفارش', robots: 'noindex' })
+useSeoMeta({ title: 'جزئیات سفارش' })
 
 const route = useRoute()
 </script>
 
 <template>
-  <div class="mx-auto max-w-3xl">
+  <div>
     <NuxtLink to="/account/orders" class="mb-4 inline-block text-sm text-muted-foreground hover:text-foreground">
       ← سفارش‌های من
     </NuxtLink>

@@ -3,8 +3,7 @@ import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import type { OrderSummary, Paginated } from '~/types/api'
 
-definePageMeta({ middleware: 'auth' })
-useSeoMeta({ title: 'سفارش‌های من', robots: 'noindex' })
+useSeoMeta({ title: 'سفارش‌های من' })
 
 const route = useRoute()
 const page = computed(() => Math.max(1, Number.parseInt(String(route.query.page ?? ''), 10) || 1))
@@ -27,15 +26,6 @@ if (statusCode.value === 404) {
   throw createError({ statusCode: 404, statusMessage: 'صفحه پیدا نشد', fatal: true })
 }
 
-const statusClass: Record<string, string> = {
-  pending_payment: 'bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300',
-  paid: 'bg-green-100 text-green-800 dark:bg-green-500/20 dark:text-green-300',
-  processing: 'bg-blue-100 text-blue-800 dark:bg-blue-500/20 dark:text-blue-300',
-  shipped: 'bg-blue-100 text-blue-800 dark:bg-blue-500/20 dark:text-blue-300',
-  delivered: 'bg-green-100 text-green-800 dark:bg-green-500/20 dark:text-green-300',
-  cancelled: 'bg-red-100 text-red-800 dark:bg-red-500/20 dark:text-red-300',
-}
-
 function pageLocation(p: number) {
   const query = { ...route.query }
   if (p <= 1) delete query.page
@@ -45,11 +35,8 @@ function pageLocation(p: number) {
 </script>
 
 <template>
-  <div class="mx-auto max-w-3xl">
-    <div class="mb-6 flex items-center justify-between gap-2">
-      <h1 class="text-2xl font-bold">سفارش‌های من</h1>
-      <NuxtLink to="/account" class="text-sm text-muted-foreground hover:text-foreground">حساب کاربری</NuxtLink>
-    </div>
+  <div>
+    <h1 class="mb-6 text-2xl font-bold">سفارش‌های من</h1>
 
     <div v-if="error && statusCode !== 401" class="rounded-xl border border-destructive/40 p-6 text-center" role="alert">
       <p class="text-destructive">{{ toApiError(error).message }}</p>
@@ -70,7 +57,7 @@ function pageLocation(p: number) {
         <li v-for="order in data.results" :key="order.number">
           <NuxtLink
             :to="`/account/orders/${encodeURIComponent(order.number)}`"
-            class="flex flex-wrap items-center justify-between gap-3 rounded-xl border p-4 transition-shadow hover:shadow-md"
+            class="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-4 transition-shadow hover:shadow-md"
           >
             <div class="grid gap-1">
               <span class="font-bold"><bdi dir="ltr">{{ order.number }}</bdi></span>
@@ -78,7 +65,7 @@ function pageLocation(p: number) {
                 {{ formatDate(order.created_at) }} · {{ formatNumber(order.items_count) }} کالا
               </span>
             </div>
-            <span class="rounded-full px-3 py-1 text-xs font-medium" :class="statusClass[order.status] ?? 'bg-muted'">
+            <span class="rounded-full px-3 py-1 text-xs font-medium" :class="orderStatusClass[order.status] ?? 'bg-muted'">
               {{ order.status_label }}
             </span>
             <span class="font-bold">{{ formatToman(order.total) }}</span>
