@@ -3,7 +3,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 
-useSeoMeta({ title: 'اطلاعات حساب' })
+useSeoMeta({ title: 'نمایهٔ من' })
 
 const auth = useAuth()
 const form = reactive({
@@ -33,7 +33,7 @@ async function save() {
 <template>
   <div class="grid gap-6">
     <header>
-      <h1 class="text-2xl font-bold">اطلاعات حساب</h1>
+      <h1 class="text-2xl font-bold">نمایهٔ من</h1>
       <p class="mt-1 text-sm text-muted-foreground">این اطلاعات هنگام ثبت سفارش به‌صورت خودکار پر می‌شود.</p>
     </header>
 
