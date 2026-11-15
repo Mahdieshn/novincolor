@@ -5,11 +5,11 @@ import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { Textarea } from '@/components/ui/textarea'
-import type { AddressInput } from '~/types/api'
+import type { Address, AddressInput } from '~/types/api'
 
 // A modal form for one delivery address. The parent decides what "save" means (the API for a signed-in
 // customer, local state for a guest); an error thrown by `save` is shown under the matching field.
-const props = defineProps<{ save: (body: AddressInput) => Promise<unknown>; saves: boolean }>()
+const props = defineProps<{ save: (body: AddressInput) => Promise<unknown>; saves: boolean; initial?: Address | null }>()
 const open = defineModel<boolean>('open', { required: true })
 
 const { data: provinces } = await useProvinces()
@@ -23,12 +23,19 @@ const submitting = ref(false)
 const cities = computed(() => provinces.value?.find((p) => String(p.id) === form.province)?.cities ?? [])
 watch(() => form.province, () => { form.city = '' })
 
-// A fresh form every time the modal opens.
-watch(open, (isOpen) => {
-  if (isOpen) {
-    Object.assign(form, empty())
-    errors.value = {}
-    submitError.value = ''
+// A fresh form every time the modal opens; when editing, it starts from the saved address.
+watch(open, async (isOpen) => {
+  if (!isOpen) return
+  Object.assign(form, empty())
+  errors.value = {}
+  submitError.value = ''
+  const a = props.initial
+  if (a) {
+    form.province = String(a.province)
+    await nextTick() // the province watcher clears the city, so set it afterwards
+    form.city = String(a.city)
+    form.address = a.address
+    form.postal_code = a.postal_code ?? ''
   }
 })
 
@@ -57,7 +64,8 @@ async function submit() {
       province: Number(form.province),
       city: Number(form.city),
       address: form.address.trim(),
-      ...(postal ? { postal_code: postal } : {}),
+      // When editing, an empty value must be sent so a removed postal code is actually cleared.
+      ...(postal || props.initial ? { postal_code: postal } : {}),
     })
     open.value = false
   } catch (e: any) {
@@ -78,7 +86,7 @@ async function submit() {
       class="max-h-[92dvh] overflow-y-auto rounded-t-2xl pb-[calc(env(safe-area-inset-bottom)+1rem)] sm:inset-auto sm:left-1/2 sm:top-1/2 sm:w-[calc(100%-2rem)] sm:max-w-lg sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-xl sm:border sm:pb-0"
     >
       <SheetHeader>
-        <SheetTitle class="ps-8">افزودن نشانی جدید</SheetTitle>
+        <SheetTitle class="ps-8">{{ props.initial ? 'ویرایش نشانی' : 'افزودن نشانی جدید' }}</SheetTitle>
         <SheetDescription>
           {{ props.saves
             ? 'این نشانی در حساب شما ذخیره می‌شود و دفعهٔ بعد فقط کافی است آن را انتخاب کنید.'
@@ -126,7 +134,7 @@ async function submit() {
 
         <SheetFooter class="px-0 sm:flex-row sm:justify-end">
           <Button type="button" variant="outline" :disabled="submitting" @click="open = false">انصراف</Button>
-          <Button type="submit" :disabled="submitting">{{ submitting ? 'در حال ذخیره...' : props.saves ? 'ذخیره و انتخاب' : 'تأیید نشانی' }}</Button>
+          <Button type="submit" :disabled="submitting">{{ submitting ? 'در حال ذخیره...' : props.initial ? 'ذخیره تغییرات' : props.saves ? 'ذخیره و انتخاب' : 'تأیید نشانی' }}</Button>
         </SheetFooter>
       </form>
     </SheetContent>

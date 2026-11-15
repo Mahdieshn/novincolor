@@ -41,7 +41,7 @@ async function logout() {
     <aside class="grid gap-3 rounded-2xl border bg-card p-3 lg:sticky lg:top-24 lg:gap-4 lg:p-4">
       <div class="flex items-center gap-3 px-1 pt-1">
         <span
-          class="grid size-12 shrink-0 place-items-center rounded-full bg-primary text-lg font-bold text-primary-foreground dark:bg-brand-orange dark:text-primary"
+          class="grid size-12 shrink-0 place-items-center rounded-full bg-primary text-lg font-bold text-primary-foreground"
           aria-hidden="true"
         >
           <template v-if="initial">{{ initial }}</template>
@@ -58,7 +58,7 @@ async function logout() {
           v-for="item in nav" :key="item.to" :to="item.to"
           class="flex shrink-0 items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium transition-colors lg:py-2.5"
           :class="isActive(item)
-            ? 'bg-primary text-primary-foreground dark:bg-brand-orange dark:text-primary'
+            ? 'bg-primary text-primary-foreground'
             : 'text-muted-foreground hover:bg-muted hover:text-foreground'"
           :aria-current="isActive(item) ? 'page' : undefined"
         >

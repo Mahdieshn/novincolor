@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Pencil, Trash2 } from '@lucide/vue'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -34,21 +35,24 @@ const addressList = computed(() => (user.value ? saved.addresses.value : guestAd
 const selectedId = ref<number | null>(null)
 const selected = computed(() => addressList.value.find((a) => a.id === selectedId.value) ?? null)
 const addressDialog = ref(false)
+const editing = ref<Address | null>(null)
+
+function openAddressDialog(a: Address | null) {
+  editing.value = a
+  addressDialog.value = true
+}
 
 onMounted(async () => {
   if (user.value) await saved.load()
   selectedId.value ??= addressList.value[0]?.id ?? null
 })
 
-async function saveAddress(body: AddressInput) {
-  if (user.value) {
-    selectedId.value = (await saved.create(body)).id
-    return
-  }
+// Guests have no account, so their address is built locally from the form values.
+function localAddress(id: number, body: AddressInput): Address {
   const province = provinces.value?.find((p) => p.id === body.province)
   const city = province?.cities.find((c) => c.id === body.city)
-  const local: Address = {
-    id: -Date.now(),
+  return {
+    id,
     province: body.province,
     province_name: province?.name ?? '',
     city: body.city,
@@ -57,6 +61,20 @@ async function saveAddress(body: AddressInput) {
     postal_code: body.postal_code ?? '',
     created_at: new Date().toISOString(),
   }
+}
+
+async function saveAddress(body: AddressInput) {
+  const current = editing.value
+  if (user.value) {
+    selectedId.value = (current ? await saved.update(current.id, body) : await saved.create(body)).id
+    return
+  }
+  if (current) {
+    guestAddresses.value = guestAddresses.value.map((g) => (g.id === current.id ? localAddress(g.id, body) : g))
+    selectedId.value = current.id
+    return
+  }
+  const local = localAddress(-Date.now(), body)
   guestAddresses.value = [local, ...guestAddresses.value]
   selectedId.value = local.id
 }
@@ -221,7 +239,7 @@ const shippingError = computed(() => Object.entries(fieldErrors.value).find(([k]
         <section class="grid gap-4 rounded-xl border p-4">
           <div class="flex items-center justify-between gap-2">
             <h2 class="font-bold">نشانی تحویل</h2>
-            <Button type="button" variant="outline" size="sm" @click="addressDialog = true">+ افزودن نشانی جدید</Button>
+            <Button type="button" variant="outline" size="sm" @click="openAddressDialog(null)">+ افزودن نشانی جدید</Button>
           </div>
 
           <p v-if="!signedIn" class="text-xs text-muted-foreground">
@@ -240,12 +258,20 @@ const shippingError = computed(() => Object.entries(fieldErrors.value).find(([k]
                 <span class="block text-muted-foreground">{{ a.address }}</span>
                 <span v-if="a.postal_code" class="block text-xs text-muted-foreground">کد پستی: <bdi dir="ltr">{{ a.postal_code }}</bdi></span>
               </span>
-              <button
-                type="button" class="shrink-0 text-xs text-muted-foreground underline hover:text-destructive"
-                :aria-label="`حذف نشانی ${a.city_name}`" @click.prevent="removeAddress(a)"
-              >
-                حذف
-              </button>
+              <span class="flex shrink-0 gap-0.5">
+                <button
+                  type="button" class="rounded-md border p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+                  :aria-label="`ویرایش نشانی ${a.city_name}`" @click.prevent="openAddressDialog(a)"
+                >
+                  <Pencil class="size-4" aria-hidden="true" />
+                </button>
+                <button
+                  type="button" class="rounded-md border p-1.5 text-muted-foreground hover:bg-muted hover:text-destructive"
+                  :aria-label="`حذف نشانی ${a.city_name}`" @click.prevent="removeAddress(a)"
+                >
+                  <Trash2 class="size-4" aria-hidden="true" />
+                </button>
+              </span>
             </label>
           </fieldset>
           <p v-else-if="saved.loaded.value || !signedIn" class="rounded-lg border border-dashed p-4 text-center text-sm text-muted-foreground">
@@ -333,6 +359,6 @@ const shippingError = computed(() => Object.entries(fieldErrors.value).find(([k]
       </aside>
     </form>
 
-    <AddressDialog v-model:open="addressDialog" :save="saveAddress" :saves="signedIn" />
+    <AddressDialog v-model:open="addressDialog" :initial="editing" :save="saveAddress" :saves="signedIn" />
   </div>
 </template>

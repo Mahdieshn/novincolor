@@ -22,10 +22,16 @@ export function useAddresses() {
     return created
   }
 
+  async function update(id: number, body: AddressInput) {
+    const updated = await api<Address>(`/api/auth/addresses/${id}/`, { method: 'PATCH', body })
+    addresses.value = addresses.value.map((a) => (a.id === id ? updated : a))
+    return updated
+  }
+
   async function remove(id: number) {
     await api(`/api/auth/addresses/${id}/`, { method: 'DELETE' })
     addresses.value = addresses.value.filter((a) => a.id !== id)
   }
 
-  return { addresses, loaded, load, create, remove }
+  return { addresses, loaded, load, create, update, remove }
 }
