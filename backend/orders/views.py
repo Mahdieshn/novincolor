@@ -100,7 +100,8 @@ def checkout(request):
 
     try:
         order, token = create_order(
-            items=data["items"], user=user, customer=customer, shipping=data["shipping"], note=data["note"]
+            items=data["items"], user=user, customer=customer, shipping=data["shipping"],
+            recipient=data.get("recipient"), note=data["note"]
         )
     except CartProblems as exc:
         problems = [

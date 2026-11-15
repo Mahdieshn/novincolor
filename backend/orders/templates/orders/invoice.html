@@ -137,6 +137,7 @@
           <p>{{ order.province }}، {{ order.city }}</p>
           <p class="sub">{{ order.address|linebreaksbr }}</p>
           {% if postal %}<p class="sub">کد پستی: <span class="num">{{ postal }}</span></p>{% endif %}
+          {% if recipient_name %}<p class="sub">تحویل‌گیرنده: <b>{{ recipient_name }}</b> — <span class="num">{{ recipient_phone }}</span></p>{% endif %}
         </div>
       </section>
 

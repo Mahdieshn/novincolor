@@ -2,6 +2,11 @@
 
 Newest first. Every change to a response shape, a URL, a parameter or a status code is listed here, and `openapi.yaml` is regenerated in the same commit. Entries are marked **breaking** when existing frontend code must change.
 
+## 2026-11-16
+
+- New: saved delivery addresses for signed-in customers. `GET /api/auth/addresses/` (newest first), `POST /api/auth/addresses/` (`{province, city, address, postal_code?}`, max 10 per user, `400` beyond that), `GET/PATCH/DELETE /api/auth/addresses/<id>/` (someone else's address is a `404`). Responses add `province_name` and `city_name`. `401` when not signed in.
+- New: `POST /api/checkout/` accepts an optional `recipient` `{first_name, last_name, phone}` for orders delivered to someone else, and `OrderDetail` (owner view) gains `recipient` (`null` when the customer receives it). Not breaking: omit `recipient` to keep the old behaviour.
+
 ## 2026-11-14
 
 - New: `GET /api/pages/<slug>/` (`about`, `contact`, `faq`, `terms`, `privacy`) returns `{slug, title, intro, seo_title, description, sections: [{heading, paragraphs[], items[]}]}`, and `GET /api/contact/` returns `{phone{display,href}, mobile{display,href}, email, address, social[{label,href,handle}]}`. Staff edit all of this in the admin panel ("صفحه‌های ثابت" and "اطلاعات تماس"), so the text of these pages no longer lives in the frontend. On `faq`, each section is one question (`heading`) with its answer (`paragraphs`). Unknown slug: `404`.

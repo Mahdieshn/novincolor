@@ -2,7 +2,7 @@ from django import forms
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 
-from .models import User
+from .models import Address, User
 from .phone import normalize_phone
 
 
@@ -53,3 +53,10 @@ class UserAdmin(BaseUserAdmin):
     add_fieldsets = (
         (None, {"classes": ("wide",), "fields": ("phone", "first_name", "last_name", "password1", "password2")}),
     )
+
+
+@admin.register(Address)
+class AddressAdmin(admin.ModelAdmin):
+    list_display = ("user", "province", "city", "created_at")
+    search_fields = ("user__phone", "address")
+    raw_id_fields = ("user",)

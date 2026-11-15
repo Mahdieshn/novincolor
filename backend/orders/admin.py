@@ -146,6 +146,8 @@ class OrderAdmin(admin.ModelAdmin):
             "date": jalali_date(order.created_at),
             "time": jalali_time(order.created_at),
             "phone": fa_digits(order.phone),
+            "recipient_name": f"{order.recipient_first_name} {order.recipient_last_name}".strip() if order.has_other_recipient else "",
+            "recipient_phone": fa_digits(order.recipient_phone),
             "postal": fa_digits(order.postal_code),
             "payment_ref": order.payment_reference,
             "rows": rows,

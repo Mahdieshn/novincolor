@@ -34,7 +34,7 @@ def user_for_guest(phone):
 
 
 @transaction.atomic
-def create_order(*, items, user, customer, shipping, note=""):
+def create_order(*, items, user, customer, shipping, recipient=None, note=""):
     """Returns (order, access_token). Raises CartProblems if the cart is not orderable right now."""
     ids = [item["product"] for item in items]
     # Lock the rows first so the stock we check is the stock we decrement.
@@ -58,6 +58,9 @@ def create_order(*, items, user, customer, shipping, note=""):
         city_ref=shipping["city"],
         address=shipping["address"],
         postal_code=shipping["postal_code"],
+        recipient_first_name=recipient["first_name"] if recipient else "",
+        recipient_last_name=recipient["last_name"] if recipient else "",
+        recipient_phone=recipient["phone"] if recipient else "",
         note=note,
         subtotal=subtotal,
         shipping_cost=shipping_cost,

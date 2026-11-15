@@ -55,6 +55,23 @@ class CheckoutTests(TestCase):
     def post(self, data, client=None):
         return (client or self.client).post(CHECKOUT, data, content_type="application/json")
 
+    def test_order_for_someone_else(self):
+        data = payload([{"product": self.a.id, "quantity": 1}], recipient={"first_name": "سارا", "last_name": "احمدی", "phone": "۰۹۱۳۱۱۱۱۱۱۱"})
+        r = self.post(data)
+        self.assertEqual(r.status_code, 201, r.content)
+        order = Order.objects.get()
+        self.assertEqual((order.recipient_first_name, order.recipient_last_name, order.recipient_phone), ("سارا", "احمدی", "09131111111"))
+        self.assertTrue(order.has_other_recipient)
+
+    def test_recipient_needs_a_valid_phone(self):
+        data = payload([{"product": self.a.id, "quantity": 1}], recipient={"first_name": "سارا", "last_name": "احمدی", "phone": "123"})
+        self.assertEqual(self.post(data).status_code, 400)
+        self.assertEqual(Order.objects.count(), 0)
+
+    def test_no_recipient_means_the_customer(self):
+        self.post(payload([{"product": self.a.id, "quantity": 1}]))
+        self.assertFalse(Order.objects.get().has_other_recipient)
+
     def test_guest_checkout_creates_order(self):
         r = self.post(payload([{"product": self.a.id, "quantity": 2}, {"product": self.b.id, "quantity": 1}]))
         self.assertEqual(r.status_code, 201, r.content)

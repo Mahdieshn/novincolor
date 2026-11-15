@@ -61,6 +61,10 @@ class Order(models.Model):
     )
     address = models.TextField("نشانی")
     postal_code = models.CharField("کد پستی", max_length=10, blank=True)
+    # Filled only when the parcel goes to someone other than the customer; all blank = the customer.
+    recipient_first_name = models.CharField("نام تحویل‌گیرنده", max_length=150, blank=True)
+    recipient_last_name = models.CharField("نام خانوادگی تحویل‌گیرنده", max_length=150, blank=True)
+    recipient_phone = models.CharField("موبایل تحویل‌گیرنده", max_length=11, blank=True)
     note = models.TextField("توضیحات مشتری", blank=True)
 
     subtotal = models.PositiveIntegerField("جمع اقلام (تومان)")
@@ -100,6 +104,10 @@ class Order(models.Model):
         if not self.number:
             self.number = str(FIRST_ORDER_NUMBER + self.pk - 1)
             super().save(update_fields=["number"])
+
+    @property
+    def has_other_recipient(self):
+        return bool(self.recipient_phone)
 
     @property
     def status_label(self):

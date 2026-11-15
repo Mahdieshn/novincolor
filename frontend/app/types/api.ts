@@ -119,6 +119,12 @@ export interface OrderSummary {
   items_count: number // sum of quantities
 }
 
+export interface Person {
+  first_name: string
+  last_name: string
+  phone: string
+}
+
 export interface OrderDetail extends OrderSummary {
   paid_at: string | null
   tracking_code: string      // postal tracking code once shipped, else ""
@@ -128,6 +134,7 @@ export interface OrderDetail extends OrderSummary {
   // Only for the signed-in owner (absent when read with an access token):
   customer?: { first_name: string; last_name: string; phone: string }
   shipping?: { province: string; city: string; address: string; postal_code: string }
+  recipient?: Person | null // someone else receives the parcel; null = the customer
   note?: string
   payment?: { gateway: string; reference: string } | null
 }
@@ -136,8 +143,23 @@ export interface CheckoutRequest {
   items: { product: number; quantity: number; price?: number }[]
   customer: { first_name: string; last_name: string; phone?: string } // phone required for guests
   shipping: { province: number; city: number; address: string; postal_code?: string } // ids from /api/provinces/
+  recipient?: Person // only when the order goes to someone else
   note?: string
 }
+
+// A delivery address the signed-in customer saved (/api/auth/addresses/).
+export interface Address {
+  id: number
+  province: number
+  province_name: string
+  city: number
+  city_name: string
+  address: string
+  postal_code: string
+  created_at: string
+}
+
+export type AddressInput = { province: number; city: number; address: string; postal_code?: string }
 
 export interface CheckoutResponse {
   order: OrderDetail

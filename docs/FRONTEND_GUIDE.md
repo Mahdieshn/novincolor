@@ -451,6 +451,8 @@ Creates an order from the cart. The server recomputes every price and **reserves
 - `shipping.province` and `shipping.city` are ids from `GET /api/provinces/` (every province with its `cities: [{id, name}]`). The city must belong to the province. The order response returns their names as text.
 - `shipping.postal_code` is optional (omit it or send `""`); if sent it must be 10 digits.
 - Persian digits are accepted in `phone` and `postal_code`; the server normalises them.
+- `recipient` is optional: send `{ "first_name", "last_name", "phone" }` only when the parcel goes to someone other than the customer (the "deliver to someone else" checkbox). All three are required then; omit the key otherwise. The order response returns it as `recipient` (or `null`), for the owner only.
+- Saved addresses (signed in only): `GET/POST /api/auth/addresses/` and `GET/PATCH/DELETE /api/auth/addresses/<id>/` with `{province, city, address, postal_code}` (ids, like `shipping`); responses add `province_name` and `city_name`. At most 10 per user. Checkout does not take an address id: copy the chosen address into `shipping`, so an order never changes when an address is edited or deleted.
 
 `201`:
 

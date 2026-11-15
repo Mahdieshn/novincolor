@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.contrib.auth.models import AbstractBaseUser, BaseUserManager, PermissionsMixin
 from django.db import models
 from django.utils import timezone
@@ -78,3 +79,24 @@ class OTP(models.Model):
 
     def __str__(self):
         return f"{self.phone} via {self.channel} at {self.created_at:%Y-%m-%d %H:%M}"
+
+
+class Address(models.Model):
+    """A delivery address a customer saved for next time. Orders copy it, they never point at it."""
+
+    MAX_PER_USER = 10
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, verbose_name="کاربر", on_delete=models.CASCADE, related_name="addresses")
+    province = models.ForeignKey("core.Province", verbose_name="استان", on_delete=models.CASCADE, related_name="+")
+    city = models.ForeignKey("core.City", verbose_name="شهر", on_delete=models.CASCADE, related_name="+")
+    address = models.TextField("نشانی")
+    postal_code = models.CharField("کد پستی", max_length=10, blank=True)
+    created_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+        verbose_name = "نشانی"
+        verbose_name_plural = "نشانی‌ها"
+
+    def __str__(self):
+        return f"{self.province.name}، {self.city.name}، {self.address[:40]}"

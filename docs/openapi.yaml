@@ -5,6 +5,119 @@ info:
   description: 'Storefront API. Read docs/FRONTEND_GUIDE.md first: it explains cookies,
     CSRF, errors, pagination and money. All URLs end with a slash.'
 paths:
+  /api/auth/addresses/:
+    get:
+      operationId: auth_addresses_list
+      summary: My saved addresses (newest first)
+      tags:
+      - addresses
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Address'
+          description: ''
+    post:
+      operationId: auth_addresses_create
+      summary: Save a new address
+      tags:
+      - addresses
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddressRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AddressRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AddressRequest'
+        required: true
+      security:
+      - sessionCookie: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Address'
+          description: ''
+        '400':
+          description: Field errors, or the limit of 10 addresses
+  /api/auth/addresses/{id}/:
+    get:
+      operationId: auth_addresses_retrieve
+      summary: One saved address
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - addresses
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Address'
+          description: ''
+    patch:
+      operationId: auth_addresses_partial_update
+      summary: Edit a saved address
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - addresses
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedAddressRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedAddressRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedAddressRequest'
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Address'
+          description: ''
+    delete:
+      operationId: auth_addresses_destroy
+      summary: Delete a saved address
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - addresses
+      security:
+      - sessionCookie: []
+      responses:
+        '204':
+          description: No response body
   /api/auth/csrf/:
     get:
       operationId: auth_csrf_retrieve
@@ -675,6 +788,58 @@ paths:
           description: ''
 components:
   schemas:
+    Address:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        province:
+          type: integer
+        province_name:
+          type: string
+          readOnly: true
+        city:
+          type: integer
+        city_name:
+          type: string
+          readOnly: true
+        address:
+          type: string
+          maxLength: 1000
+        postal_code:
+          type: string
+          default: ''
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - address
+      - city
+      - city_name
+      - created_at
+      - id
+      - province
+      - province_name
+    AddressRequest:
+      type: object
+      properties:
+        province:
+          type: integer
+        city:
+          type: integer
+        address:
+          type: string
+          minLength: 1
+          maxLength: 1000
+        postal_code:
+          type: string
+          default: ''
+      required:
+      - address
+      - city
+      - province
     Attribute:
       type: object
       properties:
@@ -832,6 +997,7 @@ components:
           maxLength: 500
       required:
       - id
+      - image
       - name
       - product_count
       - slug
@@ -864,6 +1030,11 @@ components:
           $ref: '#/components/schemas/CustomerRequest'
         shipping:
           $ref: '#/components/schemas/ShippingRequest'
+        recipient:
+          allOf:
+          - $ref: '#/components/schemas/RecipientRequest'
+          description: Send only when the order goes to someone else; omit to deliver
+            to the customer.
         note:
           type: string
           default: ''
@@ -1202,6 +1373,20 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ProductList'
+    PatchedAddressRequest:
+      type: object
+      properties:
+        province:
+          type: integer
+        city:
+          type: integer
+        address:
+          type: string
+          minLength: 1
+          maxLength: 1000
+        postal_code:
+          type: string
+          default: ''
     PatchedProfileRequest:
       type: object
       properties:
@@ -1578,6 +1763,25 @@ components:
       - cities
       - id
       - name
+    RecipientRequest:
+      type: object
+      description: Someone other than the customer who will receive the parcel.
+      properties:
+        first_name:
+          type: string
+          minLength: 1
+          maxLength: 150
+        last_name:
+          type: string
+          minLength: 1
+          maxLength: 150
+        phone:
+          type: string
+          minLength: 1
+      required:
+      - first_name
+      - last_name
+      - phone
     RequestOTPRequest:
       type: object
       properties:

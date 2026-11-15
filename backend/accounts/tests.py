@@ -198,3 +198,57 @@ class AuthApiTests(TestCase):
         code = self.request_code()
         response = self.post("/api/auth/otp/verify/", {"phone": self.phone, "code": code})
         self.assertTrue(response.data["user"]["is_staff"])
+
+
+class AddressApiTests(TestCase):
+    URL = "/api/auth/addresses/"
+
+    def setUp(self):
+        from core.models import City
+
+        self.user = User.objects.create_user("09123456789")
+        self.other = User.objects.create_user("09120000000")
+        self.client = APIClient()
+        self.client.force_authenticate(self.user)
+        tehran = City.objects.get(province__name="تهران", name="تهران")
+        self.body = {"province": tehran.province_id, "city": tehran.id, "address": "خیابان آزادی", "postal_code": "1234567890"}
+        self.other_city = City.objects.exclude(province=tehran.province).first()
+
+    def test_requires_login(self):
+        self.assertEqual(APIClient().get(self.URL).status_code, 401)
+
+    def test_create_and_list_newest_first(self):
+        self.assertEqual(self.client.post(self.URL, self.body, format="json").status_code, 201)
+        self.client.post(self.URL, {**self.body, "address": "دوم"}, format="json")
+        r = self.client.get(self.URL)
+        self.assertEqual([a["address"] for a in r.json()], ["دوم", "خیابان آزادی"])
+        self.assertEqual(r.json()[0]["city_name"], "تهران")
+
+    def test_city_must_belong_to_province(self):
+        r = self.client.post(self.URL, {**self.body, "city": self.other_city.id}, format="json")
+        self.assertEqual(r.status_code, 400)
+        self.assertIn("city", r.json())
+
+    def test_bad_postal_code(self):
+        r = self.client.post(self.URL, {**self.body, "postal_code": "123"}, format="json")
+        self.assertEqual(r.status_code, 400)
+
+    def test_limit(self):
+        for _ in range(10):
+            self.assertEqual(self.client.post(self.URL, self.body, format="json").status_code, 201)
+        self.assertEqual(self.client.post(self.URL, self.body, format="json").status_code, 400)
+
+    def test_only_own_addresses(self):
+        mine = self.client.post(self.URL, self.body, format="json").json()
+        stranger = APIClient()
+        stranger.force_authenticate(self.other)
+        self.assertEqual(stranger.get(self.URL).json(), [])
+        self.assertEqual(stranger.delete(f"{self.URL}{mine['id']}/").status_code, 404)
+        self.assertEqual(stranger.patch(f"{self.URL}{mine['id']}/", {"address": "x"}, format="json").status_code, 404)
+
+    def test_edit_and_delete(self):
+        mine = self.client.post(self.URL, self.body, format="json").json()
+        r = self.client.patch(f"{self.URL}{mine['id']}/", {"address": "جدید"}, format="json")
+        self.assertEqual(r.json()["address"], "جدید")
+        self.assertEqual(self.client.delete(f"{self.URL}{mine['id']}/").status_code, 204)
+        self.assertEqual(self.client.get(self.URL).json(), [])

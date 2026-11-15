@@ -2,9 +2,10 @@
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Textarea } from '@/components/ui/textarea'
+import type { Address, AddressInput } from '~/types/api'
 
 useSeoMeta({ title: 'ثبت سفارش', robots: 'noindex' })
 
@@ -14,17 +15,62 @@ const { checkout } = useOrders()
 const { result, errorMessage, notices, lines, blocked, priceChanged, validate } = useCartValidation()
 
 const { data: provinces } = await useProvinces()
+const saved = useAddresses()
 
 const form = reactive({
   first_name: '',
   last_name: '',
   phone: '',
-  province: '',
-  city: '',
-  address: '',
-  postal_code: '',
   note: '',
 })
+// "Deliver to someone else": the recipient's name and phone go on the order.
+const otherRecipient = ref(false)
+const recipient = reactive({ first_name: '', last_name: '', phone: '' })
+
+// Signed in: addresses live in the account (the modal saves them). Guests have no account to save
+// to, so their addresses only exist on this page.
+const guestAddresses = ref<Address[]>([])
+const addressList = computed(() => (user.value ? saved.addresses.value : guestAddresses.value))
+const selectedId = ref<number | null>(null)
+const selected = computed(() => addressList.value.find((a) => a.id === selectedId.value) ?? null)
+const addressDialog = ref(false)
+
+onMounted(async () => {
+  if (user.value) await saved.load()
+  selectedId.value ??= addressList.value[0]?.id ?? null
+})
+
+async function saveAddress(body: AddressInput) {
+  if (user.value) {
+    selectedId.value = (await saved.create(body)).id
+    return
+  }
+  const province = provinces.value?.find((p) => p.id === body.province)
+  const city = province?.cities.find((c) => c.id === body.city)
+  const local: Address = {
+    id: -Date.now(),
+    province: body.province,
+    province_name: province?.name ?? '',
+    city: body.city,
+    city_name: city?.name ?? '',
+    address: body.address,
+    postal_code: body.postal_code ?? '',
+    created_at: new Date().toISOString(),
+  }
+  guestAddresses.value = [local, ...guestAddresses.value]
+  selectedId.value = local.id
+}
+
+async function removeAddress(a: Address) {
+  try {
+    if (user.value) await saved.remove(a.id)
+    else guestAddresses.value = guestAddresses.value.filter((g) => g.id !== a.id)
+  } catch (e) {
+    serverError.value = toApiError(e).message
+    return
+  }
+  if (selectedId.value === a.id) selectedId.value = addressList.value[0]?.id ?? null
+}
 const fieldErrors = ref<Record<string, string>>({})
 const serverError = ref('')
 const submitting = ref(false)
@@ -42,23 +88,20 @@ watch(
   { immediate: true },
 )
 
-const cities = computed(() => provinces.value?.find((p) => String(p.id) === form.province)?.cities ?? [])
-// A city belongs to one province: changing the province clears the city.
-watch(() => form.province, () => { form.city = '' })
-
 const cannotOrder = computed(() => blocked.value || priceChanged.value)
 
 function validateForm(): boolean {
   const e: Record<string, string> = {}
   const phone = toLatinDigits(form.phone).trim()
-  const postal = toLatinDigits(form.postal_code).trim()
   if (!form.first_name.trim()) e['customer.first_name'] = 'نام را وارد کنید.'
   if (!form.last_name.trim()) e['customer.last_name'] = 'نام خانوادگی را وارد کنید.'
   if (!signedIn.value && !/^09\d{9}$/.test(phone)) e['customer.phone'] = 'شماره موبایل معتبر نیست (مثال: ۰۹۱۲۳۴۵۶۷۸۹).'
-  if (!form.province) e['shipping.province'] = 'استان را انتخاب کنید.'
-  if (!form.city) e['shipping.city'] = 'شهر را انتخاب کنید.'
-  if (!form.address.trim()) e['shipping.address'] = 'نشانی را وارد کنید.'
-  if (postal && !/^\d{10}$/.test(postal)) e['shipping.postal_code'] = 'کد پستی باید ۱۰ رقم باشد.'
+  if (!selected.value) e.shipping = 'یک نشانی انتخاب کنید یا نشانی جدید اضافه کنید.'
+  if (otherRecipient.value) {
+    if (!recipient.first_name.trim()) e['recipient.first_name'] = 'نام تحویل‌گیرنده را وارد کنید.'
+    if (!recipient.last_name.trim()) e['recipient.last_name'] = 'نام خانوادگی تحویل‌گیرنده را وارد کنید.'
+    if (!/^09\d{9}$/.test(toLatinDigits(recipient.phone).trim())) e['recipient.phone'] = 'شماره موبایل معتبر نیست (مثال: ۰۹۱۲۳۴۵۶۷۸۹).'
+  }
   fieldErrors.value = e
   return Object.keys(e).length === 0
 }
@@ -73,7 +116,7 @@ async function submit() {
   serverError.value = ''
   if (!validateForm()) return focusFirstError()
 
-  const postal = toLatinDigits(form.postal_code).trim()
+  const address = selected.value!
   submitting.value = true
   try {
     const res = await checkout({
@@ -85,11 +128,20 @@ async function submit() {
         ...(signedIn.value ? {} : { phone: toLatinDigits(form.phone).trim() }),
       },
       shipping: {
-        province: Number(form.province),
-        city: Number(form.city),
-        address: form.address.trim(),
-        ...(postal ? { postal_code: postal } : {}),
+        province: address.province,
+        city: address.city,
+        address: address.address,
+        ...(address.postal_code ? { postal_code: address.postal_code } : {}),
       },
+      ...(otherRecipient.value
+        ? {
+            recipient: {
+              first_name: recipient.first_name.trim(),
+              last_name: recipient.last_name.trim(),
+              phone: toLatinDigits(recipient.phone).trim(),
+            },
+          }
+        : {}),
       ...(form.note.trim() ? { note: form.note.trim() } : {}),
     })
     storeOrderToken(res.order.number, res.access_token)
@@ -117,6 +169,8 @@ async function submit() {
 }
 
 const err = (key: string) => fieldErrors.value[key]
+// The address is one choice, so any server complaint about it shows under the list.
+const shippingError = computed(() => Object.entries(fieldErrors.value).find(([k]) => k === 'shipping' || k.startsWith('shipping.'))?.[1])
 </script>
 
 <template>
@@ -135,7 +189,7 @@ const err = (key: string) => fieldErrors.value[key]
     <form v-else class="grid gap-6 lg:grid-cols-[1fr_20rem]" novalidate @submit.prevent="submit">
       <div class="grid gap-6">
         <section class="grid gap-4 rounded-xl border p-4">
-          <h2 class="font-bold">مشخصات گیرنده</h2>
+          <h2 class="font-bold">مشخصات خریدار</h2>
           <div class="grid gap-4 sm:grid-cols-2">
             <div class="grid gap-2">
               <Label for="first_name">نام</Label>
@@ -165,42 +219,68 @@ const err = (key: string) => fieldErrors.value[key]
         </section>
 
         <section class="grid gap-4 rounded-xl border p-4">
-          <h2 class="font-bold">نشانی تحویل</h2>
-          <div class="grid gap-4 sm:grid-cols-2">
-            <div class="grid gap-2">
-              <Label for="province">استان</Label>
-              <Select v-model="form.province">
-                <SelectTrigger id="province" class="w-full" :aria-invalid="!!err('shipping.province')"><SelectValue placeholder="انتخاب استان" /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem v-for="p in provinces" :key="p.id" :value="String(p.id)">{{ p.name }}</SelectItem>
-                </SelectContent>
-              </Select>
-              <p v-if="err('shipping.province')" class="text-sm text-destructive" role="alert">{{ err('shipping.province') }}</p>
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="font-bold">نشانی تحویل</h2>
+            <Button type="button" variant="outline" size="sm" @click="addressDialog = true">+ افزودن نشانی جدید</Button>
+          </div>
+
+          <p v-if="!signedIn" class="text-xs text-muted-foreground">
+            <NuxtLink to="/login?redirect=/checkout" class="underline">وارد حساب شوید</NuxtLink> تا نشانی‌هایتان ذخیره شود و دفعهٔ بعد فقط انتخابشان کنید.
+          </p>
+
+          <fieldset v-if="addressList.length" class="grid gap-2" :aria-invalid="!!shippingError">
+            <legend class="sr-only">انتخاب نشانی</legend>
+            <label
+              v-for="a in addressList" :key="a.id"
+              class="flex cursor-pointer items-start gap-3 rounded-lg border p-3 text-sm has-[:checked]:border-primary has-[:checked]:bg-primary/5"
+            >
+              <input v-model="selectedId" type="radio" name="address" :value="a.id" class="mt-1 accent-primary">
+              <span class="min-w-0 grow">
+                <span class="font-medium">{{ a.province_name }}، {{ a.city_name }}</span>
+                <span class="block text-muted-foreground">{{ a.address }}</span>
+                <span v-if="a.postal_code" class="block text-xs text-muted-foreground">کد پستی: <bdi dir="ltr">{{ a.postal_code }}</bdi></span>
+              </span>
+              <button
+                type="button" class="shrink-0 text-xs text-muted-foreground underline hover:text-destructive"
+                :aria-label="`حذف نشانی ${a.city_name}`" @click.prevent="removeAddress(a)"
+              >
+                حذف
+              </button>
+            </label>
+          </fieldset>
+          <p v-else-if="saved.loaded.value || !signedIn" class="rounded-lg border border-dashed p-4 text-center text-sm text-muted-foreground">
+            هنوز نشانی‌ای انتخاب نشده است.
+          </p>
+          <Skeleton v-else class="h-16 rounded-lg" />
+          <p v-if="shippingError" class="text-sm text-destructive" role="alert">{{ shippingError }}</p>
+
+          <div class="grid gap-3 border-t pt-4">
+            <div class="flex items-center gap-2">
+              <Checkbox id="other-recipient" v-model="otherRecipient" />
+              <Label for="other-recipient">تحویل به شخص دیگر</Label>
             </div>
-            <div class="grid gap-2">
-              <Label for="city">شهر</Label>
-              <Select v-model="form.city" :disabled="!form.province">
-                <SelectTrigger id="city" class="w-full" :aria-invalid="!!err('shipping.city')"><SelectValue :placeholder="form.province ? 'انتخاب شهر' : 'ابتدا استان را انتخاب کنید'" /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem v-for="c in cities" :key="c.id" :value="String(c.id)">{{ c.name }}</SelectItem>
-                </SelectContent>
-              </Select>
-              <p v-if="err('shipping.city')" class="text-sm text-destructive" role="alert">{{ err('shipping.city') }}</p>
+            <div v-if="otherRecipient" class="grid gap-4 sm:grid-cols-2">
+              <div class="grid gap-2">
+                <Label for="recipient_first_name">نام تحویل‌گیرنده</Label>
+                <Input id="recipient_first_name" v-model="recipient.first_name" :aria-invalid="!!err('recipient.first_name')" />
+                <p v-if="err('recipient.first_name')" class="text-sm text-destructive" role="alert">{{ err('recipient.first_name') }}</p>
+              </div>
+              <div class="grid gap-2">
+                <Label for="recipient_last_name">نام خانوادگی تحویل‌گیرنده</Label>
+                <Input id="recipient_last_name" v-model="recipient.last_name" :aria-invalid="!!err('recipient.last_name')" />
+                <p v-if="err('recipient.last_name')" class="text-sm text-destructive" role="alert">{{ err('recipient.last_name') }}</p>
+              </div>
+              <div class="grid gap-2 sm:col-span-2 sm:max-w-xs">
+                <Label for="recipient_phone">موبایل تحویل‌گیرنده</Label>
+                <Input
+                  id="recipient_phone" v-model="recipient.phone" dir="ltr" inputmode="tel" placeholder="09123456789"
+                  class="text-start" :aria-invalid="!!err('recipient.phone')"
+                />
+                <p v-if="err('recipient.phone')" class="text-sm text-destructive" role="alert">{{ err('recipient.phone') }}</p>
+              </div>
             </div>
           </div>
-          <div class="grid gap-2">
-            <Label for="address">نشانی کامل</Label>
-            <Textarea id="address" v-model="form.address" rows="3" autocomplete="street-address" :aria-invalid="!!err('shipping.address')" />
-            <p v-if="err('shipping.address')" class="text-sm text-destructive" role="alert">{{ err('shipping.address') }}</p>
-          </div>
-          <div class="grid gap-2 sm:max-w-xs">
-            <Label for="postal_code">کد پستی (اختیاری)</Label>
-            <Input
-              id="postal_code" v-model="form.postal_code" dir="ltr" inputmode="numeric" autocomplete="postal-code"
-              maxlength="10" class="text-start" :aria-invalid="!!err('shipping.postal_code')"
-            />
-            <p v-if="err('shipping.postal_code')" class="text-sm text-destructive" role="alert">{{ err('shipping.postal_code') }}</p>
-          </div>
+
           <div class="grid gap-2">
             <Label for="note">توضیحات سفارش (اختیاری)</Label>
             <Textarea id="note" v-model="form.note" rows="2" />
@@ -252,5 +332,7 @@ const err = (key: string) => fieldErrors.value[key]
         </div>
       </aside>
     </form>
+
+    <AddressDialog v-model:open="addressDialog" :save="saveAddress" :saves="signedIn" />
   </div>
 </template>

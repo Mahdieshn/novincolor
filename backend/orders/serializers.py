@@ -5,6 +5,7 @@ from rest_framework import serializers
 from accounts.phone import DIGIT_TABLE, normalize_phone
 from catalog.serializers import ImageSerializer
 from core.models import City, Province
+from core.serializers import PostalCodeField
 
 from .cart import MAX_LINES, MAX_QUANTITY
 from .models import Order, OrderItem
@@ -95,20 +96,12 @@ class CustomerSerializer(serializers.Serializer):
     phone = PhoneField(required=False, help_text="Required for guests; ignored when signed in.")
 
 
-class PostalCodeField(serializers.CharField):
-    """Optional: an empty value is fine, a filled one must be 10 digits."""
+class RecipientSerializer(serializers.Serializer):
+    """Someone other than the customer who will receive the parcel."""
 
-    def __init__(self, **kwargs):
-        kwargs.setdefault("required", False)
-        kwargs.setdefault("allow_blank", True)
-        kwargs.setdefault("default", "")
-        super().__init__(**kwargs)
-
-    def to_internal_value(self, data):
-        value = super().to_internal_value(data).translate(DIGIT_TABLE).strip()
-        if value and not (len(value) == 10 and value.isdigit()):
-            raise serializers.ValidationError("کد پستی باید ۱۰ رقم باشد.")
-        return value
+    first_name = serializers.CharField(max_length=150)
+    last_name = serializers.CharField(max_length=150)
+    phone = PhoneField()
 
 
 class ShippingSerializer(serializers.Serializer):
@@ -128,6 +121,9 @@ class ShippingSerializer(serializers.Serializer):
 class CheckoutInSerializer(CartValidateInSerializer):
     customer = CustomerSerializer()
     shipping = ShippingSerializer()
+    recipient = RecipientSerializer(
+        required=False, help_text="Send only when the order goes to someone else; omit to deliver to the customer."
+    )
     note = serializers.CharField(max_length=1000, required=False, allow_blank=True, default="")
 
 
@@ -175,6 +171,11 @@ OrderShipping = inline_serializer(
         "postal_code": serializers.CharField(),
     },
 )
+OrderRecipient = inline_serializer(
+    "OrderRecipient",
+    {"first_name": serializers.CharField(), "last_name": serializers.CharField(), "phone": serializers.CharField()},
+    allow_null=True,
+)
 OrderPayment = inline_serializer(
     "OrderPayment",
     {"gateway": serializers.CharField(), "reference": serializers.CharField()},
@@ -188,6 +189,7 @@ class OrderDetailSerializer(OrderSummarySerializer):
     items = OrderItemSerializer(many=True)
     customer = serializers.SerializerMethodField()
     shipping = serializers.SerializerMethodField()
+    recipient = serializers.SerializerMethodField()
     payment = serializers.SerializerMethodField()
 
     class Meta(OrderSummarySerializer.Meta):
@@ -199,6 +201,7 @@ class OrderDetailSerializer(OrderSummarySerializer):
             "items",
             "customer",
             "shipping",
+            "recipient",
             "note",
             "payment",
         ]
@@ -206,7 +209,7 @@ class OrderDetailSerializer(OrderSummarySerializer):
     def __init__(self, *args, owner=False, **kwargs):
         super().__init__(*args, **kwargs)
         if not owner:
-            for name in ("customer", "shipping", "note", "payment"):
+            for name in ("customer", "shipping", "recipient", "note", "payment"):
                 self.fields.pop(name)
 
     @extend_schema_field(OrderCustomer)
@@ -216,6 +219,12 @@ class OrderDetailSerializer(OrderSummarySerializer):
     @extend_schema_field(OrderShipping)
     def get_shipping(self, obj):
         return {"province": obj.province, "city": obj.city, "address": obj.address, "postal_code": obj.postal_code}
+
+    @extend_schema_field(OrderRecipient)
+    def get_recipient(self, obj):
+        if not obj.has_other_recipient:
+            return None
+        return {"first_name": obj.recipient_first_name, "last_name": obj.recipient_last_name, "phone": obj.recipient_phone}
 
     @extend_schema_field(OrderPayment)
     def get_payment(self, obj):

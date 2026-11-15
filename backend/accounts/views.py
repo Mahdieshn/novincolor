@@ -1,17 +1,20 @@
 from django.conf import settings
 from django.contrib.auth import login, logout
 from django.middleware.csrf import get_token
-from drf_spectacular.utils import OpenApiResponse, extend_schema, inline_serializer
+from drf_spectacular.utils import OpenApiResponse, extend_schema, extend_schema_view, inline_serializer
 from rest_framework import serializers as drf_serializers
 from rest_framework import status
+from rest_framework import generics
 from rest_framework.decorators import api_view, permission_classes
+from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 
 from .channels import available_channels
-from .models import User
+from .models import Address, User
 from .otp import InvalidOTP, OTPError, OTPThrottled, request_otp, verify_otp
 from .serializers import (
+    AddressSerializer,
     ProfileSerializer,
     RequestOTPSerializer,
     UserSerializer,
@@ -145,3 +148,41 @@ def me(request):
         serializer.is_valid(raise_exception=True)
         serializer.save()
     return Response(UserSerializer(request.user).data)
+
+
+@extend_schema_view(
+    get=extend_schema(tags=["addresses"], summary="My saved addresses (newest first)"),
+    post=extend_schema(
+        tags=["addresses"],
+        summary="Save a new address",
+        responses={201: AddressSerializer, 400: OpenApiResponse(description="Field errors, or the limit of 10 addresses")},
+    ),
+)
+class AddressListView(generics.ListCreateAPIView):
+    serializer_class = AddressSerializer
+    permission_classes = [IsAuthenticated]
+    pagination_class = None
+
+    def get_queryset(self):
+        return Address.objects.filter(user=self.request.user).select_related("province", "city")
+
+    def perform_create(self, serializer):
+        if self.get_queryset().count() >= Address.MAX_PER_USER:
+            raise ValidationError({"detail": f"حداکثر {Address.MAX_PER_USER} نشانی می‌توانید ذخیره کنید."})
+        serializer.save(user=self.request.user)
+
+
+@extend_schema_view(
+    get=extend_schema(tags=["addresses"], summary="One saved address"),
+    patch=extend_schema(tags=["addresses"], summary="Edit a saved address"),
+    put=extend_schema(exclude=True),
+    delete=extend_schema(tags=["addresses"], summary="Delete a saved address"),
+)
+class AddressDetailView(generics.RetrieveUpdateDestroyAPIView):
+    serializer_class = AddressSerializer
+    permission_classes = [IsAuthenticated]
+    http_method_names = ["get", "patch", "delete", "head", "options"]
+
+    def get_queryset(self):
+        # Other people's addresses are simply not found.
+        return Address.objects.filter(user=self.request.user).select_related("province", "city")
