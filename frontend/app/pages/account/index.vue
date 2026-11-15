@@ -6,15 +6,12 @@ import type { OrderSummary, Paginated } from '~/types/api'
 useSeoMeta({ title: 'داشبورد من' })
 
 const auth = useAuth()
-const saved = useAddresses()
 
 // Same cookie-forwarding pattern as the order list. The first page is enough for the overview.
 const requestFetch = useRequestFetch()
 const { data, status } = await useAsyncData('account:overview', () =>
   requestFetch<Paginated<OrderSummary>>('/api/orders/').catch(() => null),
 )
-
-onMounted(() => { if (!saved.loaded.value) saved.load() })
 
 const orders = computed(() => data.value?.results ?? [])
 const recent = computed(() => orders.value.slice(0, 3))
@@ -42,27 +39,22 @@ const loading = computed(() => status.value === 'pending' && !data.value)
       <Button as-child size="sm"><NuxtLink to="/account/profile">تکمیل اطلاعات</NuxtLink></Button>
     </div>
 
-    <section aria-label="آمار" class="grid grid-cols-2 gap-3 xl:grid-cols-4">
-      <div class="rounded-xl border bg-card p-4">
+    <section aria-label="آمار" class="grid grid-cols-3 gap-2 sm:gap-3">
+      <div class="rounded-xl border bg-card p-3 sm:p-4">
         <p class="text-sm text-muted-foreground">همه سفارش‌ها</p>
         <Skeleton v-if="loading" class="mt-2 h-8 w-12" />
         <p v-else class="mt-1 text-2xl font-bold">{{ formatNumber(data?.count ?? 0) }}</p>
       </div>
-      <div class="rounded-xl border bg-card p-4">
+      <div class="rounded-xl border bg-card p-3 sm:p-4">
         <p class="text-sm text-muted-foreground">در انتظار پرداخت</p>
         <Skeleton v-if="loading" class="mt-2 h-8 w-12" />
         <p v-else class="mt-1 text-2xl font-bold">{{ formatNumber(waitingPayment) }}</p>
       </div>
-      <div class="rounded-xl border bg-card p-4">
+      <div class="rounded-xl border bg-card p-3 sm:p-4">
         <p class="text-sm text-muted-foreground">در حال انجام</p>
         <Skeleton v-if="loading" class="mt-2 h-8 w-12" />
         <p v-else class="mt-1 text-2xl font-bold">{{ formatNumber(inProgress) }}</p>
       </div>
-      <NuxtLink to="/account/addresses" class="rounded-xl border bg-card p-4 transition-shadow hover:shadow-md">
-        <p class="text-sm text-muted-foreground">نشانی‌های ذخیره‌شده</p>
-        <Skeleton v-if="!saved.loaded.value" class="mt-2 h-8 w-12" />
-        <p v-else class="mt-1 text-2xl font-bold">{{ formatNumber(saved.addresses.value.length) }}</p>
-      </NuxtLink>
     </section>
 
     <section class="rounded-2xl border bg-card p-4 sm:p-5" aria-labelledby="recent-orders">
