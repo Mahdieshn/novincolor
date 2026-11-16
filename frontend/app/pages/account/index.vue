@@ -1,17 +1,19 @@
 <script setup lang="ts">
-import type { OrderSummary, Paginated } from '~/types/api'
+import type { OrderSummary } from '~/types/api'
+
+type ActiveOrderResponse = { order: OrderSummary | null }
 
 useSeoMeta({ title: 'داشبورد' })
 
 const { user } = useAuth()
 
-// Same cookie-forwarding pattern as the order list. The first page is enough to find the live order.
+// A dedicated endpoint avoids downloading a paginated history just to find the live order.
 const requestFetch = useRequestFetch()
-const { data, status } = await useAsyncData('account:overview', () =>
-  requestFetch<Paginated<OrderSummary>>('/api/orders/').catch(() => null),
+const { data, status, error, refresh } = await useAsyncData('account:overview', () =>
+  requestFetch<ActiveOrderResponse>('/api/orders/active/'),
 )
 
-const orders = computed(() => data.value?.results ?? [])
+const orders = computed(() => data.value?.order ? [data.value.order] : [])
 const loading = computed(() => status.value === 'pending' && !data.value)
 const greeting = computed(() => user.value?.first_name || 'دوست عزیز')
 </script>
@@ -23,7 +25,12 @@ const greeting = computed(() => user.value?.first_name || 'دوست عزیز')
       <p class="mt-1 text-sm text-muted-foreground">وضعیت سفارش و میان‌بر به بخش‌های حساب شما.</p>
     </header>
 
-    <AccountLiveOrder :orders="orders" :loading="loading" />
+    <AccountLiveOrder
+      :orders="orders"
+      :loading="loading"
+      :error="error ? toApiError(error).message : ''"
+      @retry="refresh()"
+    />
 
     <div class="grid gap-3 sm:grid-cols-2">
       <AccountAddressShortcut />

@@ -158,6 +158,10 @@ class OrderSummarySerializer(serializers.ModelSerializer):
         return sum(i.quantity for i in obj.items.all())
 
 
+class ActiveOrderSerializer(serializers.Serializer):
+    order = OrderSummarySerializer(allow_null=True)
+
+
 OrderCustomer = inline_serializer(
     "OrderCustomer",
     {"first_name": serializers.CharField(), "last_name": serializers.CharField(), "phone": serializers.CharField()},

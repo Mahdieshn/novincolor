@@ -4,7 +4,8 @@ import { Skeleton } from '@/components/ui/skeleton'
 import type { OrderSummary } from '~/types/api'
 
 // The order the customer is waiting for, or an empty state when nothing is on its way.
-const props = defineProps<{ orders: OrderSummary[]; loading: boolean }>()
+const props = defineProps<{ orders: OrderSummary[]; loading: boolean; error: string }>()
+const emit = defineEmits<{ retry: [] }>()
 
 // Orders come newest first, so the first one still moving is the one being waited for.
 const active = computed(() => props.orders.find((o) => ORDER_STEPS.some((s) => s.status === o.status)) ?? null)
@@ -16,6 +17,12 @@ const lastOrder = computed(() => props.orders[0] ?? null)
     <div v-if="loading" class="grid gap-4">
       <Skeleton class="h-6 w-40" />
       <Skeleton class="h-16 rounded-xl" />
+    </div>
+
+    <div v-else-if="error" class="py-6 text-center" role="alert">
+      <h2 id="live-order" class="font-bold">دریافت سفارش‌ها ناموفق بود</h2>
+      <p class="mt-1 text-sm text-muted-foreground">{{ error }}</p>
+      <Button type="button" class="mt-4" variant="outline" size="sm" @click="emit('retry')">تلاش دوباره</Button>
     </div>
 
     <template v-else-if="active">

@@ -12,6 +12,7 @@ from .checkout import cancel_order
 from .models import Order
 
 CHECKOUT = "/api/checkout/"
+ACTIVE_ORDER = "/api/orders/active/"
 
 
 def product(slug, **kwargs):
@@ -274,6 +275,20 @@ class OrderReadTests(TestCase):
         self.assertEqual(data["count"], 1)
         self.assertEqual(data["results"][0]["number"], self.order.public_id)
         self.assertEqual(data["results"][0]["items_count"], 2)
+
+    def test_active_order_requires_login_and_returns_only_an_active_order(self):
+        self.assertEqual(self.client.get(ACTIVE_ORDER).status_code, 401)
+        self.client.force_login(User.objects.create_user("09350000000", phone_verified=True))
+        self.assertIsNone(self.client.get(ACTIVE_ORDER).json()["order"])
+
+        self.client.force_login(self.owner)
+        body = self.client.get(ACTIVE_ORDER).json()["order"]
+        self.assertEqual(body["number"], self.order.public_id)
+        self.assertEqual(body["items_count"], 2)
+
+        self.order.status = Order.Status.CANCELLED
+        self.order.save(update_fields=["status"])
+        self.assertIsNone(self.client.get(ACTIVE_ORDER).json()["order"])
 
     def test_token_is_not_stored_in_clear(self):
         self.assertNotEqual(self.order.access_token_hash, self.token)

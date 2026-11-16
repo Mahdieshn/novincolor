@@ -6,6 +6,7 @@ urlpatterns = [
     path("cart/validate/", views.cart_validate),
     path("checkout/", views.checkout),
     path("orders/", views.OrderListView.as_view()),
+    path("orders/active/", views.active_order),
     path("orders/<str:number>/", views.order_detail),
     path("orders/<str:number>/pay/", payment_views.pay),
     path("payments/callback/<str:gateway_code>/", payment_views.payment_callback, name="payment-callback"),

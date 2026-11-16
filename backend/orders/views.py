@@ -21,6 +21,7 @@ from .serializers import (
     CartValidateInSerializer,
     CheckoutInSerializer,
     CheckoutOutSerializer,
+    ActiveOrderSerializer,
     OrderDetailSerializer,
     OrderSummarySerializer,
     serialize_cart,
@@ -128,6 +129,29 @@ class OrderListView(ListAPIView):
 
     def get_queryset(self):
         return Order.objects.filter(user=self.request.user).prefetch_related("items")
+
+
+@extend_schema(
+    tags=["orders"],
+    summary="My latest active order",
+    description="Signed-in customer's newest order that is awaiting payment, paid, or being prepared/sent. Returns null when none exists.",
+    responses={200: ActiveOrderSerializer},
+)
+@api_view(["GET"])
+@permission_classes([IsAuthenticated])
+def active_order(request):
+    active_statuses = [
+        Order.Status.PENDING_PAYMENT,
+        Order.Status.PAID,
+        Order.Status.PROCESSING,
+        Order.Status.SHIPPED,
+    ]
+    order = (
+        Order.objects.filter(user=request.user, status__in=active_statuses)
+        .prefetch_related("items")
+        .first()
+    )
+    return Response({"order": OrderSummarySerializer(order).data if order else None})
 
 
 @extend_schema(
