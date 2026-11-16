@@ -24,7 +24,7 @@ onMounted(() => {
     if (next !== perPage.value) {
       const firstProduct = page.value * perPage.value
       perPage.value = next
-      page.value = Math.min(Math.floor(firstProduct / next), Math.ceil(props.products.length / next) - 1)
+      page.value = Math.max(0, Math.min(Math.floor(firstProduct / next), Math.ceil(props.products.length / next) - 1))
     }
   })
   observer.observe(viewport.value)
@@ -48,7 +48,7 @@ function onTouchEnd(event: TouchEvent) {
 <template>
   <section aria-labelledby="newest-title" aria-roledescription="کاروسل" class="slider-section rounded-[2rem] p-5 sm:p-8 lg:p-10">
     <div class="mb-7 flex flex-wrap items-end justify-between gap-4">
-      <div><p class="text-xs font-bold tracking-wider text-[#ad5a32]">JUST ARRIVED / تازه‌ها</p><h2 id="newest-title" class="mt-3 font-display text-2xl font-bold sm:text-3xl">تازه‌های نوین‌کالر <Sparkles class="inline size-5 text-brand-orange" /></h2><p class="mt-2 text-sm text-muted-foreground">انتخاب‌های تازه برای درخشش هر روز شما.</p></div>
+      <div><p class="home-eyebrow">همین حالا در فروشگاه</p><h2 id="newest-title" class="home-title">تازه‌های نوین‌کالر <Sparkles class="inline size-5 text-brand-orange" /></h2><p class="mt-2 text-sm text-muted-foreground">انتخاب‌های تازه برای درخشش هر روز شما.</p></div>
       <div class="flex items-center gap-2"><NuxtLink to="/products" class="hidden items-center gap-2 text-sm font-bold text-primary sm:inline-flex">همه محصولات <ArrowLeft class="size-4" /></NuxtLink><div v-if="pageCount > 1" class="flex gap-2 sm:ms-4"><button type="button" class="slider-button" aria-label="محصولات قبلی" :disabled="page === 0" @click="goTo(page - 1)"><ChevronRight class="size-5" /></button><button type="button" class="slider-button" aria-label="محصولات بعدی" :disabled="page === pageCount - 1" @click="goTo(page + 1)"><ChevronLeft class="size-5" /></button></div></div>
     </div>
     <div ref="viewport" class="overflow-hidden" @touchstart.passive="onTouchStart" @touchend.passive="onTouchEnd">
@@ -67,7 +67,7 @@ function onTouchEnd(event: TouchEvent) {
 </template>
 
 <style scoped>
-.slider-section { background: radial-gradient(circle at 5% 0%, #f5d9b6 0%, transparent 35%), color-mix(in srgb, var(--muted) 75%, var(--background)); border: 1px solid color-mix(in srgb, var(--brand-orange) 15%, var(--border)); }
+.slider-section { background: radial-gradient(circle at 5% 0%, color-mix(in srgb, var(--brand-orange) 12%, transparent) 0%, transparent 40%), color-mix(in srgb, var(--muted) 75%, var(--background)); border: 1px solid color-mix(in srgb, var(--brand-orange) 15%, var(--border)); }
 .slider-button { display: grid; place-items: center; width: 2.65rem; height: 2.65rem; border-radius: 50%; background: var(--card); border: 1px solid var(--border); color: var(--foreground); transition: transform .2s, background .2s, opacity .2s; }
 .slider-button:not(:disabled):hover { transform: translateY(-2px); background: var(--accent); }
 .slider-button:disabled { opacity: .35; cursor: default; }
