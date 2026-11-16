@@ -4,6 +4,8 @@ Newest first. Every change to a response shape, a URL, a parameter or a status c
 
 ## 2026-11-16
 
+- New: `GET /api/homepage/` returns homepage SEO and active sections with editable copy, internal links, ordered active items, uploaded media URLs and ordered care-guide steps. Staff manage this through «تنظیمات صفحهٔ اول» and «بخش‌های صفحهٔ اول» in Django admin. The initial content and eight images are installed by pages migrations; future edits do not require a frontend deployment. Public writes are not allowed.
+
 - New: saved delivery addresses for signed-in customers. `GET /api/auth/addresses/` (newest first), `POST /api/auth/addresses/` (`{province, city, address, postal_code?}`, max 10 per user, `400` beyond that), `GET/PATCH/DELETE /api/auth/addresses/<id>/` (someone else's address is a `404`). Responses add `province_name` and `city_name`. `401` when not signed in.
 - New: `POST /api/checkout/` accepts an optional `recipient` `{first_name, last_name, phone}` for orders delivered to someone else, and `OrderDetail` (owner view) gains `recipient` (`null` when the customer receives it). Not breaking: omit `recipient` to keep the old behaviour.
 

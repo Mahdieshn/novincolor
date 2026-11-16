@@ -1,27 +1,34 @@
 <script setup lang="ts">
 import type { Paginated, ProductListItem, PostListItem } from '~/types/api'
+import type { HomeSection, HomeSectionKey } from '~/types/homepage'
 
-useSeoMeta({ title: 'فروشگاه اینترنتی رنگ و محصولات مراقبت از خودرو', description: 'خرید آنلاین اسپری رنگ، پولیش، واکس و محصولات نظافت و نگهداری خودرو از نوین‌کالر.' })
-const [{ data: categories }, { data: newest, error: productsError, refresh: refreshProducts }, { data: posts }, { data: brands }] = await Promise.all([
+const [{ data: home, error: homeError }, { data: categories }, { data: newest, error: productsError, refresh: refreshProducts }, { data: posts }, { data: brands }] = await Promise.all([
+  useHomepage(),
   useCategories(),
   useFetch<Paginated<ProductListItem>>('/api/products/', { query: { ordering: 'newest', in_stock: 1, page_size: 12 }, key: 'home:newest' }),
   useFetch<Paginated<PostListItem>>('/api/posts/', { query: { page_size: 3 }, key: 'home:posts' }),
   useBrands(),
 ])
+if (!home.value) throw createError({ statusCode: 503, statusMessage: 'محتوای صفحه در دسترس نیست؛ کمی بعد دوباره تلاش کنید.', cause: homeError.value, fatal: true })
+const sections = computed(() => Object.fromEntries(home.value!.sections.map(section => [section.key, section])) as Partial<Record<HomeSectionKey, HomeSection>>)
+useSeoMeta({ title: () => home.value?.seo_title, description: () => home.value?.seo_description })
 </script>
 
 <template>
   <div class="home-page space-y-14 pb-6 sm:space-y-20">
-    <div class="space-y-5"><HomeHero /><HomeBenefits /></div>
-    <HomeCategories :categories="categories || []" />
-    <HomeProductSlider v-if="newest?.results.length" :products="newest.results" />
-    <div v-else class="rounded-3xl border bg-card p-8 text-center"><h2 class="font-display text-xl font-bold">تازه‌های فروشگاه</h2><p class="my-4 text-sm text-muted-foreground">{{ productsError ? 'دریافت محصولات با مشکل روبه‌رو شد. دوباره تلاش کنید.' : 'برای کشف محصولات و بررسی موجودی، به فروشگاه سر بزنید.' }}</p><button v-if="productsError" type="button" class="home-action" @click="refreshProducts()">تلاش دوباره</button><NuxtLink v-else to="/products" class="home-action">رفتن به فروشگاه</NuxtLink></div>
-    <HomeCollections />
-    <HomeRoutine />
-    <HomeBrands :brands="brands || []" />
-    <HomeJournal v-if="posts?.results.length" :posts="posts.results.slice(0, 3)" />
-    <HomeFaq />
-    <HomeConsultation />
+    <h1 v-if="!sections.hero?.items.length" class="sr-only">{{ home?.seo_title }}</h1>
+    <div v-if="sections.hero?.items.length || sections.benefits?.items.length" class="space-y-5"><HomeHero v-if="sections.hero?.items.length" :section="sections.hero" /><HomeBenefits v-if="sections.benefits?.items.length" :section="sections.benefits" /></div>
+    <HomeCategories v-if="sections.categories" :section="sections.categories" :categories="categories || []" />
+    <template v-if="sections.newest">
+      <HomeProductSlider v-if="newest?.results.length" :section="sections.newest" :products="newest.results" />
+      <div v-else class="rounded-3xl border bg-card p-8 text-center"><h2 class="font-display text-xl font-bold">{{ sections.newest.title }}</h2><p class="my-4 text-sm text-muted-foreground">{{ productsError ? 'دریافت محصولات با مشکل روبه‌رو شد. دوباره تلاش کنید.' : 'برای کشف محصولات و بررسی موجودی، به فروشگاه سر بزنید.' }}</p><button v-if="productsError" type="button" class="home-action" @click="refreshProducts()">تلاش دوباره</button><NuxtLink v-else to="/products" class="home-action">رفتن به فروشگاه</NuxtLink></div>
+    </template>
+    <HomeCollections v-if="sections.collections?.items.length" :section="sections.collections" />
+    <HomeRoutine v-if="sections.routine?.items.length" :section="sections.routine" />
+    <HomeBrands v-if="sections.brands" :section="sections.brands" :brands="brands || []" />
+    <HomeJournal v-if="sections.journal && posts?.results.length" :section="sections.journal" :posts="posts.results.slice(0, 3)" />
+    <HomeFaq v-if="sections.faq?.items.length" :section="sections.faq" />
+    <HomeConsultation v-if="sections.consultation" :section="sections.consultation" />
   </div>
 </template>
 

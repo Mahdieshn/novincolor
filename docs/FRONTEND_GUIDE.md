@@ -567,6 +567,11 @@ Never show raw exception text, stack traces or English API messages (except CSRF
 
 ## 9. Pages to build
 
+The homepage loads editable content with `useHomepage()` from `GET /api/homepage/`:
+`{seo_title, seo_description, sections: [{key, eyebrow, title, description, link_label, link_url, secondary_link_label, secondary_link_url, note, caption, items: [{id, title, accent, eyebrow, description, badge, caption, note, link_label, link_url, image, image_alt, icon, steps: [{id, title, description, link_url}]}]}]}`.
+Section keys are `hero`, `benefits`, `categories`, `newest`, `collections`, `routine`, `brands`, `journal`, `faq`, `consultation`. Disabled sections/items are omitted; items and steps are returned in display order. `image` is an uploaded media URL or `null`. Links are validated internal storefront paths. Treat copy as plain text (never HTML). Product, category, brand and post cards continue to use their catalog APIs. A content-fetch failure returns a temporary unavailable page instead of stale hard-coded marketing copy.
+Run `python manage.py migrate` when deploying; the pages migrations install the initial editable content and copy the bundled bootstrap images into media storage. Preserve `MEDIA_ROOT` and serve `/media/` through the existing media configuration. Owner image replacements are stored there and immediately reflected on the next page load.
+
 | Page | Route (Nuxt file) | Data | Notes |
 | --- | --- | --- | --- |
 | Home | `/` (`pages/index.vue`) | categories, newest or featured products | SSR |

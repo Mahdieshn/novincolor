@@ -417,6 +417,22 @@ paths:
       responses:
         '200':
           description: No response body
+  /api/homepage/:
+    get:
+      operationId: homepage_retrieve
+      summary: Editable homepage content and campaign images
+      tags:
+      - pages
+      security:
+      - sessionCookie: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HomePage'
+          description: ''
   /api/orders/:
     get:
       operationId: orders_list
@@ -525,6 +541,23 @@ paths:
           description: Order is not waiting for payment
         '502':
           description: Gateway unreachable
+  /api/orders/active/:
+    get:
+      operationId: orders_active_retrieve
+      description: Signed-in customer's newest order that is awaiting payment, paid,
+        or being prepared/sent. Returns null when none exists.
+      summary: My latest active order
+      tags:
+      - orders
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ActiveOrder'
+          description: ''
   /api/pages/{slug}/:
     get:
       operationId: pages_retrieve
@@ -788,6 +821,15 @@ paths:
           description: ''
 components:
   schemas:
+    ActiveOrder:
+      type: object
+      properties:
+        order:
+          allOf:
+          - $ref: '#/components/schemas/OrderSummary'
+          nullable: true
+      required:
+      - order
     Address:
       type: object
       properties:
@@ -850,6 +892,9 @@ components:
       required:
       - name
       - value
+    BlankEnum:
+      enum:
+      - ''
     Brand:
       type: object
       properties:
@@ -1142,6 +1187,182 @@ components:
           type: string
       required:
       - detail
+    HomeItem:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        title:
+          type: string
+          title: عنوان / سؤال
+          maxLength: 255
+        accent:
+          type: string
+          title: ادامهٔ رنگی عنوان
+          maxLength: 255
+        eyebrow:
+          type: string
+          title: متن بالای عنوان
+          maxLength: 255
+        description:
+          type: string
+          title: توضیح / پاسخ
+        badge:
+          type: string
+          title: برچسب
+          maxLength: 255
+        caption:
+          type: string
+          title: عنوان روی تصویر
+          maxLength: 255
+        note:
+          type: string
+          title: متن تکمیلی
+          maxLength: 255
+        link_label:
+          type: string
+          title: متن دکمه
+          maxLength: 120
+        link_url:
+          type: string
+          title: پیوند دکمه
+          maxLength: 500
+        image:
+          type: string
+          format: uri
+          nullable: true
+          title: تصویر
+          description: 'بنر: تصویر افقی ۱۵۳۶×۱۰۲۴؛ راهنمای مراقبت: تصویر مربع ۱۰۲۴×۱۰۲۴.
+            فرمت WebP، JPEG یا PNG.'
+        image_alt:
+          type: string
+          title: توضیح تصویر
+          description: شرح کوتاه تصویر برای دسترس‌پذیری.
+          maxLength: 255
+        icon:
+          title: نماد
+          oneOf:
+          - $ref: '#/components/schemas/IconEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        steps:
+          type: array
+          items:
+            $ref: '#/components/schemas/HomeStep'
+          readOnly: true
+      required:
+      - id
+      - steps
+      - title
+    HomePage:
+      type: object
+      properties:
+        seo_title:
+          type: string
+          title: عنوان سئو
+          maxLength: 255
+        seo_description:
+          type: string
+          title: توضیح سئو
+          maxLength: 500
+        sections:
+          type: array
+          items:
+            $ref: '#/components/schemas/HomeSection'
+          readOnly: true
+      required:
+      - sections
+      - seo_description
+      - seo_title
+    HomeSection:
+      type: object
+      properties:
+        key:
+          allOf:
+          - $ref: '#/components/schemas/KeyEnum'
+          title: بخش
+        eyebrow:
+          type: string
+          title: متن بالای عنوان
+          maxLength: 255
+        title:
+          type: string
+          title: عنوان
+          maxLength: 255
+        description:
+          type: string
+          title: توضیح
+        link_label:
+          type: string
+          title: متن دکمه
+          maxLength: 120
+        link_url:
+          type: string
+          title: پیوند دکمه
+          maxLength: 500
+        secondary_link_label:
+          type: string
+          title: متن دکمهٔ دوم
+          maxLength: 120
+        secondary_link_url:
+          type: string
+          title: پیوند دکمهٔ دوم
+          maxLength: 500
+        note:
+          type: string
+          title: متن تکمیلی
+          maxLength: 255
+        caption:
+          type: string
+          title: زیرنویس تصویری
+          maxLength: 255
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/HomeItem'
+          readOnly: true
+      required:
+      - items
+      - key
+    HomeStep:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        title:
+          type: string
+          title: عنوان مرحله
+          maxLength: 255
+        description:
+          type: string
+          title: توضیح مرحله
+        link_url:
+          type: string
+          title: پیوند مرحله
+          maxLength: 500
+      required:
+      - description
+      - id
+      - title
+    IconEnum:
+      enum:
+      - search
+      - package
+      - credit
+      - message
+      - droplets
+      - sparkles
+      - paint
+      type: string
+      description: |-
+        * `search` - بررسی و انتخاب
+        * `package` - بسته و ارسال
+        * `credit` - پرداخت
+        * `message` - گفت‌وگو
+        * `droplets` - شست‌وشو
+        * `sparkles` - درخشش
+        * `paint` - رنگ‌آمیزی
     Image:
       type: object
       properties:
@@ -1154,6 +1375,30 @@ components:
           maxLength: 255
       required:
       - url
+    KeyEnum:
+      enum:
+      - hero
+      - benefits
+      - categories
+      - newest
+      - collections
+      - routine
+      - brands
+      - journal
+      - faq
+      - consultation
+      type: string
+      description: |-
+        * `hero` - اسلایدر اصلی
+        * `benefits` - مزیت‌های خرید
+        * `categories` - معرفی دسته‌بندی‌ها
+        * `newest` - تازه‌های فروشگاه
+        * `collections` - بنرهای تصویری
+        * `routine` - راهنمای انتخاب و مراقبت
+        * `brands` - معرفی برندها
+        * `journal` - مجله
+        * `faq` - پرسش‌های متداول
+        * `consultation` - مشاوره و تماس
     MethodEnum:
       enum:
       - GET

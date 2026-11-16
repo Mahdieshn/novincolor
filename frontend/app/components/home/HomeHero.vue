@@ -1,33 +1,32 @@
 <script setup lang="ts">
+import type { HomeSection } from '~/types/homepage'
 import { ArrowLeft, ArrowUpLeft, ChevronLeft, ChevronRight, Sparkles } from '@lucide/vue'
 
-const slides = [
-  { eyebrow: 'برای آن‌هایی که به جزئیات اهمیت می‌دهند', title: 'درخشش اتفاقی نیست؛', accent: 'انتخاب شماست.', description: 'از اولین لایهٔ رنگ تا آخرین دستمال پولیش؛ همه‌چیز برای خودرویی که نگاه‌ها را به خودش برمی‌گرداند.', cta: 'دنیای محصولات را ببینید', to: '/products', image: '/images/home/hero-car.webp', alt: 'انعکاس نور روی بدنهٔ زرشکی و براق خودرو', tag: 'زیبایی در هر جزئیات', note: 'رنگ، پولیش و مراقبت خودرو' },
-  { eyebrow: 'مراقبت حرفه‌ای، در دست‌های شما', title: 'حس خوبِ یک', accent: 'خودروی همیشه تمیز.', description: 'شوینده‌ها، دستمال‌ها و ابزارهای کاربردی را کشف کنید؛ برای مراقبتی که از بدنه شروع می‌شود و به جزئیات می‌رسد.', cta: 'کشف محصولات نظافت', to: '/search?q=نظافت', image: '/images/home/care-essentials.webp', alt: 'لوازم مراقبت خودرو، حوله میکروفایبر و پد پولیش', tag: 'روتین تازهٔ خودروی شما', note: 'نظافت، نگهداری و محافظت' },
-  { eyebrow: 'یک قدم نزدیک‌تر به نتیجهٔ دلخواه', title: 'به رنگ دلخواه،', accent: 'به سبک خودتان.', description: 'برای ترمیم‌های کوچک و تغییرهای چشم‌گیر، از بین اسپری‌های رنگ و لوازم آماده‌سازی، انتخاب مناسب خودتان را پیدا کنید.', cta: 'جستجوی اسپری رنگ', to: '/search?q=اسپری', image: '/images/home/hero-paint.webp', alt: 'اسپری‌های رنگ و نمونه‌های رنگ متالیک در کارگاه رنگ‌آمیزی', tag: 'شروع یک تغییر خوش‌رنگ', note: 'آماده‌سازی، رنگ و پرداخت' },
-]
+const props = defineProps<{ section: HomeSection }>()
+const slides = computed(() => props.section.items)
 const active = ref(0)
-const slide = computed(() => slides[active.value]!)
-function move(step: number) { active.value = (active.value + step + slides.length) % slides.length }
+const slide = computed(() => slides.value[active.value]!)
+watch(() => slides.value.length, (count) => { active.value = Math.max(0, Math.min(active.value, count - 1)) })
+function move(step: number) { active.value = (active.value + step + slides.value.length) % slides.value.length }
 </script>
 
 <template>
   <section class="home-hero" aria-label="پیشنهادهای نوین‌کالر" aria-roledescription="اسلایدر" @keydown.left.prevent="move(1)" @keydown.right.prevent="move(-1)">
-    <img :key="slide.image" :src="slide.image" :alt="slide.alt" width="1536" height="1024" fetchpriority="high" class="hero-photo">
+    <img :key="slide.image" v-if="slide.image" :src="slide.image" :alt="slide.image_alt || slide.title" width="1536" height="1024" fetchpriority="high" class="hero-photo">
     <div class="hero-shade" />
     <div class="hero-content" aria-live="polite" aria-atomic="true">
       <p class="hero-eyebrow"><span /> {{ slide.eyebrow }}</p>
       <h1 class="hero-title mt-6 font-display text-[2rem] font-extrabold leading-[1.65] text-white sm:text-5xl sm:leading-[1.6] lg:text-[3.35rem]">{{ slide.title }}<br><span class="text-[#ffb56a]">{{ slide.accent }}</span></h1>
       <p class="hero-description mt-5 max-w-md text-sm leading-8 text-white/75">{{ slide.description }}</p>
       <div class="hero-actions mt-8 flex flex-wrap gap-3">
-        <NuxtLink :to="slide.to" class="hero-primary">{{ slide.cta }} <ArrowLeft class="size-4" /></NuxtLink>
-        <a href="#care-routine" class="hero-secondary">راهنمای انتخاب <ArrowUpLeft class="size-4" /></a>
+        <NuxtLink v-if="slide.link_label && slide.link_url" :to="slide.link_url" class="hero-primary">{{ slide.link_label }} <ArrowLeft class="size-4" /></NuxtLink>
+        <NuxtLink v-if="section.secondary_link_label && section.secondary_link_url" :to="section.secondary_link_url" class="hero-secondary">{{ section.secondary_link_label }} <ArrowUpLeft class="size-4" /></NuxtLink>
       </div>
-      <div class="hero-note mt-10 flex items-center gap-3 text-xs text-white/60"><span class="flex size-9 items-center justify-center rounded-full border border-white/20"><Sparkles class="size-4 text-[#ffb56a]" /></span> یک انتخاب کوچک، یک تفاوت دیدنی</div>
+      <div v-if="section.note" class="hero-note mt-10 flex items-center gap-3 text-xs text-white/60"><span class="flex size-9 items-center justify-center rounded-full border border-white/20"><Sparkles class="size-4 text-[#ffb56a]" /></span> {{ section.note }}</div>
     </div>
-    <div class="hero-caption" aria-hidden="true"><span class="mb-3 block text-[10px] tracking-[.25em] text-[#ffbc79]" dir="ltr">THE DETAIL MAKES THE DIFFERENCE</span><span class="text-lg font-bold">{{ slide.tag }}</span><span class="mt-1 block text-xs text-white/65">{{ slide.note }}</span></div>
+    <div class="hero-caption" aria-hidden="true"><span class="mb-3 block text-[10px] tracking-[.25em] text-[#ffbc79]" dir="ltr">{{ section.caption }}</span><span class="text-lg font-bold">{{ slide.caption }}</span><span class="mt-1 block text-xs text-white/65">{{ slide.note }}</span></div>
     <div class="hero-controls">
-      <div class="flex items-center gap-2" aria-label="انتخاب اسلاید"><button v-for="(item, index) in slides" :key="item.title" type="button" class="hero-dot" :class="{ active: active === index }" :aria-label="`اسلاید ${formatNumber(index + 1)}: ${item.title} ${item.accent}`" :aria-current="active === index ? 'true' : undefined" @click="active = index" /></div>
+      <div class="flex items-center gap-2" aria-label="انتخاب اسلاید"><button v-for="(item, index) in slides" :key="item.id" type="button" class="hero-dot" :class="{ active: active === index }" :aria-label="`اسلاید ${formatNumber(index + 1)}: ${item.title} ${item.accent}`" :aria-current="active === index ? 'true' : undefined" @click="active = index" /></div>
       <div class="flex items-center gap-3"><span class="text-xs text-white/65">{{ formatNumber(active + 1) }} / {{ formatNumber(slides.length) }}</span><button type="button" class="hero-arrow" aria-label="اسلاید قبلی" @click="move(-1)"><ChevronRight class="size-4" /></button><button type="button" class="hero-arrow" aria-label="اسلاید بعدی" @click="move(1)"><ChevronLeft class="size-4" /></button></div>
     </div>
   </section>

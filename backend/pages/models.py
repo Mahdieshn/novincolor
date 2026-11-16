@@ -1,5 +1,7 @@
 from django.db import models
 
+from .homepage import HomeItem, HomePage, HomeSection, HomeStep  # noqa: F401
+
 
 def parse_body(text):
     """Turn the page text written in the admin into sections.

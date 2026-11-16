@@ -3,6 +3,7 @@ from django.contrib import admin
 from django.db import models
 
 from .models import ContactInfo, SocialLink, StaticPage
+from . import home_admin  # noqa: F401
 
 
 @admin.register(StaticPage)

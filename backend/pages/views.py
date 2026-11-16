@@ -6,6 +6,10 @@ from rest_framework.views import APIView
 
 from .models import ContactInfo, StaticPage
 from .serializers import ContactInfoSerializer, StaticPageSerializer
+from django.db.models import Prefetch
+from django.shortcuts import get_object_or_404
+from .homepage import HomePage, HomeSection, HomeItem
+from .home_serializers import HomePageSerializer, HomeSectionSerializer
 
 
 @extend_schema(
@@ -27,3 +31,20 @@ class ContactInfoView(APIView):
 
     def get(self, request):
         return Response(ContactInfoSerializer(ContactInfo.load()).data)
+
+
+@extend_schema(tags=['pages'], summary='Editable homepage content and campaign images', responses={200: HomePageSerializer})
+class HomePageView(APIView):
+    permission_classes = [AllowAny]
+
+    def get(self, request):
+        page = get_object_or_404(HomePage, pk=1)
+        sections = HomeSection.objects.filter(is_active=True).prefetch_related(
+            Prefetch('items', queryset=HomeItem.objects.filter(is_active=True).prefetch_related('steps'))
+        )
+        # Relative media URLs keep SSR and browser requests on the storefront origin.
+        return Response({
+            'seo_title': page.seo_title,
+            'seo_description': page.seo_description,
+            'sections': HomeSectionSerializer(sections, many=True).data,
+        })

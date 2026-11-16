@@ -1,18 +1,15 @@
 <script setup lang="ts">
 import { ArrowUpLeft, Sparkles } from '@lucide/vue'
+import type { HomeSection } from '~/types/homepage'
+defineProps<{ section: HomeSection }>()
 </script>
 
 <template>
-  <section aria-label="مجموعه‌های منتخب" class="grid gap-5 md:grid-cols-2">
-    <NuxtLink to="/search?q=پولیش" class="collection dark-collection group">
-      <img src="/images/home/collection-polish.webp" alt="دستگاه پولیش با پد نارنجی روی بدنهٔ براق خودرو" width="1536" height="1024" loading="lazy">
+  <section :aria-label="section.title" class="grid gap-5 md:grid-cols-2">
+    <NuxtLink v-for="(item, index) in section.items" :key="item.id" :to="item.link_url || undefined" class="collection group" :class="index % 2 === 0 ? 'dark-collection' : 'light-collection'">
+      <img v-if="item.image" :src="item.image" :alt="item.image_alt || item.title" width="1536" height="1024" loading="lazy">
       <div class="collection-shade" />
-      <div class="relative z-10 flex h-full flex-col items-start justify-between p-7 sm:p-9"><span class="collection-tag"><Sparkles class="size-3.5" /> جزئیات، تفاوت می‌سازند</span><div><p class="mb-2 text-xs text-white/70">وقت دوباره درخشیدن است</p><h2 class="font-display text-2xl font-bold leading-relaxed text-white sm:text-3xl">یک سطح تازه<br>از درخشش.</h2><span class="mt-5 inline-flex items-center gap-3 text-sm font-bold text-[#ffbc79]">کشف پولیش‌ها و واکس‌ها <ArrowUpLeft class="size-5 transition group-hover:-translate-x-1 group-hover:-translate-y-1" /></span></div></div>
-    </NuxtLink>
-    <NuxtLink to="/search?q=میکروفایبر" class="collection light-collection group">
-      <img src="/images/home/collection-microfiber.webp" alt="بافت نرم حوله‌های میکروفایبر نارنجی و کرم روی سطح روشن" width="1536" height="1024" loading="lazy">
-      <div class="collection-shade" />
-      <div class="relative z-10 flex h-full flex-col items-start justify-between p-7 sm:p-9"><span class="collection-tag">همراهان کوچک، نتیجه‌های بزرگ</span><div><p class="mb-2 text-xs opacity-70">مراقبت خوب، ابزار خوب می‌خواهد</p><h2 class="font-display text-2xl font-bold leading-relaxed sm:text-3xl">برای آخرین<br>لمسِ تمیزی.</h2><span class="mt-5 inline-flex items-center gap-3 text-sm font-bold">دیدن دستمال‌های میکروفایبر <ArrowUpLeft class="size-5 transition group-hover:-translate-x-1 group-hover:-translate-y-1" /></span></div></div>
+      <div class="relative z-10 flex h-full flex-col items-start justify-between p-7 sm:p-9"><span v-if="item.badge" class="collection-tag"><Sparkles v-if="index % 2 === 0" class="size-3.5" /> {{ item.badge }}</span><div><p class="mb-2 text-xs opacity-70">{{ item.eyebrow }}</p><h2 class="whitespace-pre-line font-display text-2xl font-bold leading-relaxed sm:text-3xl">{{ item.title }}</h2><span v-if="item.link_label" class="mt-5 inline-flex items-center gap-3 text-sm font-bold" :class="{ 'text-[#ffbc79]': index % 2 === 0 }">{{ item.link_label }} <ArrowUpLeft class="size-5 transition group-hover:-translate-x-1 group-hover:-translate-y-1" /></span></div></div>
     </NuxtLink>
   </section>
 </template>

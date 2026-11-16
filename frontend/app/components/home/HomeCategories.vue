@@ -1,7 +1,8 @@
 <script setup lang="ts">
+import type { HomeSection } from '~/types/homepage'
 import { ArrowLeft, ArrowUpLeft, SprayCan, Sparkles, Droplets, Paintbrush, Wrench } from '@lucide/vue'
 import type { Category } from '~/types/api'
-defineProps<{ categories: Category[] }>()
+defineProps<{ categories: Category[]; section: HomeSection }>()
 const swatches = ['#a85a34', '#587162', '#8e4245', '#8a6f48', '#61577c', '#4f7882']
 function categoryIcon(name: string) {
   if (/لوازم|ابزار/.test(name)) return Wrench
@@ -14,7 +15,7 @@ function categoryIcon(name: string) {
 
 <template>
   <section v-if="categories.length" id="categories" aria-labelledby="categories-title" class="scroll-mt-32">
-    <div class="mb-7 flex flex-wrap items-end justify-between gap-4 sm:mb-9"><div><p class="home-eyebrow">هر نیاز، یک انتخاب مناسب</p><h2 id="categories-title" class="home-title">از کجا شروع کنیم؟</h2><p class="mt-2 text-sm text-muted-foreground">همه‌چیز برای رنگ، زیبایی و مراقبت از خودروی شما.</p></div><NuxtLink to="/products" class="home-text-link">همهٔ محصولات <ArrowLeft class="size-4" /></NuxtLink></div>
+    <div class="mb-7 flex flex-wrap items-end justify-between gap-4 sm:mb-9"><div><p class="home-eyebrow">{{ section.eyebrow }}</p><h2 id="categories-title" class="home-title">{{ section.title }}</h2><p class="mt-2 text-sm text-muted-foreground">{{ section.description }}</p></div><NuxtLink v-if="section.link_label && section.link_url" :to="section.link_url" class="home-text-link">{{ section.link_label }} <ArrowLeft class="size-4" /></NuxtLink></div>
     <ul class="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4"><li v-for="(category, index) in categories" :key="category.id"><NuxtLink :to="categoryPath(category.slug)" class="category-card group" :style="{ '--swatch': swatches[index % swatches.length] }"><div class="flex items-start justify-between"><span class="category-icon"><img v-if="category.image" :src="category.image" :alt="category.name" loading="lazy" width="60" height="60" class="size-full rounded-xl object-cover"><component :is="categoryIcon(category.name)" v-else class="size-7" :stroke-width="1.3" /></span><ArrowUpLeft class="size-4 opacity-50 transition group-hover:-translate-x-1 group-hover:-translate-y-1" /></div><div class="relative z-10 mt-7"><h3 class="font-display text-sm font-bold leading-7 sm:text-base">{{ category.name }}</h3><p class="mt-2 text-xs text-muted-foreground">{{ formatNumber(category.product_count) }} محصول برای کشف</p></div><component :is="categoryIcon(category.name)" class="category-watermark" :stroke-width=".6" aria-hidden="true" /></NuxtLink></li></ul>
   </section>
 </template>

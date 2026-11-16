@@ -1,8 +1,9 @@
 <script setup lang="ts">
+import type { HomeSection } from '~/types/homepage'
 import { ArrowLeft, ChevronLeft, ChevronRight, Sparkles } from '@lucide/vue'
 import type { ProductListItem } from '~/types/api'
 
-const props = defineProps<{ products: ProductListItem[] }>()
+const props = defineProps<{ products: ProductListItem[]; section: HomeSection }>()
 const viewport = ref<HTMLElement | null>(null)
 const page = ref(0)
 const perPage = ref(2)
@@ -48,8 +49,8 @@ function onTouchEnd(event: TouchEvent) {
 <template>
   <section aria-labelledby="newest-title" aria-roledescription="کاروسل" class="slider-section rounded-[2rem] p-5 sm:p-8 lg:p-10">
     <div class="mb-7 flex flex-wrap items-end justify-between gap-4">
-      <div><p class="home-eyebrow">همین حالا در فروشگاه</p><h2 id="newest-title" class="home-title">تازه‌های نوین‌کالر <Sparkles class="inline size-5 text-brand-orange" /></h2><p class="mt-2 text-sm text-muted-foreground">انتخاب‌های تازه برای درخشش هر روز شما.</p></div>
-      <div class="flex items-center gap-2"><NuxtLink to="/products" class="hidden items-center gap-2 text-sm font-bold text-primary sm:inline-flex">همه محصولات <ArrowLeft class="size-4" /></NuxtLink><div v-if="pageCount > 1" class="flex gap-2 sm:ms-4"><button type="button" class="slider-button" aria-label="محصولات قبلی" :disabled="page === 0" @click="goTo(page - 1)"><ChevronRight class="size-5" /></button><button type="button" class="slider-button" aria-label="محصولات بعدی" :disabled="page === pageCount - 1" @click="goTo(page + 1)"><ChevronLeft class="size-5" /></button></div></div>
+      <div><p class="home-eyebrow">{{ section.eyebrow }}</p><h2 id="newest-title" class="home-title">{{ section.title }} <Sparkles class="inline size-5 text-brand-orange" /></h2><p class="mt-2 text-sm text-muted-foreground">{{ section.description }}</p></div>
+      <div class="flex items-center gap-2"><NuxtLink v-if="section.link_label && section.link_url" :to="section.link_url" class="hidden items-center gap-2 text-sm font-bold text-primary sm:inline-flex">{{ section.link_label }} <ArrowLeft class="size-4" /></NuxtLink><div v-if="pageCount > 1" class="flex gap-2 sm:ms-4"><button type="button" class="slider-button" aria-label="محصولات قبلی" :disabled="page === 0" @click="goTo(page - 1)"><ChevronRight class="size-5" /></button><button type="button" class="slider-button" aria-label="محصولات بعدی" :disabled="page === pageCount - 1" @click="goTo(page + 1)"><ChevronLeft class="size-5" /></button></div></div>
     </div>
     <div ref="viewport" class="overflow-hidden" @touchstart.passive="onTouchStart" @touchend.passive="onTouchEnd">
       <div class="carousel-track" :style="{ transform: `translateX(${page * 100}%)` }">
@@ -59,7 +60,7 @@ function onTouchEnd(event: TouchEvent) {
       </div>
     </div>
     <div class="mt-6 flex items-center justify-between gap-4">
-      <NuxtLink to="/products" class="inline-flex items-center gap-2 text-sm font-bold text-primary sm:hidden">همه محصولات <ArrowLeft class="size-4" /></NuxtLink>
+      <NuxtLink v-if="section.link_label && section.link_url" :to="section.link_url" class="inline-flex items-center gap-2 text-sm font-bold text-primary sm:hidden">{{ section.link_label }} <ArrowLeft class="size-4" /></NuxtLink>
       <div v-if="pageCount > 1" class="flex items-center gap-2 sm:mx-auto" aria-label="انتخاب گروه محصولات"><button v-for="(_, index) in pages" :key="index" type="button" class="carousel-dot" :class="{ active: index === page }" :aria-label="`نمایش گروه ${index + 1}`" :aria-current="index === page ? 'true' : undefined" @click="goTo(index)" /></div>
       <span class="sr-only" aria-live="polite">گروه {{ page + 1 }} از {{ pageCount }}</span>
     </div>
