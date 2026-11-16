@@ -12,10 +12,48 @@ const { data: categories } = await useCategories()
 const { data: brands } = await useBrands()
 
 const menuOpen = ref(false)
+const hidden = ref(false)
+let lastScrollY = 0
+let scrollPending = false
+
+function updateVisibility() {
+  const nextScrollY = window.scrollY
+  const distance = nextScrollY - lastScrollY
+  // Keep navigation available when the customer reaches the end of a product/list page.
+  // A small tolerance absorbs sub-pixel layout changes and mobile browser chrome resizing.
+  const nearBottom = window.innerHeight + nextScrollY >= document.documentElement.scrollHeight - 32
+
+  // Ignore tiny changes (including mobile-browser chrome resizing). At the top, navigation stays available.
+  if (nextScrollY < 24 || nearBottom) hidden.value = false
+  else if (distance > 8) hidden.value = true
+  else if (distance < -8) hidden.value = false
+
+  lastScrollY = nextScrollY
+  scrollPending = false
+}
+
+function onScroll() {
+  if (scrollPending) return
+  scrollPending = true
+  window.requestAnimationFrame(updateVisibility)
+}
+
+onMounted(() => {
+  lastScrollY = window.scrollY
+  window.addEventListener('scroll', onScroll, { passive: true })
+})
+
+onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
+
 // Shared with the header's search button.
 const searchOpen = useState('search:open', () => false)
 const query = ref('')
-watch(() => route.fullPath, () => { menuOpen.value = false; searchOpen.value = false })
+watch(() => route.fullPath, () => {
+  menuOpen.value = false
+  searchOpen.value = false
+  hidden.value = false
+  lastScrollY = 0
+})
 
 const searchForm = ref<HTMLFormElement>()
 // preventScroll: focusing mid slide-in animation would otherwise scroll the page sideways.
@@ -47,8 +85,11 @@ const tabClass = (active: boolean) => [
        (no solid white border: it glows against the dark footer). Visual order
        (DOM order = right to left in RTL): home on the right, then categories, cart (centre), contact, account on the left. -->
   <nav
-    class="fixed inset-x-6 bottom-[calc(0.5rem+env(safe-area-inset-bottom))] z-40 mx-auto max-w-xs rounded-full bg-white/55 p-1 shadow-[0_8px_32px_rgb(0_0_0/0.18)] ring-1 ring-black/5 backdrop-blur-2xl backdrop-saturate-150 dark:bg-white/10 dark:shadow-[0_8px_32px_rgb(0_0_0/0.5)] dark:ring-white/5 lg:hidden"
+    class="fixed inset-x-6 bottom-[calc(0.5rem+env(safe-area-inset-bottom))] z-40 mx-auto max-w-xs rounded-full bg-white/55 p-1 shadow-[0_8px_32px_rgb(0_0_0/0.18)] ring-1 ring-black/5 backdrop-blur-2xl backdrop-saturate-150 transition-all duration-300 ease-out will-change-transform dark:bg-white/10 dark:shadow-[0_8px_32px_rgb(0_0_0/0.5)] dark:ring-white/5 motion-reduce:transition-none lg:hidden"
+    :class="hidden && 'pointer-events-none translate-y-[calc(100%+1rem)] opacity-0'"
     aria-label="ناوبری اصلی"
+    :aria-hidden="hidden"
+    :inert="hidden || undefined"
   >
     <div class="flex h-11 items-stretch gap-0.5">
       <NuxtLink to="/" :class="tabClass(isHome)" :aria-current="isHome ? 'page' : undefined">
