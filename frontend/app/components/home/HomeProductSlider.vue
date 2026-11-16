@@ -1,31 +1,80 @@
 <script setup lang="ts">
 import { ArrowLeft, ChevronLeft, ChevronRight, Sparkles } from '@lucide/vue'
 import type { ProductListItem } from '~/types/api'
-defineProps<{ products: ProductListItem[] }>()
-const track = ref<HTMLElement | null>(null)
-function move(direction: number) {
-  const el = track.value
-  if (!el) return
-  const card = el.querySelector<HTMLElement>('li')
-  const step = card ? card.offsetWidth + 16 : el.clientWidth
-  el.scrollBy({ left: direction * step, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })
+
+const props = defineProps<{ products: ProductListItem[] }>()
+const viewport = ref<HTMLElement | null>(null)
+const page = ref(0)
+const perPage = ref(2)
+const pages = computed(() => {
+  const groups: ProductListItem[][] = []
+  for (let i = 0; i < props.products.length; i += perPage.value) groups.push(props.products.slice(i, i + perPage.value))
+  return groups
+})
+const pageCount = computed(() => pages.value.length)
+function goTo(index: number) { page.value = Math.max(0, Math.min(index, pageCount.value - 1)) }
+watch(pageCount, () => goTo(page.value))
+let observer: ResizeObserver | undefined
+onMounted(() => {
+  if (!viewport.value) return
+  observer = new ResizeObserver(([entry]) => {
+    if (!entry) return
+    const width = entry.contentRect.width
+    const next = width >= 900 ? 4 : width >= 600 ? 3 : 2
+    if (next !== perPage.value) {
+      const firstProduct = page.value * perPage.value
+      perPage.value = next
+      page.value = Math.min(Math.floor(firstProduct / next), Math.ceil(props.products.length / next) - 1)
+    }
+  })
+  observer.observe(viewport.value)
+})
+onBeforeUnmount(() => observer?.disconnect())
+let touchStartX = 0
+let touchStartY = 0
+function onTouchStart(event: TouchEvent) {
+  const touch = event.touches[0]
+  if (touch) { touchStartX = touch.clientX; touchStartY = touch.clientY }
+}
+function onTouchEnd(event: TouchEvent) {
+  const touch = event.changedTouches[0]
+  if (!touch) return
+  const dx = touch.clientX - touchStartX
+  const dy = touch.clientY - touchStartY
+  if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) goTo(page.value + (dx > 0 ? 1 : -1))
 }
 </script>
+
 <template>
-  <section aria-labelledby="newest-title" class="slider-section rounded-[2rem] p-5 sm:p-8 lg:p-10">
+  <section aria-labelledby="newest-title" aria-roledescription="کاروسل" class="slider-section rounded-[2rem] p-5 sm:p-8 lg:p-10">
     <div class="mb-7 flex flex-wrap items-end justify-between gap-4">
       <div><p class="text-xs font-bold tracking-wider text-[#ad5a32]">JUST ARRIVED / تازه‌ها</p><h2 id="newest-title" class="mt-3 font-display text-2xl font-bold sm:text-3xl">تازه‌های نوین‌کالر <Sparkles class="inline size-5 text-brand-orange" /></h2><p class="mt-2 text-sm text-muted-foreground">انتخاب‌های تازه برای درخشش هر روز شما.</p></div>
-      <div class="flex items-center gap-2"><button type="button" class="slider-button" aria-label="محصولات قبلی" @click="move(1)"><ChevronRight class="size-5" /></button><button type="button" class="slider-button" aria-label="محصولات بعدی" @click="move(-1)"><ChevronLeft class="size-5" /></button><NuxtLink to="/products" class="ms-2 hidden items-center gap-2 text-sm font-bold text-primary sm:inline-flex">همه محصولات <ArrowLeft class="size-4" /></NuxtLink></div>
+      <div class="flex items-center gap-2"><NuxtLink to="/products" class="hidden items-center gap-2 text-sm font-bold text-primary sm:inline-flex">همه محصولات <ArrowLeft class="size-4" /></NuxtLink><div v-if="pageCount > 1" class="flex gap-2 sm:ms-4"><button type="button" class="slider-button" aria-label="محصولات قبلی" :disabled="page === 0" @click="goTo(page - 1)"><ChevronRight class="size-5" /></button><button type="button" class="slider-button" aria-label="محصولات بعدی" :disabled="page === pageCount - 1" @click="goTo(page + 1)"><ChevronLeft class="size-5" /></button></div></div>
     </div>
-    <ul ref="track" class="product-track flex snap-x snap-mandatory gap-4 overflow-x-auto pb-3" tabindex="0" aria-label="جدیدترین محصولات؛ برای دیدن محصولات بیشتر پیمایش کنید">
-      <li v-for="product in products" :key="product.id" class="w-[70%] shrink-0 snap-start sm:w-[42%] md:w-[30%] lg:w-[23%]"><ProductCard :product="product" /></li>
-    </ul>
-    <NuxtLink to="/products" class="mt-4 inline-flex items-center gap-2 text-sm font-bold text-primary sm:hidden">همه محصولات <ArrowLeft class="size-4" /></NuxtLink>
+    <div ref="viewport" class="overflow-hidden" @touchstart.passive="onTouchStart" @touchend.passive="onTouchEnd">
+      <div class="carousel-track" :style="{ transform: `translateX(${page * 100}%)` }">
+        <ul v-for="(group, index) in pages" :key="index" class="carousel-page" :style="{ '--columns': perPage }" :inert="index !== page || undefined" :aria-hidden="index !== page ? 'true' : undefined" :aria-label="`گروه ${index + 1} از ${pageCount}`">
+          <li v-for="product in group" :key="product.id"><ProductCard :product="product" /></li>
+        </ul>
+      </div>
+    </div>
+    <div class="mt-6 flex items-center justify-between gap-4">
+      <NuxtLink to="/products" class="inline-flex items-center gap-2 text-sm font-bold text-primary sm:hidden">همه محصولات <ArrowLeft class="size-4" /></NuxtLink>
+      <div v-if="pageCount > 1" class="flex items-center gap-2 sm:mx-auto" aria-label="انتخاب گروه محصولات"><button v-for="(_, index) in pages" :key="index" type="button" class="carousel-dot" :class="{ active: index === page }" :aria-label="`نمایش گروه ${index + 1}`" :aria-current="index === page ? 'true' : undefined" @click="goTo(index)" /></div>
+      <span class="sr-only" aria-live="polite">گروه {{ page + 1 }} از {{ pageCount }}</span>
+    </div>
   </section>
 </template>
+
 <style scoped>
 .slider-section { background: radial-gradient(circle at 5% 0%, #f5d9b6 0%, transparent 35%), color-mix(in srgb, var(--muted) 75%, var(--background)); border: 1px solid color-mix(in srgb, var(--brand-orange) 15%, var(--border)); }
-.slider-button { display: grid; place-items: center; width: 2.65rem; height: 2.65rem; border-radius: 50%; background: var(--card); border: 1px solid var(--border); color: var(--foreground); transition: transform .2s, background .2s; }.slider-button:hover { transform: translateY(-2px); background: var(--accent); }
-.product-track { scrollbar-width: thin; scrollbar-color: #b97450 transparent; overscroll-behavior-inline: contain; }.product-track::-webkit-scrollbar { height: 4px; }.product-track::-webkit-scrollbar-thumb { background: #b97450; border-radius: 10px; }
-@media (prefers-reduced-motion: reduce) { .slider-button { transition: none; } }
+.slider-button { display: grid; place-items: center; width: 2.65rem; height: 2.65rem; border-radius: 50%; background: var(--card); border: 1px solid var(--border); color: var(--foreground); transition: transform .2s, background .2s, opacity .2s; }
+.slider-button:not(:disabled):hover { transform: translateY(-2px); background: var(--accent); }
+.slider-button:disabled { opacity: .35; cursor: default; }
+.carousel-track { display: flex; direction: rtl; transition: transform .5s cubic-bezier(.22, 1, .36, 1); }
+.carousel-page { display: grid; grid-template-columns: repeat(var(--columns), minmax(0, 1fr)); gap: 1rem; flex: 0 0 100%; min-width: 0; }
+.carousel-dot { width: .5rem; height: .5rem; padding: 0; border-radius: 999px; background: color-mix(in srgb, var(--primary) 25%, transparent); transition: width .25s, background .25s; }
+.carousel-dot.active { width: 1.75rem; background: var(--primary); }
+.carousel-dot:focus-visible { outline: 2px solid var(--ring); outline-offset: 4px; }
+@media (prefers-reduced-motion: reduce) { .slider-button, .carousel-track, .carousel-dot { transition: none; } }
 </style>
