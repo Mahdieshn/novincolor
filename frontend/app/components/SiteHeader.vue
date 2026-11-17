@@ -25,7 +25,7 @@ function submitSearch() {
 </script>
 
 <template>
-  <header class="sticky top-0 z-40 bg-brand-maroon text-brand-ivory shadow-lg shadow-brand-deep/20">
+  <header class="sticky top-0 z-40 bg-surface-brand text-brand-ivory shadow-lg shadow-brand-deep/20">
     <div class="mx-auto flex h-14 w-full max-w-7xl sm:h-16 items-center gap-2 px-4 sm:gap-4">
       <!-- Monogram on phones, the name from sm up (never both: they say the same thing). -->
       <NuxtLink to="/" class="shrink-0" aria-label="نوین‌کالر، صفحه اول">
@@ -71,7 +71,7 @@ function submitSearch() {
           <ShoppingCart class="size-5" />
           <span
             v-if="cartReady && cartCount > 0"
-            class="absolute -end-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-brand-orange px-1 text-xs font-bold text-brand-deep ring-2 ring-brand-maroon"
+            class="absolute -end-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-brand-orange px-1 text-xs font-bold text-brand-deep ring-2 ring-surface-brand"
           >
             {{ formatNumber(cartCount) }}
           </span>
