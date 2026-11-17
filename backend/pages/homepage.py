@@ -92,6 +92,8 @@ class HomeItem(models.Model):
         ordering = ['sort_order', 'id']
 
     def __str__(self):
+        if self.section.key == HomeSection.Key.HERO:
+            return self.image_alt or f'اسلاید {self.sort_order}'
         return self.title
 
 

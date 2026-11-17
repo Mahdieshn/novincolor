@@ -80,11 +80,12 @@ class HomepageAdminTests(TestCase):
 
     def test_upload_replaces_the_public_image(self):
         item = HomeItem.objects.filter(section__key='hero').first()
+        original_title = item.title
         buffer = io.BytesIO()
         Image.new('RGB', (30, 20), 'red').save(buffer, 'PNG')
         with tempfile.TemporaryDirectory() as directory, override_settings(MEDIA_ROOT=directory):
             response = self.client.post(f'/admin/pages/homeitem/{item.pk}/change/', {
-                'title': 'عنوان تازه صاحب فروشگاه', 'is_active': 'on', 'sort_order': 0,
+                'is_active': 'on', 'sort_order': 0,
                 'image': SimpleUploadedFile('replacement.png', buffer.getvalue(), content_type='image/png'),
                 'image_alt': 'تصویر تازه',
             })
@@ -94,7 +95,46 @@ class HomepageAdminTests(TestCase):
             hero = self.client.get('/api/homepage/').json()['sections'][0]
             self.assertEqual(hero['items'][0]['image'], item.image.url)
             self.assertEqual(hero['items'][0]['image_alt'], 'تصویر تازه')
-            self.assertEqual(hero['items'][0]['title'], 'عنوان تازه صاحب فروشگاه')
+            self.assertEqual(hero['items'][0]['title'], original_title)
+
+    def test_hero_forms_only_offer_banner_settings(self):
+        hero = HomeSection.objects.get(key='hero')
+        response = self.client.get(f'/admin/pages/homesection/{hero.pk}/change/')
+        self.assertEqual(set(response.context['adminform'].form.fields), {
+            'is_active', 'secondary_link_label', 'secondary_link_url',
+        })
+        inline_form = response.context['inline_admin_formsets'][0].formset.empty_form
+        expected = {'sort_order', 'is_active', 'image', 'image_alt', 'link_url'}
+        text_fields = {'title', 'accent', 'eyebrow', 'description', 'caption', 'note', 'link_label'}
+        self.assertTrue(expected.issubset(inline_form.fields))
+        self.assertTrue(text_fields.isdisjoint(inline_form.fields))
+        item = hero.items.first()
+        response = self.client.get(f'/admin/pages/homeitem/{item.pk}/change/')
+        self.assertEqual(set(response.context['adminform'].form.fields), expected)
+        guide = HomeItem.objects.filter(section__key='routine').first()
+        response = self.client.get(f'/admin/pages/homeitem/{guide.pk}/change/')
+        self.assertIn('title', response.context['adminform'].form.fields)
+        self.assertIn('description', response.context['adminform'].form.fields)
+
+    def test_hero_slide_can_be_added_without_text_fields(self):
+        hero = HomeSection.objects.get(key='hero')
+        buffer = io.BytesIO()
+        Image.new('RGB', (30, 20), 'red').save(buffer, 'PNG')
+        with tempfile.TemporaryDirectory() as directory, override_settings(MEDIA_ROOT=directory):
+            response = self.client.post(f'/admin/pages/homesection/{hero.pk}/change/', {
+                'is_active': 'on',
+                'items-TOTAL_FORMS': 1, 'items-INITIAL_FORMS': 0,
+                'items-MIN_NUM_FORMS': 0, 'items-MAX_NUM_FORMS': 1000,
+                'items-0-sort_order': 5, 'items-0-is_active': 'on',
+                'items-0-image': SimpleUploadedFile('new-slide.png', buffer.getvalue(), content_type='image/png'),
+                'items-0-image_alt': 'بنر تازه', 'items-0-link_url': '/products',
+            })
+            self.assertEqual(response.status_code, 302)
+            item = hero.items.get(image_alt='بنر تازه')
+            self.assertEqual(item.title, '')
+            self.assertEqual(item.link_url, '/products')
+            self.assertTrue(item.image.storage.exists(item.image.name))
+            self.assertEqual(str(item), 'بنر تازه')
 
     def test_singleton_and_fixed_sections_cannot_be_added_or_deleted(self):
         self.assertEqual(self.client.get('/admin/pages/homepage/add/').status_code, 403)

@@ -9,7 +9,7 @@ from .homepage import HomeItem, HomePage, HomeSection, HomeStep
 
 def configure_item_form(form, key):
     labels = {
-        'hero': {'title': 'خط اول عنوان اسلاید', 'accent': 'خط دوم و رنگی عنوان', 'caption': 'عنوان کنار تصویر', 'note': 'زیرعنوان کنار تصویر'},
+        'hero': {'link_url': 'پیوند بنر', 'image_alt': 'توضیح تصویر (برای دسترس‌پذیری)'},
         'routine': {'title': 'نام تب', 'caption': 'عنوان راهنما', 'description': 'توضیح راهنما', 'link_url': 'پیوند محصولات این راهنما'},
         'faq': {'title': 'سؤال', 'description': 'پاسخ'},
         'collections': {'title': 'عنوان بنر', 'badge': 'برچسب بالای بنر'},
@@ -18,11 +18,8 @@ def configure_item_form(form, key):
         if name in form.base_fields:
             form.base_fields[name].label = label
     if key == 'hero':
-        for name in ('title', 'accent', 'eyebrow', 'description', 'caption', 'note'):
-            if name in form.base_fields:
-                form.base_fields[name].help_text = 'متن جایگزین و اطلاعات اسلاید؛ برای تغییر نوشته‌های قابل مشاهده، تصویر بنر را هم جایگزین کنید.'
         if 'image' in form.base_fields:
-            form.base_fields['image'].help_text = 'بنر کامل همراه نوشته‌ها و طراحی نهایی، ترجیحاً ۲۴۹۶×۱۲۷۶ پیکسل. تصویر در موبایل بدون برش نمایش داده می‌شود. کل بنر به پیوند دکمه متصل است.'
+            form.base_fields['image'].help_text = 'بنر کامل همراه نوشته‌ها و طراحی نهایی، ترجیحاً ۲۴۹۶×۱۲۷۶ پیکسل. تصویر در موبایل بدون برش نمایش داده می‌شود. کل بنر به پیوند بنر متصل است.'
     if key == 'collections' and 'title' in form.base_fields:
         form.base_fields['title'].widget = forms.Textarea(attrs={'rows': 2, 'cols': 60})
         for name in ('title', 'eyebrow', 'badge', 'link_label'):
@@ -51,9 +48,10 @@ class HomeItemInline(admin.StackedInline):
         return formset
 
     def get_fields(self, request, obj=None):
+        if obj and obj.key == 'hero':
+            return ['sort_order', 'is_active', 'image', 'image_alt', 'link_url', 'image_preview']
         base = ['sort_order', 'is_active', 'title']
         fields = {
-            'hero': ['accent', 'eyebrow', 'description', 'caption', 'note', 'link_label', 'link_url', 'image', 'image_alt', 'image_preview'],
             'benefits': ['description', 'link_url', 'icon'],
             'collections': ['eyebrow', 'badge', 'link_label', 'link_url', 'image', 'image_alt', 'image_preview'],
             'routine': ['caption', 'description', 'link_url', 'icon', 'image', 'image_alt', 'image_preview'],
@@ -101,7 +99,7 @@ class HomeSectionAdmin(admin.ModelAdmin):
         if obj and obj.key == 'collections':
             return base + ['title']
         if obj and obj.key == 'hero':
-            return base + ['secondary_link_label', 'secondary_link_url', 'note', 'caption']
+            return base + ['secondary_link_label', 'secondary_link_url']
         fields = base + ['eyebrow', 'title', 'description', 'link_label', 'link_url']
         if obj and obj.key == 'routine':
             fields += ['note']
@@ -119,7 +117,7 @@ class HomeSectionAdmin(admin.ModelAdmin):
         if obj and obj.key in ('categories', 'brands', 'newest', 'journal'):
             description += ' محتوای کارت‌ها و تصاویرشان از بخش محصولات، دسته‌ها، برندها و مقاله‌ها مدیریت می‌شود.'
         if obj and obj.key == 'hero':
-            description += ' نوشته‌های اسلایدر داخل تصویر بنر هستند؛ تغییر متن‌ها در این فرم، نوشته‌های روی تصویر را تغییر نمی‌دهد. برای تغییر ظاهر، بنر جدید بارگذاری کنید.'
+            description = 'نوشته‌های اسلایدر داخل تصویر بنر هستند؛ برای تغییر آن‌ها، بنر جدید بارگذاری کنید. برای هر اسلاید، تصویر، توضیح تصویر، پیوند، ترتیب و وضعیت نمایش را تنظیم کنید. توضیح تصویر برای دسترس‌پذیری است و روی بنر نمایش داده نمی‌شود.'
         if obj and obj.key == 'collections':
             description += ' نوشته‌های بنرها داخل تصویر هستند. برای تغییر ظاهر یا نوشته‌های روی بنر، تصویر کامل جدید بارگذاری کنید. عنوان، توضیح تصویر و پیوند را هم متناسب با آن به‌روز کنید.'
         return [(None, {'fields': self.get_fields(request, obj), 'description': description})]

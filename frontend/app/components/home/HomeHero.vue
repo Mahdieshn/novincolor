@@ -10,7 +10,7 @@ const slides = computed(() => props.section.items)
 const active = ref(0)
 const slide = computed(() => slides.value[active.value]!)
 const artwork = computed(() => banners[slide.value.image?.split('/').pop() as keyof typeof banners])
-const imageAlt = computed(() => [slide.value.title, slide.value.accent, slide.value.description, slide.value.image_alt].filter(Boolean).join(' '))
+const imageAlt = computed(() => slide.value.image_alt || `پیشنهاد نوین‌کالر، اسلاید ${formatNumber(active.value + 1)}`)
 const secondaryStyle = computed<CSSProperties | undefined>(() => {
   const rect = artwork.value?.secondary
   return rect && { left: `${rect.left}%`, top: `${rect.top}%`, width: `${rect.width}%`, height: `${rect.height}%` }
@@ -23,14 +23,14 @@ function move(step: number) { active.value = (active.value + step + slides.value
   <section class="home-hero" aria-label="پیشنهادهای نوین‌کالر" aria-roledescription="اسلایدر" @keydown.left.prevent="move(1)" @keydown.right.prevent="move(-1)">
     <h1 class="sr-only">{{ section.title || 'رنگ و محصولات مراقبت خودرو از نوین‌کالر' }}</h1>
     <div class="hero-artwork" aria-live="polite" aria-atomic="true">
-      <component :is="slide.link_url ? NuxtLink : 'div'" :to="slide.link_url || undefined" class="hero-image-link" :aria-label="slide.link_url ? `${slide.link_label}: ${slide.title} ${slide.accent}` : undefined">
+      <component :is="slide.link_url ? NuxtLink : 'div'" :to="slide.link_url || undefined" class="hero-image-link" :aria-label="slide.link_url ? imageAlt : undefined">
         <img v-if="slide.image" :key="slide.image" :src="slide.image" :alt="imageAlt" :width="artwork ? artwork.width * 2 : 2496" :height="artwork ? artwork.height * 2 : 1276" fetchpriority="high" class="hero-photo">
-        <span v-else class="hero-placeholder">{{ slide.title }} {{ slide.accent }}</span>
+        <span v-else class="hero-placeholder">{{ imageAlt }}</span>
       </component>
       <NuxtLink v-if="artwork && section.secondary_link_label && section.secondary_link_url" :to="section.secondary_link_url" class="hero-secondary-hotspot" :style="secondaryStyle" :aria-label="section.secondary_link_label" />
     </div>
     <div class="hero-controls">
-      <div class="flex items-center gap-2" aria-label="انتخاب اسلاید"><button v-for="(item, index) in slides" :key="item.id" type="button" class="hero-dot" :class="{ active: active === index }" :aria-label="`اسلاید ${formatNumber(index + 1)}: ${item.title} ${item.accent}`" :aria-current="active === index ? 'true' : undefined" @click="active = index" /></div>
+      <div class="flex items-center gap-2" aria-label="انتخاب اسلاید"><button v-for="(item, index) in slides" :key="item.id" type="button" class="hero-dot" :class="{ active: active === index }" :aria-label="`اسلاید ${formatNumber(index + 1)}${item.image_alt ? ': ' + item.image_alt : ''}`" :aria-current="active === index ? 'true' : undefined" @click="active = index" /></div>
       <NuxtLink v-if="!artwork && section.secondary_link_label && section.secondary_link_url" :to="section.secondary_link_url" class="text-xs">{{ section.secondary_link_label }}</NuxtLink>
       <div class="flex items-center gap-3"><span class="text-xs text-white/65">{{ formatNumber(active + 1) }} / {{ formatNumber(slides.length) }}</span><button type="button" class="hero-arrow" aria-label="اسلاید قبلی" @click="move(-1)"><ChevronRight class="size-4" /></button><button type="button" class="hero-arrow" aria-label="اسلاید بعدی" @click="move(1)"><ChevronLeft class="size-4" /></button></div>
     </div>
