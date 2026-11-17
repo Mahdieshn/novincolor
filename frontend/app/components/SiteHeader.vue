@@ -112,9 +112,6 @@ function submitSearch() {
           </button>
           <div :class="panelClass">
             <div class="max-h-96 w-72 overflow-y-auto rounded-xl border bg-background p-2 text-foreground shadow-xl">
-              <NuxtLink to="/products" class="block rounded-lg px-3 py-2 text-sm font-bold text-primary hover:bg-accent">
-                همه محصولات
-              </NuxtLink>
               <NuxtLink
                 v-for="category in categories"
                 :key="category.id"

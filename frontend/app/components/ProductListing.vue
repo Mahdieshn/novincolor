@@ -24,6 +24,7 @@ const query = computed(() => ({
   brand: filters.value.brand.length ? filters.value.brand : undefined,
   ordering: filters.value.ordering === 'default' ? undefined : filters.value.ordering,
   in_stock: filters.value.inStock ? 1 : undefined,
+  featured: filters.value.featured ? 1 : undefined,
   min_price: filters.value.minPrice || undefined,
   max_price: filters.value.maxPrice || undefined,
   page: filters.value.page > 1 ? filters.value.page : undefined,
@@ -57,9 +58,9 @@ watch(() => route.fullPath, () => { filtersOpen.value = false })
 
     <section>
       <div class="mb-4 flex items-center justify-between gap-2">
-        <p class="text-sm text-muted-foreground">
-          <template v-if="data">{{ formatNumber(data.count) }} محصول</template>
-        </p>
+        <!-- The total count is deliberately not shown. -->
+        <span />
+
         <Sheet v-model:open="filtersOpen">
           <SheetTrigger as-child>
             <Button variant="outline" size="sm" class="lg:hidden">

@@ -17,7 +17,6 @@ const year = new Intl.DateTimeFormat('fa-IR-u-ca-persian', { year: 'numeric', ti
       <nav aria-label="دسته‌بندی‌ها">
         <p class="mb-3 font-display text-xl font-bold text-brand-orange">دسته‌بندی‌ها</p>
         <ul class="grid gap-1.5 text-sm">
-          <li><NuxtLink to="/products" class="hover:text-white">همه محصولات</NuxtLink></li>
           <li v-for="category in categories" :key="category.id">
             <NuxtLink :to="categoryPath(category.slug)" class="hover:text-white">{{ category.name }}</NuxtLink>
           </li>

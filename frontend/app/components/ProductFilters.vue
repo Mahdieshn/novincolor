@@ -82,6 +82,15 @@ function applyPrice() {
       <Label :for="`${uid}-stock`" class="cursor-pointer font-normal">فقط کالاهای موجود</Label>
     </div>
 
+    <div class="flex items-center gap-2">
+      <Checkbox
+        :id="`${uid}-featured`"
+        :model-value="filters.featured"
+        @update:model-value="(v) => update({ featured: v === true ? '1' : undefined })"
+      />
+      <Label :for="`${uid}-featured`" class="cursor-pointer font-normal">فقط محصولات منتخب</Label>
+    </div>
+
     <form class="grid gap-2" @submit.prevent="applyPrice">
       <Label>محدوده قیمت (تومان)</Label>
       <div class="flex items-center gap-2">

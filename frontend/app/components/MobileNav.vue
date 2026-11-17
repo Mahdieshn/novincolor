@@ -149,7 +149,6 @@ const tabClass = (active: boolean) => [
         <SheetDescription class="sr-only">دسته‌بندی‌ها، برندها و صفحات فروشگاه</SheetDescription>
       </SheetHeader>
       <div class="grid gap-1 px-4 pb-6">
-        <NuxtLink to="/products" class="rounded-md px-3 py-3 text-sm font-bold hover:bg-accent">همه محصولات</NuxtLink>
         <NuxtLink
           v-for="category in categories"
           :key="category.id"
