@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { Grid2x2, House, Phone, Search, ShoppingCart, User } from '@lucide/vue'
-import { Input } from '@/components/ui/input'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 
 // App-style tab bar fixed to the bottom of the screen on phones and tablets (below lg).
@@ -47,7 +46,6 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
 
 // Shared with the header's search button.
 const searchOpen = useState('search:open', () => false)
-const query = ref('')
 watch(() => route.fullPath, () => {
   menuOpen.value = false
   searchOpen.value = false
@@ -55,16 +53,10 @@ watch(() => route.fullPath, () => {
   lastScrollY = 0
 })
 
-const searchForm = ref<HTMLFormElement>()
+const searchBox = ref<{ $el: HTMLElement }>()
 // preventScroll: focusing mid slide-in animation would otherwise scroll the page sideways.
 function focusSearch() {
-  searchForm.value?.querySelector('input')?.focus({ preventScroll: true })
-}
-
-function submitSearch() {
-  const q = query.value.trim()
-  if (!q) return
-  return navigateTo({ path: '/search', query: { q } })
+  searchBox.value?.$el.querySelector('input')?.focus({ preventScroll: true })
 }
 
 const isHome = computed(() => route.path === '/')
@@ -133,12 +125,13 @@ const tabClass = (active: boolean) => [
         <SheetTitle class="pe-8 font-display text-xl font-bold text-primary">جستجو</SheetTitle>
         <SheetDescription class="sr-only">جستجوی محصولات</SheetDescription>
       </SheetHeader>
-      <form ref="searchForm" class="relative px-4" role="search" @submit.prevent="submitSearch">
-        <Input v-model="query" type="search" enterkeyhint="search" placeholder="جستجوی محصول..." aria-label="جستجو" class="h-12 rounded-full ps-12 text-base" />
-        <button type="submit" class="absolute inset-y-0 start-4 flex w-12 items-center justify-center text-muted-foreground hover:text-primary" aria-label="جستجو">
-          <Search class="size-5" />
-        </button>
-      </form>
+      <SearchBox
+        ref="searchBox"
+        inline
+        class="px-4"
+        input-class="h-12 rounded-full ps-12 text-base"
+        button-class="absolute inset-y-0 start-0 flex w-12 items-center justify-center text-muted-foreground hover:text-primary"
+      />
     </SheetContent>
   </Sheet>
 

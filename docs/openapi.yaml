@@ -750,6 +750,7 @@ paths:
           - default
           - newest
           - price
+          - relevance
         description: Default is the admin-defined order
       - name: page
         required: false
@@ -767,7 +768,9 @@ paths:
         name: q
         schema:
           type: string
-        description: Search in name, brand name, or exact SKU
+        description: Search words (all must match) in name, brand, SKU, categories,
+          descriptions and attributes. Persian-normalised; while q is set the default
+          ordering is by relevance
       tags:
       - catalog
       security:
@@ -826,6 +829,24 @@ paths:
                 items:
                   $ref: '#/components/schemas/Province'
           description: ''
+  /api/search/suggest/:
+    get:
+      operationId: search_suggest_retrieve
+      summary: Search suggestions for the search box
+      parameters:
+      - in: query
+        name: q
+        schema:
+          type: string
+        description: What the visitor has typed so far
+      tags:
+      - catalog
+      security:
+      - sessionCookie: []
+      - {}
+      responses:
+        '200':
+          description: '{products: [...], categories: [...], brands: [...]}'
 components:
   schemas:
     ActiveOrder:

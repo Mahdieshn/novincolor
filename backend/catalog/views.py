@@ -2,10 +2,13 @@ from django.db.models import Case, Count, IntegerField, OuterRef, Q, Subquery, S
 from django.db.models.functions import Coalesce
 from drf_spectacular.utils import OpenApiParameter, OpenApiResponse, extend_schema
 from rest_framework import generics
+from rest_framework.response import Response
+from rest_framework.views import APIView
 from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import AllowAny
 
 from .models import Brand, Category, Product
+from .search import apply_search, normalize, tokenize
 from .serializers import (
     BrandSerializer,
     CategorySerializer,
@@ -18,6 +21,7 @@ ORDERINGS = {
     "newest": ["-created_at", "-id"],
     "price": ["_final_price", "id"],
     "-price": ["-_final_price", "id"],
+    "relevance": ["-_score", "sort_order", "-id"],  # only chosen internally when q is set
     "bestselling": ["-is_bestseller_pinned", "_pin_order", "-_sold", "sort_order", "-id"],
 }
 
@@ -96,7 +100,7 @@ class BrandListView(generics.ListAPIView):
             "brand", {"type": "array", "items": {"type": "string"}}, style="form", explode=True,
             description="Brand slug. Repeat to select several (?brand=a&brand=b): products of any of them",
         ),
-        OpenApiParameter("q", str, description="Search in name, brand name, or exact SKU"),
+        OpenApiParameter("q", str, description="Search words (all must match) in name, brand, SKU, categories, descriptions and attributes. Persian-normalised; while q is set the default ordering is by relevance"),
         OpenApiParameter("in_stock", bool, description="1/true: only products with stock"),
         OpenApiParameter("featured", bool, description="1/true: only admin-featured products"),
         OpenApiParameter("min_price", int, description="Toman, compared with final_price"),
@@ -123,7 +127,7 @@ class ProductListView(generics.ListAPIView):
         if brands := _slug_list(params, "brand"):
             qs = qs.filter(brand__slug__in=brands)
         if q := params.get("q", "").strip():
-            qs = qs.filter(Q(name__icontains=q) | Q(sku__iexact=q) | Q(brand__name__icontains=q))
+            qs = apply_search(qs, q)
         if params.get("in_stock") in ("1", "true", "True"):
             qs = qs.filter(stock__gt=0)
         if params.get("featured") in ("1", "true", "True"):
@@ -134,6 +138,8 @@ class ProductListView(generics.ListAPIView):
             qs = qs.filter(_final_price__lte=high)
 
         ordering = params.get("ordering", "default")
+        if ordering == "default" and "_score" in qs.query.annotations:
+            ordering = "relevance"
         if ordering not in ORDERINGS:
             raise ValidationError({"ordering": f"یکی از {', '.join(ORDERINGS)}"})
         if ordering == "bestselling":
@@ -142,6 +148,35 @@ class ProductListView(generics.ListAPIView):
             qs = qs.annotate(_sold=Coalesce(_units_sold(), 0)).filter(Q(is_bestseller_pinned=True) | Q(_sold__gt=0))
             qs = qs.annotate(_pin_order=Case(When(is_bestseller_pinned=True, then="sort_order"), default=0, output_field=IntegerField()))
         return qs.distinct().order_by(*ORDERINGS[ordering])
+
+
+def _name_matches(query):
+    tokens = tokenize(query)
+    if not tokens:
+        return lambda item: False
+    return lambda item: all(t in normalize(item.name) or t in normalize(item.name).replace(" ", "") for t in tokens)
+
+
+@extend_schema(
+    tags=["catalog"],
+    summary="Search suggestions for the search box",
+    parameters=[OpenApiParameter("q", str, description="What the visitor has typed so far")],
+    responses={200: OpenApiResponse(description="{products: [...], categories: [...], brands: [...]}")},
+)
+class SearchSuggestView(APIView):
+    permission_classes = [AllowAny]
+
+    def get(self, request):
+        q = request.query_params.get("q", "").strip()
+        if not tokenize(q):
+            return Response({"products": [], "categories": [], "brands": []})
+        products = apply_search(active_products(), q).distinct().order_by("-_score", "sort_order", "-id")[:6]
+        match = _name_matches(q)
+        return Response({
+            "products": ProductListSerializer(products, many=True, context={"request": request}).data,
+            "categories": [{"name": c.name, "slug": c.slug} for c in Category.objects.all() if match(c)][:4],
+            "brands": [{"name": b.name, "slug": b.slug} for b in Brand.objects.all() if match(b)][:4],
+        })
 
 
 @extend_schema(

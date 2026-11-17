@@ -79,6 +79,9 @@ class Product(models.Model):
     )
     seo_title = models.CharField("عنوان سئو", max_length=255, blank=True)
     seo_description = models.CharField("توضیح سئو", max_length=500, blank=True)
+    # Normalised copies used only by search (see catalog/search.py); kept up to date by signals.
+    search_title = models.TextField(editable=False, blank=True, default="")
+    search_text = models.TextField(editable=False, blank=True, default="")
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -96,6 +99,15 @@ class Product(models.Model):
 
     def __str__(self):
         return self.name
+
+    def save(self, *args, **kwargs):
+        from .search import build_search_fields
+
+        self.search_title, self.search_text = build_search_fields(self)
+        update_fields = kwargs.get("update_fields")
+        if update_fields is not None:
+            kwargs["update_fields"] = {*update_fields, "search_title", "search_text"}
+        super().save(*args, **kwargs)
 
     @property
     def is_active(self):
