@@ -72,7 +72,7 @@ class ProductImageInline(admin.TabularInline):
 class ProductAdmin(admin.ModelAdmin):
     list_display = ("name", "sku", "price", "sale_price", "stock", "brand", "status", "is_featured", "is_bestseller_pinned")
     list_filter = ("status", "is_featured", "is_bestseller_pinned", "brand", "categories")
-    search_fields = ("name", "slug", "sku", "barcode")
+    search_fields = ("name", "slug", "sku", "barcode", "search_keywords")
     prepopulated_fields = {"slug": ("name",)}
     filter_horizontal = ("categories",)
     list_select_related = ("brand",)
@@ -84,6 +84,7 @@ class ProductAdmin(admin.ModelAdmin):
         ("قیمت و موجودی", {"fields": ("price", "sale_price", "stock", "sku", "barcode", "weight_grams")}),
         ("دسته‌بندی", {"fields": ("brand", "categories")}),
         ("محتوا", {"fields": ("short_description", "description", "attributes")}),
+        ("جستجو", {"fields": ("search_keywords",)}),
         ("سئو", {"fields": ("seo_title", "seo_description")}),
     )
 

@@ -1,7 +1,7 @@
 """Product search: Persian-aware normalisation, word-by-word matching and relevance ranking.
 
 Every product keeps two pre-normalised strings, rebuilt whenever it (or its brand/categories) changes:
-  search_title  name + brand + SKU          (strong matches)
+  search_title  name + brand + SKU + the admin's related words   (strong matches)
   search_text   title + categories + descriptions + attributes   (everything searchable)
 
 A query is normalised the same way and split into words. A product matches when EVERY word occurs somewhere in
@@ -65,7 +65,7 @@ def _plain(html_text) -> str:
 
 def build_search_fields(product) -> tuple[str, str]:
     """(search_title, search_text) for a saved product."""
-    title = normalize(" ".join([product.name, product.brand.name if product.brand_id else "", product.sku]))
+    title = normalize(" ".join([product.name, product.brand.name if product.brand_id else "", product.sku, product.search_keywords]))
     parts = [title]
     if product.pk:
         parts += [normalize(name) for name in product.categories.values_list("name", flat=True)]

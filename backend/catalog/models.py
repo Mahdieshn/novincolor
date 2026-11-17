@@ -79,6 +79,11 @@ class Product(models.Model):
     )
     seo_title = models.CharField("عنوان سئو", max_length=255, blank=True)
     seo_description = models.CharField("توضیح سئو", max_length=500, blank=True)
+    search_keywords = models.TextField(
+        "کلمات مرتبط", blank=True,
+        help_text="کلماتی که مشتری ممکن است به‌جای نام محصول جستجو کند؛ هر کلمه یا عبارت در یک خط یا با ویرگول جدا. "
+                  "مثلاً برای «پولیش»: واکس، براق‌کننده. مشتری با این کلمات هم این محصول را در جستجو می‌بیند.",
+    )
     # Normalised copies used only by search (see catalog/search.py); kept up to date by signals.
     search_title = models.TextField(editable=False, blank=True, default="")
     search_text = models.TextField(editable=False, blank=True, default="")

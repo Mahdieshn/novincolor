@@ -156,3 +156,22 @@ class EditDistanceTests(TestCase):
         self.assertEqual(edit_distance("پولشی", "پولیش"), 1)  # swapped neighbours
         self.assertEqual(edit_distance("پولی", "پولیش"), 1)  # missing letter
         self.assertGreater(edit_distance("رنگ", "پولیش", 1), 1)
+
+
+class RelatedWordsTests(TestCase):
+    def test_admin_keywords_find_the_product(self):
+        p = make("پولیش بدنه", "a", search_keywords="واکس، براق‌کننده\ncompound")
+        make("اسپری", "b")
+        get = lambda q: [x["slug"] for x in self.client.get("/api/products/", {"q": q}).json()["results"]]  # noqa: E731
+        self.assertEqual(get("واکس"), ["a"])
+        self.assertEqual(get("براق کننده"), ["a"])
+        self.assertEqual(get("COMPOUND"), ["a"])
+        p.search_keywords = ""
+        p.save()
+        self.assertEqual(get("واکس"), [])
+
+    def test_keyword_match_ranks_like_a_title_match(self):
+        make("افزودنی", "desc", description="مناسب واکس")
+        make("پولیش", "kw", search_keywords="واکس")
+        slugs = [x["slug"] for x in self.client.get("/api/products/", {"q": "واکس"}).json()["results"]]
+        self.assertEqual(slugs, ["kw", "desc"])
