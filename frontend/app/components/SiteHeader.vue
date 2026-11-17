@@ -96,8 +96,8 @@ function submitSearch() {
           aria-label="تغییر حالت روشن و تاریک"
           @click="toggleTheme"
         >
-          <Moon class="dark:hidden" />
-          <Sun class="hidden dark:block" />
+          <Moon class="theme-icon dark:hidden" />
+          <Sun class="theme-icon hidden dark:block" />
         </Button>
       </div>
     </div>
