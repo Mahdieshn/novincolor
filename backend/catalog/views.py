@@ -1,4 +1,4 @@
-from django.db.models import Count, OuterRef, Q, Subquery, Sum
+from django.db.models import Case, Count, IntegerField, OuterRef, Q, Subquery, Sum, When
 from django.db.models.functions import Coalesce
 from drf_spectacular.utils import OpenApiParameter, OpenApiResponse, extend_schema
 from rest_framework import generics
@@ -18,7 +18,7 @@ ORDERINGS = {
     "newest": ["-created_at", "-id"],
     "price": ["_final_price", "id"],
     "-price": ["-_final_price", "id"],
-    "bestselling": ["-_sold", "sort_order", "-id"],
+    "bestselling": ["-is_bestseller_pinned", "_pin_order", "-_sold", "sort_order", "-id"],
 }
 
 # Orders that count as a sale: paid and beyond; unpaid and cancelled orders do not.
@@ -137,8 +137,10 @@ class ProductListView(generics.ListAPIView):
         if ordering not in ORDERINGS:
             raise ValidationError({"ordering": f"یکی از {', '.join(ORDERINGS)}"})
         if ordering == "bestselling":
-            # Only products that actually sold: a zero count is no ranking.
-            qs = qs.annotate(_sold=Coalesce(_units_sold(), 0)).filter(_sold__gt=0)
+            # Admin-pinned products come first (by display order); then products that actually sold, best first.
+            # A zero sales count is no ranking, so unpinned unsold products stay out.
+            qs = qs.annotate(_sold=Coalesce(_units_sold(), 0)).filter(Q(is_bestseller_pinned=True) | Q(_sold__gt=0))
+            qs = qs.annotate(_pin_order=Case(When(is_bestseller_pinned=True, then="sort_order"), default=0, output_field=IntegerField()))
         return qs.distinct().order_by(*ORDERINGS[ordering])
 
 

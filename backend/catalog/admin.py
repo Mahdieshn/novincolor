@@ -70,17 +70,17 @@ class ProductImageInline(admin.TabularInline):
 
 @admin.register(Product)
 class ProductAdmin(admin.ModelAdmin):
-    list_display = ("name", "sku", "price", "sale_price", "stock", "brand", "status", "is_featured")
-    list_filter = ("status", "is_featured", "brand", "categories")
+    list_display = ("name", "sku", "price", "sale_price", "stock", "brand", "status", "is_featured", "is_bestseller_pinned")
+    list_filter = ("status", "is_featured", "is_bestseller_pinned", "brand", "categories")
     search_fields = ("name", "slug", "sku", "barcode")
     prepopulated_fields = {"slug": ("name",)}
     filter_horizontal = ("categories",)
     list_select_related = ("brand",)
-    list_editable = ("stock", "price", "sale_price", "is_featured")
-    actions = ["activate", "deactivate", "feature", "unfeature"]
+    list_editable = ("stock", "price", "sale_price", "is_featured", "is_bestseller_pinned")
+    actions = ["activate", "deactivate", "feature", "unfeature", "pin_bestseller", "unpin_bestseller"]
     inlines = [ProductImageInline]
     fieldsets = (
-        (None, {"fields": ("name", "slug", "status", "is_featured", "sort_order")}),
+        (None, {"fields": ("name", "slug", "status", "is_featured", "is_bestseller_pinned", "sort_order")}),
         ("قیمت و موجودی", {"fields": ("price", "sale_price", "stock", "sku", "barcode", "weight_grams")}),
         ("دسته‌بندی", {"fields": ("brand", "categories")}),
         ("محتوا", {"fields": ("short_description", "description", "attributes")}),
@@ -102,3 +102,11 @@ class ProductAdmin(admin.ModelAdmin):
     @admin.action(description="حذف از محصولات منتخب")
     def unfeature(self, request, queryset):
         self.message_user(request, f"{queryset.update(is_featured=False)} محصول از منتخب‌ها خارج شد.")
+
+    @admin.action(description="تبلیغ در پرفروش‌ترین‌ها")
+    def pin_bestseller(self, request, queryset):
+        self.message_user(request, f"{queryset.update(is_bestseller_pinned=True)} محصول به ابتدای پرفروش‌ها اضافه شد.")
+
+    @admin.action(description="حذف از تبلیغ در پرفروش‌ترین‌ها")
+    def unpin_bestseller(self, request, queryset):
+        self.message_user(request, f"{queryset.update(is_bestseller_pinned=False)} محصول از ابتدای پرفروش‌ها خارج شد.")

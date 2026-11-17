@@ -117,7 +117,7 @@ class HomeSectionAdmin(admin.ModelAdmin):
         if obj and obj.key == 'featured':
             description += ' برای انتخاب محصولات این اسلایدر، در بخش محصولات گزینهٔ «محصول منتخب» را تیک بزنید.'
         if obj and obj.key == 'bestsellers':
-            description += ' این اسلایدر خودکار است و از روی سفارش‌های پرداخت‌شده ساخته می‌شود.'
+            description += ' این اسلایدر از روی سفارش‌های پرداخت‌شده خودکار ساخته می‌شود. برای تبلیغ یک محصول، در بخش محصولات گزینهٔ «تبلیغ در پرفروش‌ترین‌ها» را تیک بزنید؛ این محصولات ابتدای لیست می‌آیند.'
         if obj and obj.key in ('categories', 'brands', 'featured', 'bestsellers', 'journal'):
             description += ' محتوای کارت‌ها و تصاویرشان از بخش محصولات، دسته‌ها، برندها و مقاله‌ها مدیریت می‌شود.'
         if obj and obj.key == 'hero':

@@ -73,6 +73,10 @@ class Product(models.Model):
         "محصول منتخب", default=False, db_index=True,
         help_text="محصولات منتخب در اسلایدر «محصولات منتخب» صفحهٔ اول نمایش داده می‌شوند (به ترتیب نمایش).",
     )
+    is_bestseller_pinned = models.BooleanField(
+        "تبلیغ در پرفروش‌ترین‌ها", default=False, db_index=True,
+        help_text="این محصول حتی بدون فروش، در ابتدای اسلایدر «پرفروش‌ترین‌ها» (به ترتیب نمایش) و پیش از محصولات پرفروش خودکار می‌آید.",
+    )
     seo_title = models.CharField("عنوان سئو", max_length=255, blank=True)
     seo_description = models.CharField("توضیح سئو", max_length=500, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
