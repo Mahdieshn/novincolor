@@ -2,10 +2,11 @@
 import type { Paginated, ProductListItem, PostListItem } from '~/types/api'
 import type { HomeSection, HomeSectionKey } from '~/types/homepage'
 
-const [{ data: home, error: homeError }, { data: categories }, { data: newest, error: productsError, refresh: refreshProducts }, { data: posts }, { data: brands }] = await Promise.all([
+const [{ data: home, error: homeError }, { data: categories }, { data: featured, error: featuredError, refresh: refreshFeatured }, { data: bestsellers }, { data: posts }, { data: brands }] = await Promise.all([
   useHomepage(),
   useCategories(),
-  useFetch<Paginated<ProductListItem>>('/api/products/', { query: { ordering: 'newest', in_stock: 1, page_size: 12 }, key: 'home:newest' }),
+  useFetch<Paginated<ProductListItem>>('/api/products/', { query: { featured: 1, in_stock: 1, page_size: 12 }, key: 'home:featured' }),
+  useFetch<Paginated<ProductListItem>>('/api/products/', { query: { ordering: 'bestselling', in_stock: 1, page_size: 12 }, key: 'home:bestsellers' }),
   useFetch<Paginated<PostListItem>>('/api/posts/', { query: { page_size: 3 }, key: 'home:posts' }),
   useBrands(),
 ])
@@ -19,11 +20,13 @@ useSeoMeta({ title: () => home.value?.seo_title, description: () => home.value?.
     <h1 v-if="!sections.hero?.items.length" class="sr-only">{{ home?.seo_title }}</h1>
     <div v-if="sections.hero?.items.length || sections.benefits?.items.length" class="space-y-5"><HomeHero v-if="sections.hero?.items.length" :section="sections.hero" /><HomeBenefits v-if="sections.benefits?.items.length" :section="sections.benefits" /></div>
     <HomeCategories v-if="sections.categories" :section="sections.categories" :categories="categories || []" />
-    <template v-if="sections.newest">
-      <HomeProductSlider v-if="newest?.results.length" :section="sections.newest" :products="newest.results" />
-      <div v-else class="rounded-3xl border bg-card p-8 text-center"><h2 class="font-display text-xl font-bold">{{ sections.newest.title }}</h2><p class="my-4 text-sm text-muted-foreground">{{ productsError ? 'دریافت محصولات با مشکل روبه‌رو شد. دوباره تلاش کنید.' : 'برای کشف محصولات و بررسی موجودی، به فروشگاه سر بزنید.' }}</p><button v-if="productsError" type="button" class="home-action" @click="refreshProducts()">تلاش دوباره</button><NuxtLink v-else to="/products" class="home-action">رفتن به فروشگاه</NuxtLink></div>
+    <template v-if="sections.featured">
+      <HomeProductSlider v-if="featured?.results.length" :section="sections.featured" :products="featured.results" />
+      <!-- No featured product picked yet: a retry card only when the request failed, otherwise the section stays hidden. -->
+      <div v-else-if="featuredError" class="rounded-3xl border bg-card p-8 text-center"><h2 class="font-display text-xl font-bold">{{ sections.featured.title }}</h2><p class="my-4 text-sm text-muted-foreground">دریافت محصولات با مشکل روبه‌رو شد. دوباره تلاش کنید.</p><button type="button" class="home-action" @click="refreshFeatured()">تلاش دوباره</button></div>
     </template>
     <HomeCollections v-if="sections.collections?.items.length" :section="sections.collections" />
+    <HomeProductSlider v-if="sections.bestsellers && bestsellers?.results.length" :section="sections.bestsellers" :products="bestsellers.results" />
     <HomeRoutine v-if="sections.routine?.items.length" :section="sections.routine" />
     <HomeBrands v-if="sections.brands" :section="sections.brands" :brands="brands || []" />
     <HomeJournal v-if="sections.journal && posts?.results.length" :section="sections.journal" :posts="posts.results.slice(0, 3)" />

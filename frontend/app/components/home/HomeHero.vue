@@ -8,7 +8,7 @@ const props = defineProps<{ section: HomeSection }>()
 const slides = computed(() => props.section.items)
 const active = ref(0)
 const sliderRoot = ref<HTMLElement | null>(null)
-const { paused, running, autoplayAvailable, toggle } = useSliderAutoplay(sliderRoot, computed(() => slides.value.length), () => move(1))
+const { running } = useSliderAutoplay(sliderRoot, computed(() => slides.value.length), () => move(1))
 const slide = computed(() => slides.value[active.value]!)
 const artwork = computed(() => banners[slide.value.image?.split('/').pop() as keyof typeof banners])
 const imageAlt = computed(() => slide.value.image_alt || `پیشنهاد نوین‌کالر، اسلاید ${formatNumber(active.value + 1)}`)
@@ -45,7 +45,7 @@ function onTouchEnd(event: TouchEvent) {
       <NuxtLink v-if="artwork && section.secondary_link_label && section.secondary_link_url" :to="section.secondary_link_url" class="hero-secondary-hotspot" :style="secondaryStyle" :aria-label="section.secondary_link_label" />
     </div>
     <div class="hero-controls">
-      <HomeSliderControls :count="slides.length" :current="active" variant="hero" loop :autoplay="autoplayAvailable" :paused="paused" :running="running" @toggle="toggle" @select="active = $event" />
+      <HomeSliderControls :count="slides.length" :current="active" variant="hero" loop :running="running" @select="active = $event" />
     </div>
     <NuxtLink v-if="!artwork && section.secondary_link_label && section.secondary_link_url" :to="section.secondary_link_url" class="hero-secondary-link">{{ section.secondary_link_label }}</NuxtLink>
   </section>

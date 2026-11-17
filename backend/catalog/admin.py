@@ -70,17 +70,17 @@ class ProductImageInline(admin.TabularInline):
 
 @admin.register(Product)
 class ProductAdmin(admin.ModelAdmin):
-    list_display = ("name", "sku", "price", "sale_price", "stock", "brand", "status")
-    list_filter = ("status", "brand", "categories")
+    list_display = ("name", "sku", "price", "sale_price", "stock", "brand", "status", "is_featured")
+    list_filter = ("status", "is_featured", "brand", "categories")
     search_fields = ("name", "slug", "sku", "barcode")
     prepopulated_fields = {"slug": ("name",)}
     filter_horizontal = ("categories",)
     list_select_related = ("brand",)
-    list_editable = ("stock", "price", "sale_price")
-    actions = ["activate", "deactivate"]
+    list_editable = ("stock", "price", "sale_price", "is_featured")
+    actions = ["activate", "deactivate", "feature", "unfeature"]
     inlines = [ProductImageInline]
     fieldsets = (
-        (None, {"fields": ("name", "slug", "status", "sort_order")}),
+        (None, {"fields": ("name", "slug", "status", "is_featured", "sort_order")}),
         ("قیمت و موجودی", {"fields": ("price", "sale_price", "stock", "sku", "barcode", "weight_grams")}),
         ("دسته‌بندی", {"fields": ("brand", "categories")}),
         ("محتوا", {"fields": ("short_description", "description", "attributes")}),
@@ -94,3 +94,11 @@ class ProductAdmin(admin.ModelAdmin):
     @admin.action(description="غیرفعال کردن محصولات انتخاب‌شده")
     def deactivate(self, request, queryset):
         self.message_user(request, f"{queryset.update(status=Product.Status.INACTIVE)} محصول غیرفعال شد.")
+
+    @admin.action(description="افزودن به محصولات منتخب")
+    def feature(self, request, queryset):
+        self.message_user(request, f"{queryset.update(is_featured=True)} محصول منتخب شد.")
+
+    @admin.action(description="حذف از محصولات منتخب")
+    def unfeature(self, request, queryset):
+        self.message_user(request, f"{queryset.update(is_featured=False)} محصول از منتخب‌ها خارج شد.")

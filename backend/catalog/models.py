@@ -69,6 +69,10 @@ class Product(models.Model):
     )
     status = models.PositiveSmallIntegerField("وضعیت", choices=Status, default=Status.ACTIVE)
     sort_order = models.IntegerField("ترتیب نمایش", default=0)
+    is_featured = models.BooleanField(
+        "محصول منتخب", default=False, db_index=True,
+        help_text="محصولات منتخب در اسلایدر «محصولات منتخب» صفحهٔ اول نمایش داده می‌شوند (به ترتیب نمایش).",
+    )
     seo_title = models.CharField("عنوان سئو", max_length=255, blank=True)
     seo_description = models.CharField("توضیح سئو", max_length=500, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)

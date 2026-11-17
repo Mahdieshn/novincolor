@@ -1,4 +1,4 @@
-from django.db.models import Count, Q
+from django.db.models import Count, OuterRef, Q, Subquery, Sum
 from django.db.models.functions import Coalesce
 from drf_spectacular.utils import OpenApiParameter, OpenApiResponse, extend_schema
 from rest_framework import generics
@@ -18,7 +18,20 @@ ORDERINGS = {
     "newest": ["-created_at", "-id"],
     "price": ["_final_price", "id"],
     "-price": ["-_final_price", "id"],
+    "bestselling": ["-_sold", "sort_order", "-id"],
 }
+
+# Orders that count as a sale: paid and beyond; unpaid and cancelled orders do not.
+SOLD_STATUSES = ("paid", "processing", "shipped")
+
+
+def _units_sold():
+    from orders.models import OrderItem
+
+    return Subquery(
+        OrderItem.objects.filter(product=OuterRef("pk"), order__status__in=SOLD_STATUSES)
+        .order_by().values("product").annotate(total=Sum("quantity")).values("total")
+    )
 
 
 def _int_param(params, name):
@@ -85,6 +98,7 @@ class BrandListView(generics.ListAPIView):
         ),
         OpenApiParameter("q", str, description="Search in name, brand name, or exact SKU"),
         OpenApiParameter("in_stock", bool, description="1/true: only products with stock"),
+        OpenApiParameter("featured", bool, description="1/true: only admin-featured products"),
         OpenApiParameter("min_price", int, description="Toman, compared with final_price"),
         OpenApiParameter("max_price", int, description="Toman, compared with final_price"),
         OpenApiParameter("ordering", str, enum=list(ORDERINGS), description="Default is the admin-defined order"),
@@ -112,6 +126,8 @@ class ProductListView(generics.ListAPIView):
             qs = qs.filter(Q(name__icontains=q) | Q(sku__iexact=q) | Q(brand__name__icontains=q))
         if params.get("in_stock") in ("1", "true", "True"):
             qs = qs.filter(stock__gt=0)
+        if params.get("featured") in ("1", "true", "True"):
+            qs = qs.filter(is_featured=True)
         if (low := _int_param(params, "min_price")) is not None:
             qs = qs.filter(_final_price__gte=low)
         if (high := _int_param(params, "max_price")) is not None:
@@ -120,6 +136,9 @@ class ProductListView(generics.ListAPIView):
         ordering = params.get("ordering", "default")
         if ordering not in ORDERINGS:
             raise ValidationError({"ordering": f"یکی از {', '.join(ORDERINGS)}"})
+        if ordering == "bestselling":
+            # Only products that actually sold: a zero count is no ranking.
+            qs = qs.annotate(_sold=Coalesce(_units_sold(), 0)).filter(_sold__gt=0)
         return qs.distinct().order_by(*ORDERINGS[ordering])
 
 

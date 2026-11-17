@@ -1,4 +1,4 @@
-export type HomeSectionKey = 'hero' | 'benefits' | 'categories' | 'newest' | 'collections' | 'routine' | 'brands' | 'journal' | 'faq' | 'consultation'
+export type HomeSectionKey = 'hero' | 'benefits' | 'categories' | 'featured' | 'bestsellers' | 'collections' | 'routine' | 'brands' | 'journal' | 'faq' | 'consultation'
 
 export interface HomeStep {
   id: number

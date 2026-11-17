@@ -122,6 +122,33 @@ class CatalogAPITests(TestCase):
         self.assertEqual(self.slugs(self.get("/api/products/", ordering="price")), ["spray-black", "پولیش-زبر"])
         self.assertEqual(self.slugs(self.get("/api/products/", ordering="-price")), ["پولیش-زبر", "spray-black"])
 
+    def test_featured_filter(self):
+        self.assertEqual(self.get("/api/products/", featured=1).json()["count"], 0)
+        Product.objects.filter(slug="spray-black").update(is_featured=True)
+        self.assertEqual(self.slugs(self.get("/api/products/", featured=1)), ["spray-black"])
+        self.assertEqual(self.get("/api/products/").json()["count"], 2)
+
+    def test_bestselling_ranks_by_units_sold_in_paid_orders_only(self):
+        from accounts.models import User
+        from orders.models import Order, OrderItem
+
+        user = User.objects.create(phone="09120000000")
+        spray, polish = Product.objects.get(slug="spray-black"), Product.objects.get(slug="پولیش-زبر")
+
+        def order(status, product, quantity):
+            o = Order.objects.create(
+                user=user, phone=user.phone, first_name="a", last_name="b", province="p", city="c",
+                address="a", postal_code="1234567890", subtotal=1, total=1, status=status,
+            )
+            OrderItem.objects.create(order=o, product=product, name=product.name, unit_price=1, quantity=quantity)
+
+        self.assertEqual(self.get("/api/products/", ordering="bestselling").json()["count"], 0)
+        order("paid", spray, 1)
+        order("shipped", polish, 3)
+        order("cancelled", spray, 50)
+        order("pending_payment", spray, 50)
+        self.assertEqual(self.slugs(self.get("/api/products/", ordering="bestselling")), ["پولیش-زبر", "spray-black"])
+
     def test_bad_params_return_400(self):
         self.assertEqual(self.get("/api/products/", ordering="x").status_code, 400)
         self.assertEqual(self.get("/api/products/", min_price="abc").status_code, 400)

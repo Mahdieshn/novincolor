@@ -114,7 +114,11 @@ class HomeSectionAdmin(admin.ModelAdmin):
         description = 'متن‌ها و پیوندها را ویرایش کنید و ذخیره را بزنید. برای حذف موقت یک بخش، گزینهٔ نمایش در سایت را بردارید.'
         if obj and obj.key == 'routine':
             description += ' برای ویرایش مراحل هر راهنما، روی پیوند «تغییر» کنار همان آیتم کلیک کنید.'
-        if obj and obj.key in ('categories', 'brands', 'newest', 'journal'):
+        if obj and obj.key == 'featured':
+            description += ' برای انتخاب محصولات این اسلایدر، در بخش محصولات گزینهٔ «محصول منتخب» را تیک بزنید.'
+        if obj and obj.key == 'bestsellers':
+            description += ' این اسلایدر خودکار است و از روی سفارش‌های پرداخت‌شده ساخته می‌شود.'
+        if obj and obj.key in ('categories', 'brands', 'featured', 'bestsellers', 'journal'):
             description += ' محتوای کارت‌ها و تصاویرشان از بخش محصولات، دسته‌ها، برندها و مقاله‌ها مدیریت می‌شود.'
         if obj and obj.key == 'hero':
             description = 'نوشته‌های اسلایدر داخل تصویر بنر هستند؛ برای تغییر آن‌ها، بنر جدید بارگذاری کنید. برای هر اسلاید، تصویر، توضیح تصویر، پیوند، ترتیب و وضعیت نمایش را تنظیم کنید. توضیح تصویر برای دسترس‌پذیری است و روی بنر نمایش داده نمی‌شود.'
