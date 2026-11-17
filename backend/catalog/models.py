@@ -1,6 +1,8 @@
 from django.core.exceptions import ValidationError
 from django.db import models
 
+from .icons import normalize_icon_name
+
 
 class Category(models.Model):
     name = models.CharField("نام", max_length=200)
@@ -8,6 +10,11 @@ class Category(models.Model):
     legacy_id = models.PositiveIntegerField(null=True, blank=True, unique=True, editable=False)
     sort_order = models.PositiveIntegerField("ترتیب", default=0)
     image = models.ImageField("تصویر", upload_to="categories/", null=True, blank=True)
+    icon = models.CharField(
+        "نام آیکون Lucide", max_length=80, blank=True, default="paintbrush",
+        validators=[normalize_icon_name],
+        help_text="نام انگلیسی مانند spray-can؛ هنگام ذخیره، آیکون دریافت می‌شود. برای حذف آیکون این فیلد را خالی کنید. تصویر دسته بر آیکون اصلی کارت اولویت دارد.",
+    )
     seo_title = models.CharField("عنوان سئو", max_length=255, blank=True)
     seo_description = models.CharField("توضیح سئو", max_length=500, blank=True)
 

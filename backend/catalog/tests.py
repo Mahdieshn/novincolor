@@ -5,6 +5,7 @@ from django.test import TestCase
 from .models import Brand, Category, Product
 
 
+
 def make_product(**kwargs):
     data = {"name": "پولیش", "slug": "polish", "price": 920000}
     data.update(kwargs)

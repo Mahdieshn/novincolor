@@ -1029,6 +1029,17 @@ components:
           type: string
           nullable: true
           readOnly: true
+        icon:
+          type: string
+          title: نام آیکون Lucide
+          description: نام انگلیسی مانند spray-can؛ هنگام ذخیره، آیکون دریافت می‌شود.
+            برای حذف آیکون این فیلد را خالی کنید. تصویر دسته بر آیکون اصلی کارت اولویت
+            دارد.
+          maxLength: 80
+        icon_url:
+          type: string
+          nullable: true
+          readOnly: true
         product_count:
           type: integer
           readOnly: true
@@ -1041,6 +1052,7 @@ components:
           title: توضیح سئو
           maxLength: 500
       required:
+      - icon_url
       - id
       - image
       - name

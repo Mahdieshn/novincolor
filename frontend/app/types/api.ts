@@ -39,6 +39,8 @@ export interface CategoryRef {
 
 export interface Category extends CategoryRef {
   image: string | null
+  icon: string
+  icon_url: string | null
   product_count: number // active products only
   seo_title: string // may be ""
   seo_description: string // may be ""

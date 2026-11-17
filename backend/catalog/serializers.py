@@ -2,6 +2,7 @@ from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
 from .models import Brand, Category, Product, ProductImage
+from .icons import stored_icon_url
 
 
 class ImageUrlMixin(serializers.Serializer):
@@ -14,10 +15,15 @@ class ImageUrlMixin(serializers.Serializer):
 
 class CategorySerializer(ImageUrlMixin, serializers.ModelSerializer):
     product_count = serializers.IntegerField(read_only=True)
+    icon_url = serializers.SerializerMethodField()
+
+    @extend_schema_field(serializers.CharField(allow_null=True))
+    def get_icon_url(self, obj):
+        return stored_icon_url(obj.icon)
 
     class Meta:
         model = Category
-        fields = ["id", "name", "slug", "image", "product_count", "seo_title", "seo_description"]
+        fields = ["id", "name", "slug", "image", "icon", "icon_url", "product_count", "seo_title", "seo_description"]
 
 
 class BrandSerializer(ImageUrlMixin, serializers.ModelSerializer):

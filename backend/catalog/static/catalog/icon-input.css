@@ -1,0 +1,6 @@
+.category-icon-input { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.category-icon-input input { width: 210px; }
+.category-icon-input .category-icon-preview { padding: 8px; background: #fff; border: 1px solid var(--border-color, #ccc); border-radius: 8px; }
+.category-icon-input [hidden] { display: none; }
+.category-icon-status { flex-basis: 100%; color: var(--body-quiet-color, #666); }
+.category-icon-status[data-error] { color: var(--error-fg, #ba2121); }

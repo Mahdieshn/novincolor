@@ -2,6 +2,10 @@
 
 Newest first. Every change to a response shape, a URL, a parameter or a status code is listed here, and `openapi.yaml` is regenerated in the same commit. Entries are marked **breaking** when existing frontend code must change.
 
+## 2026-11-17
+
+- `GET /api/categories/` adds `icon` (Lucide kebab-case name, empty when disabled) and `icon_url` (cached SVG media URL, or `null` when no file is available). The public endpoint never downloads icons. Staff enter any Lucide icon name in the category form; preview and form validation fetch that individual SVG from the official Lucide repository and reuse the local media file thereafter. Existing images retain priority over the main card icon.
+
 ## 2026-11-16
 
 - New: `GET /api/homepage/` returns homepage SEO and active sections with editable copy, internal links, ordered active items, uploaded media URLs and ordered care-guide steps. Staff manage this through «تنظیمات صفحهٔ اول» and «بخش‌های صفحهٔ اول» in Django admin. The initial content and eight images are installed by pages migrations; future edits do not require a frontend deployment. Public writes are not allowed.

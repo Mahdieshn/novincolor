@@ -177,6 +177,8 @@ set DATABASE_URL=sqlite:///:memory:
 
 ## Useful commands
 
+Category icons: enter a Lucide name such as `spray-can` in the category admin and use «دریافت آیکون» to preview it. Saving also fetches the icon if needed. Only requested SVGs are cached under `media/catalog-icons/`; repeat selections work without a network request. Blank names disable the icon. Keep media storage persistent across deployments. For existing categories, after migrations run `python manage.py sync_category_icons` from `backend/` to fetch their currently selected icons (safe to repeat). Downloads require server access to `raw.githubusercontent.com`; customers only load files from this site's media storage. Lucide/Feather license notices are retained in downloaded SVGs.
+
 ```bash
 # backend (from backend/)
 .venv\Scripts\python manage.py makemigrations
