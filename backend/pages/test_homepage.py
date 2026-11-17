@@ -72,7 +72,7 @@ class HomepageAdminTests(TestCase):
         hero = HomeSection.objects.get(key='hero')
         response = self.client.get(f'/admin/pages/homesection/{hero.pk}/change/')
         self.assertContains(response, 'type="file"')
-        self.assertContains(response, '/media/homepage/initial/hero-car.webp')
+        self.assertContains(response, '/media/homepage/initial/hero-car-banner.webp')
         guide = HomeItem.objects.filter(section__key='routine').first()
         response = self.client.get(f'/admin/pages/homeitem/{guide.pk}/change/')
         self.assertContains(response, 'steps-TOTAL_FORMS')

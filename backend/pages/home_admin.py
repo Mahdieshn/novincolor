@@ -17,9 +17,19 @@ def configure_item_form(form, key):
     for name, label in labels.get(key, {}).items():
         if name in form.base_fields:
             form.base_fields[name].label = label
+    if key == 'hero':
+        for name in ('title', 'accent', 'eyebrow', 'description', 'caption', 'note'):
+            if name in form.base_fields:
+                form.base_fields[name].help_text = 'متن جایگزین و اطلاعات اسلاید؛ برای تغییر نوشته‌های قابل مشاهده، تصویر بنر را هم جایگزین کنید.'
+        if 'image' in form.base_fields:
+            form.base_fields['image'].help_text = 'بنر کامل همراه نوشته‌ها و طراحی نهایی، ترجیحاً ۲۴۹۶×۱۲۷۶ پیکسل. تصویر در موبایل بدون برش نمایش داده می‌شود. کل بنر به پیوند دکمه متصل است.'
     if key == 'collections' and 'title' in form.base_fields:
         form.base_fields['title'].widget = forms.Textarea(attrs={'rows': 2, 'cols': 60})
-        form.base_fields['title'].help_text = 'برای نمایش عنوان در دو خط، کلید Enter را بزنید.'
+        for name in ('title', 'eyebrow', 'badge', 'link_label'):
+            if name in form.base_fields:
+                form.base_fields[name].help_text = 'اطلاعات و متن جایگزین بنر؛ برای تغییر نوشته‌های روی تصویر، فایل بنر را هم جایگزین کنید.'
+        if 'image' in form.base_fields:
+            form.base_fields['image'].help_text = 'بنر کامل همراه نوشته‌ها و طراحی نهایی، ترجیحاً ۱۲۲۸×۷۰۰ پیکسل. در موبایل بدون برش نمایش داده می‌شود و کل تصویر به پیوند بنر متصل است.'
 
 
 class HomeStepInline(admin.StackedInline):
@@ -108,6 +118,10 @@ class HomeSectionAdmin(admin.ModelAdmin):
             description += ' برای ویرایش مراحل هر راهنما، روی پیوند «تغییر» کنار همان آیتم کلیک کنید.'
         if obj and obj.key in ('categories', 'brands', 'newest', 'journal'):
             description += ' محتوای کارت‌ها و تصاویرشان از بخش محصولات، دسته‌ها، برندها و مقاله‌ها مدیریت می‌شود.'
+        if obj and obj.key == 'hero':
+            description += ' نوشته‌های اسلایدر داخل تصویر بنر هستند؛ تغییر متن‌ها در این فرم، نوشته‌های روی تصویر را تغییر نمی‌دهد. برای تغییر ظاهر، بنر جدید بارگذاری کنید.'
+        if obj and obj.key == 'collections':
+            description += ' نوشته‌های بنرها داخل تصویر هستند. برای تغییر ظاهر یا نوشته‌های روی بنر، تصویر کامل جدید بارگذاری کنید. عنوان، توضیح تصویر و پیوند را هم متناسب با آن به‌روز کنید.'
         return [(None, {'fields': self.get_fields(request, obj), 'description': description})]
 
     def has_add_permission(self, request):

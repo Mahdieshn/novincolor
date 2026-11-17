@@ -1,0 +1,32 @@
+{
+  "hero-car-banner.webp": {
+    "width": 1248,
+    "height": 638,
+    "secondary": {
+      "left": 67.03725961538461,
+      "top": 63.244514106583075,
+      "width": 12.01171875,
+      "height": 9.09090909090909
+    }
+  },
+  "care-essentials-banner.webp": {
+    "width": 1248,
+    "height": 638,
+    "secondary": {
+      "left": 67.37154447115384,
+      "top": 63.244514106583075,
+      "width": 12.01171875,
+      "height": 9.09090909090909
+    }
+  },
+  "hero-paint-banner.webp": {
+    "width": 1248,
+    "height": 638,
+    "secondary": {
+      "left": 68.45703125,
+      "top": 63.244514106583075,
+      "width": 12.01171875,
+      "height": 9.09090909090909
+    }
+  }
+}
