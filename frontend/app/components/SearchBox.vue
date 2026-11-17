@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Search } from '@lucide/vue'
+import { Search, X } from '@lucide/vue'
 import { onClickOutside, useDebounceFn } from '@vueuse/core'
 import { Input } from '@/components/ui/input'
 import type { ProductListItem } from '~/types/api'
@@ -64,6 +64,13 @@ const rows = computed<Row[]>(() => {
 const count = computed(() => rows.value.length + 1)
 const showPanel = computed(() => open.value && term.value.length >= 2 && suggestions.value !== null)
 
+function clear() {
+  query.value = ''
+  suggestions.value = null
+  close()
+  root.value?.querySelector('input')?.focus()
+}
+
 function close() {
   open.value = false
   active.value = -1
@@ -102,36 +109,49 @@ watch(() => route.fullPath, close)
 
 <template>
   <div ref="root" class="relative" @focusout="onFocusOut">
-    <form role="search" class="relative" @submit.prevent="submit">
-      <Input
-        v-model="query"
-        type="search"
-        role="combobox"
-        autocomplete="off"
-        enterkeyhint="search"
-        placeholder="جستجوی محصول..."
-        aria-label="جستجو"
-        aria-autocomplete="list"
-        :aria-expanded="showPanel"
-        :aria-controls="`${uid}-list`"
-        :aria-activedescendant="active >= 0 ? `${uid}-opt-${active}` : undefined"
-        :class="inputClass"
-        @focus="open = true"
-        @input="open = true"
-        @keydown="onKeydown"
-      />
-      <button type="submit" :class="buttonClass" aria-label="جستجو">
-        <Search class="size-5" />
-      </button>
-    </form>
+    <div class="flex items-center gap-2">
+      <slot name="leading" />
+      <form role="search" class="relative min-w-0 flex-1" @submit.prevent="submit">
+        <Input
+          v-model="query"
+          type="search"
+          role="combobox"
+          autocomplete="off"
+          enterkeyhint="search"
+          placeholder="جستجوی محصول..."
+          aria-label="جستجو"
+          aria-autocomplete="list"
+          :aria-expanded="showPanel"
+          :aria-controls="`${uid}-list`"
+          :aria-activedescendant="active >= 0 ? `${uid}-opt-${active}` : undefined"
+          :class="[inputClass, 'pe-10 [&::-webkit-search-cancel-button]:appearance-none']"
+          @focus="open = true"
+          @input="open = true"
+          @keydown="onKeydown"
+        />
+        <button type="submit" :class="buttonClass" aria-label="جستجو">
+          <Search class="size-5" />
+        </button>
+        <!-- Our own clear button (the browser's native one is hidden above): same look in every browser. -->
+        <button
+          v-if="query"
+          type="button"
+          class="absolute inset-y-0 end-0 flex w-10 items-center justify-center opacity-60 hover:opacity-100"
+          aria-label="پاک کردن"
+          @click="clear"
+        >
+          <X class="size-4" />
+        </button>
+      </form>
+    </div>
 
     <ul
       v-if="showPanel"
       :id="`${uid}-list`"
       role="listbox"
       aria-label="پیشنهادهای جستجو"
-      class="z-50 max-h-[70dvh] overflow-y-auto rounded-xl border bg-popover text-start text-popover-foreground shadow-lg"
-      :class="inline ? 'mt-3' : 'absolute inset-x-0 top-full mt-2'"
+      class="z-50 overflow-y-auto overscroll-contain rounded-xl border bg-popover text-start text-popover-foreground shadow-lg"
+      :class="inline ? 'mt-3 max-h-[calc(100dvh-10rem)]' : 'absolute inset-x-0 top-full mt-2 max-h-[70dvh]'"
     >
       <li
         v-for="(row, i) in rows"

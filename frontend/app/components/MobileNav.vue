@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Grid2x2, House, Phone, Search, ShoppingCart, User } from '@lucide/vue'
+import { ArrowRight, Grid2x2, House, Phone, Search, ShoppingCart, User } from '@lucide/vue'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 
 // App-style tab bar fixed to the bottom of the screen on phones and tablets (below lg).
@@ -120,18 +120,23 @@ const tabClass = (active: boolean) => [
   </nav>
 
   <Sheet v-model:open="searchOpen">
-    <SheetContent side="bottom" class="rounded-t-2xl pb-[calc(env(safe-area-inset-bottom)+1rem)]" @open-auto-focus.prevent="focusSearch">
-      <SheetHeader>
-        <SheetTitle class="pe-8 font-display text-xl font-bold text-primary">جستجو</SheetTitle>
-        <SheetDescription class="sr-only">جستجوی محصولات</SheetDescription>
-      </SheetHeader>
+    <!-- Anchored to the top: the field stays put and the suggestions grow downward (a bottom sheet would jump up as they arrive). -->
+    <SheetContent side="top" :show-close="false" class="max-h-dvh rounded-b-2xl pb-4 pt-[calc(env(safe-area-inset-top)+1rem)]" @open-auto-focus.prevent="focusSearch">
+      <SheetTitle class="sr-only">جستجو</SheetTitle>
+      <SheetDescription class="sr-only">جستجوی محصولات</SheetDescription>
       <SearchBox
         ref="searchBox"
         inline
         class="px-4"
         input-class="h-12 rounded-full ps-12 text-base"
         button-class="absolute inset-y-0 start-0 flex w-12 items-center justify-center text-muted-foreground hover:text-primary"
-      />
+      >
+        <template #leading>
+          <button type="button" class="flex size-10 shrink-0 items-center justify-center rounded-full hover:bg-accent" aria-label="بازگشت" @click="searchOpen = false">
+            <ArrowRight class="size-5" />
+          </button>
+        </template>
+      </SearchBox>
     </SheetContent>
   </Sheet>
 
