@@ -1,13 +1,16 @@
 <script setup lang="ts">
-import { ChevronLeft, ChevronRight } from '@lucide/vue'
+import { ChevronLeft, ChevronRight, Pause, Play } from '@lucide/vue'
 
 const props = withDefaults(defineProps<{
   count: number
   current: number
   variant?: 'hero' | 'products'
   loop?: boolean
+  autoplay?: boolean
+  paused?: boolean
+  running?: boolean
 }>(), { variant: 'products', loop: false })
-const emit = defineEmits<{ select: [index: number] }>()
+const emit = defineEmits<{ select: [index: number]; toggle: [] }>()
 function move(step: number) {
   const next = props.current + step
   emit('select', props.loop ? (next + props.count) % props.count : Math.max(0, Math.min(next, props.count - 1)))
@@ -16,12 +19,13 @@ function move(step: number) {
 
 <template>
   <div v-if="count > 1" class="slider-controls" :class="`slider-controls--${variant}`" role="group" aria-label="کنترل اسلایدر" dir="rtl" @keydown.left.prevent="move(1)" @keydown.right.prevent="move(-1)">
+    <button v-if="autoplay" type="button" class="slider-arrow" data-autoplay-toggle :aria-label="paused ? 'ادامه پخش خودکار' : 'توقف پخش خودکار'" @click="emit('toggle')"><component :is="paused ? Play : Pause" aria-hidden="true" class="size-4" /></button>
     <button type="button" class="slider-arrow" aria-label="اسلاید قبلی" :disabled="!loop && current === 0" @click="move(-1)"><ChevronRight aria-hidden="true" class="size-5" /></button>
     <div class="slider-dots" role="group" aria-label="انتخاب اسلاید">
       <button v-for="index in count" :key="index" type="button" class="slider-dot" :class="{ active: current === index - 1 }" :aria-label="`نمایش اسلاید ${formatNumber(index)}`" :aria-current="current === index - 1 ? 'true' : undefined" @click="emit('select', index - 1)" />
     </div>
     <button type="button" class="slider-arrow" aria-label="اسلاید بعدی" :disabled="!loop && current === count - 1" @click="move(1)"><ChevronLeft aria-hidden="true" class="size-5" /></button>
-    <span class="sr-only" aria-live="polite" aria-atomic="true">اسلاید {{ formatNumber(current + 1) }} از {{ formatNumber(count) }}</span>
+    <span class="sr-only" :aria-live="running ? 'off' : 'polite'" aria-atomic="true">اسلاید {{ formatNumber(current + 1) }} از {{ formatNumber(count) }}</span>
   </div>
 </template>
 
@@ -35,8 +39,8 @@ function move(step: number) {
 .slider-controls--hero .slider-arrow:active { background: #ffffff25; }
 .slider-arrow:disabled { opacity: .3; cursor: default; }
 .slider-dots { display: flex; align-items: center; gap: 0; min-width: 0; overflow-x: auto; padding: 4px; }
-.slider-dot { display: grid; place-items: center; flex: 0 0 24px; width: 24px; height: 36px; padding: 0; border-radius: 999px; cursor: pointer; background: transparent; }
-.slider-dot::after { content: ''; width: 8px; height: 8px; border-radius: 999px; background: var(--dot-muted); transition: width .25s, background .25s; }
+.slider-dot { position: relative; display: grid; place-items: center; flex: 0 0 24px; width: 24px; height: 36px; padding: 0; border-radius: 999px; cursor: pointer; background: transparent; }
+.slider-dot::after { content: ''; position: absolute; width: 8px; height: 8px; border-radius: 999px; background: var(--dot-muted); transition: width .25s, background .25s; }
 .slider-dot.active { flex-basis: 40px; width: 40px; }
 .slider-dot.active::after { width: var(--dot-width); background: var(--dot-active); }
 .slider-dot:not(.active):hover::after { background: var(--dot-active); }

@@ -13,6 +13,8 @@ const pages = computed(() => {
   return groups
 })
 const pageCount = computed(() => pages.value.length)
+const sliderRoot = ref<HTMLElement | null>(null)
+const { paused, running, autoplayAvailable, toggle } = useSliderAutoplay(sliderRoot, pageCount, () => goTo((page.value + 1) % pageCount.value))
 function goTo(index: number) { page.value = Math.max(0, Math.min(index, pageCount.value - 1)) }
 watch(pageCount, () => goTo(page.value))
 let observer: ResizeObserver | undefined
@@ -47,7 +49,7 @@ function onTouchEnd(event: TouchEvent) {
 </script>
 
 <template>
-  <section aria-labelledby="newest-title" aria-roledescription="کاروسل" class="slider-section rounded-[2rem] p-5 sm:p-8 lg:p-10">
+  <section ref="sliderRoot" aria-labelledby="newest-title" aria-roledescription="کاروسل" class="slider-section rounded-[2rem] p-5 sm:p-8 lg:p-10">
     <div class="mb-7 flex flex-wrap items-end justify-between gap-4">
       <div><p class="home-eyebrow">{{ section.eyebrow }}</p><h2 id="newest-title" class="home-title">{{ section.title }} <Sparkles class="inline size-5 text-brand-orange" /></h2><p class="mt-2 text-sm text-muted-foreground">{{ section.description }}</p></div>
       <NuxtLink v-if="section.link_label && section.link_url" :to="section.link_url" class="inline-flex items-center gap-2 text-sm font-bold text-primary">{{ section.link_label }} <ArrowLeft class="size-4" /></NuxtLink>
@@ -60,7 +62,7 @@ function onTouchEnd(event: TouchEvent) {
       </div>
     </div>
     <div v-if="pageCount > 1" class="mt-6">
-      <HomeSliderControls :count="pageCount" :current="page" @select="goTo" />
+      <HomeSliderControls :count="pageCount" :current="page" :autoplay="autoplayAvailable" :paused="paused" :running="running" @toggle="toggle" @select="goTo" />
     </div>
   </section>
 </template>

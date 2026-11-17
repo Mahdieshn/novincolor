@@ -7,6 +7,8 @@ import { NuxtLink } from '#components'
 const props = defineProps<{ section: HomeSection }>()
 const slides = computed(() => props.section.items)
 const active = ref(0)
+const sliderRoot = ref<HTMLElement | null>(null)
+const { paused, running, autoplayAvailable, toggle } = useSliderAutoplay(sliderRoot, computed(() => slides.value.length), () => move(1))
 const slide = computed(() => slides.value[active.value]!)
 const artwork = computed(() => banners[slide.value.image?.split('/').pop() as keyof typeof banners])
 const imageAlt = computed(() => slide.value.image_alt || `پیشنهاد نوین‌کالر، اسلاید ${formatNumber(active.value + 1)}`)
@@ -33,7 +35,7 @@ function onTouchEnd(event: TouchEvent) {
 </script>
 
 <template>
-  <section class="home-hero" aria-label="پیشنهادهای نوین‌کالر" aria-roledescription="اسلایدر">
+  <section ref="sliderRoot" class="home-hero" aria-label="پیشنهادهای نوین‌کالر" aria-roledescription="اسلایدر">
     <h1 class="sr-only">{{ section.title || 'رنگ و محصولات مراقبت خودرو از نوین‌کالر' }}</h1>
     <div class="hero-artwork" @touchstart.passive="onTouchStart" @touchend.passive="onTouchEnd" @touchcancel="touchStart = undefined">
       <component :is="slide.link_url ? NuxtLink : 'div'" :to="slide.link_url || undefined" class="hero-image-link" :aria-label="slide.link_url ? imageAlt : undefined">
@@ -43,7 +45,7 @@ function onTouchEnd(event: TouchEvent) {
       <NuxtLink v-if="artwork && section.secondary_link_label && section.secondary_link_url" :to="section.secondary_link_url" class="hero-secondary-hotspot" :style="secondaryStyle" :aria-label="section.secondary_link_label" />
     </div>
     <div class="hero-controls">
-      <HomeSliderControls :count="slides.length" :current="active" variant="hero" loop @select="active = $event" />
+      <HomeSliderControls :count="slides.length" :current="active" variant="hero" loop :autoplay="autoplayAvailable" :paused="paused" :running="running" @toggle="toggle" @select="active = $event" />
     </div>
     <NuxtLink v-if="!artwork && section.secondary_link_label && section.secondary_link_url" :to="section.secondary_link_url" class="hero-secondary-link">{{ section.secondary_link_label }}</NuxtLink>
   </section>
