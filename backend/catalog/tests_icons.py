@@ -1,9 +1,13 @@
 import tempfile
 from unittest.mock import patch
 from urllib.error import HTTPError, URLError
+from xml.etree import ElementTree as ET
+from pathlib import Path
 
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
+from django.core.files.base import ContentFile
+from django.core.files.storage import default_storage
 from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 
@@ -67,6 +71,26 @@ class CategoryIconTests(TestCase):
             with self.subTest(data=data[:60]), self.assertRaises(ValidationError):
                 sanitize_svg(data)
         self.assertIn(b"Lucide", sanitize_svg(SVG))
+
+    def test_generated_svg_is_valid_xml_and_preserves_license(self):
+        root = ET.fromstring(sanitize_svg(SVG))
+        license_text = Path(__file__).with_name("lucide-LICENSE.txt").read_text(encoding="utf-8")
+        self.assertEqual(root.find("{http://www.w3.org/2000/svg}metadata").text, f"Lucide Icons\n{license_text}")
+        self.assertIsNotNone(root.find("{http://www.w3.org/2000/svg}path"))
+
+    @patch("catalog.icons.build_opener")
+    def test_cached_legacy_svg_is_repaired_without_download(self, opener):
+        license_text = Path(__file__).with_name("lucide-LICENSE.txt").read_text(encoding="utf-8")
+        legacy = f"<!-- Lucide Icons\n{license_text}\n-->\n".encode() + SVG
+        path = "catalog-icons/droplets.svg"
+        default_storage.save(path, ContentFile(legacy))
+        with self.assertRaises(ET.ParseError):
+            ET.fromstring(legacy)
+        self.assertEqual(ensure_icon("droplets"), f"/media/{path}")
+        with default_storage.open(path, "rb") as repaired:
+            root = ET.fromstring(repaired.read())
+        self.assertIsNotNone(root.find("{http://www.w3.org/2000/svg}path"))
+        opener.assert_not_called()
 
     @patch("catalog.icons.build_opener")
     def test_not_found_and_network_errors_are_readable(self, opener):
