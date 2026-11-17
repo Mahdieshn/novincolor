@@ -545,7 +545,8 @@ paths:
     get:
       operationId: orders_active_retrieve
       description: Signed-in customer's newest order that is awaiting payment, paid,
-        or being prepared/sent. Returns null when none exists.
+        or being prepared, or shipped less than 3 days ago. Returns null when none
+        exists.
       summary: My latest active order
       tags:
       - orders

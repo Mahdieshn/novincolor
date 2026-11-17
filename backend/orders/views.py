@@ -1,5 +1,6 @@
 from datetime import timedelta
 
+from django.db.models import Q
 from django.http import Http404
 from django.utils import timezone
 from drf_spectacular.utils import OpenApiParameter, OpenApiResponse, extend_schema
@@ -131,23 +132,23 @@ class OrderListView(ListAPIView):
         return Order.objects.filter(user=self.request.user).prefetch_related("items")
 
 
+SHIPPED_ACTIVE_FOR = timedelta(days=3)
+
+
 @extend_schema(
     tags=["orders"],
     summary="My latest active order",
-    description="Signed-in customer's newest order that is awaiting payment, paid, or being prepared/sent. Returns null when none exists.",
+    description="Signed-in customer's newest order that is awaiting payment, paid, or being prepared, or shipped less than 3 days ago. Returns null when none exists.",
     responses={200: ActiveOrderSerializer},
 )
 @api_view(["GET"])
 @permission_classes([IsAuthenticated])
 def active_order(request):
-    active_statuses = [
-        Order.Status.PENDING_PAYMENT,
-        Order.Status.PAID,
-        Order.Status.PROCESSING,
-        Order.Status.SHIPPED,
-    ]
+    # Nothing tells us when the post office delivers, so a shipped order stays "in progress" for a few days only.
+    recently_shipped = Q(status=Order.Status.SHIPPED, shipped_at__gte=timezone.now() - SHIPPED_ACTIVE_FOR)
+    before_shipping = Q(status__in=[Order.Status.PENDING_PAYMENT, Order.Status.PAID, Order.Status.PROCESSING])
     order = (
-        Order.objects.filter(user=request.user, status__in=active_statuses)
+        Order.objects.filter(Q(user=request.user) & (before_shipping | recently_shipped))
         .prefetch_related("items")
         .first()
     )

@@ -2,6 +2,10 @@
 
 Newest first. Every change to a response shape, a URL, a parameter or a status code is listed here, and `openapi.yaml` is regenerated in the same commit. Entries are marked **breaking** when existing frontend code must change.
 
+## 2026-11-18
+
+- New: `GET /api/orders/active/` returns `{order: OrderSummary | null}`: the signed-in customer's newest order that is awaiting payment, paid, being prepared, or **shipped less than 3 days ago** (nothing tells us when the post office delivers, so a shipped order leaves "in progress" on its own). `401` when not signed in. Orders gain an internal `shipped_at` timestamp (set when an admin marks the order shipped; filled from the last update for orders shipped earlier); it is not part of any response.
+
 ## 2026-11-17
 
 - `GET /api/categories/` adds `icon` (Lucide kebab-case name, empty when disabled) and `icon_url` (cached SVG media URL, or `null` when no file is available). The public endpoint never downloads icons. Staff enter any Lucide icon name in the category form; preview and form validation fetch that individual SVG from the official Lucide repository and reuse the local media file thereafter. Existing images retain priority over the main card icon.

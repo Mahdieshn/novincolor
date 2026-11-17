@@ -7,6 +7,7 @@ holding stock forever is a known gap: expiring them is planned with payments.
 
 from django.db import transaction
 from django.db.models import F
+from django.utils import timezone
 
 from accounts.models import User
 from catalog.models import Product
@@ -111,6 +112,10 @@ def advance_order(order, target):
     if target not in NEXT_STATUS.get(order.status, set()):
         raise ValueError(f"{order.status} -> {target} is not allowed")
     order.status = target
-    order.save(update_fields=["status", "updated_at"])
+    fields = ["status", "updated_at"]
+    if target == Order.Status.SHIPPED:
+        order.shipped_at = timezone.now()
+        fields.append("shipped_at")
+    order.save(update_fields=fields)
     notify_order(order, target)  # no-op for statuses without a message
     return order
