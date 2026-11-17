@@ -6,6 +6,8 @@ export interface Paginated<T> {
   next: string | null // relative link, or null
   previous: string | null
   results: T[]
+  // Only on product searches (?q=). `corrected` is what typo correction gives (null if nothing is mistyped); searched unless ?exact=1.
+  search?: { query: string; corrected: string | null }
 }
 
 export interface City {

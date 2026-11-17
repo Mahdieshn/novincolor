@@ -8,7 +8,7 @@ import type { Paginated, ProductListItem } from '~/types/api'
 const PAGE_SIZE = 24
 
 // Filtered, paginated product grid shared by the category and search pages.
-const props = defineProps<{ category?: string; q?: string }>()
+const props = defineProps<{ category?: string; q?: string; exact?: boolean }>()
 
 // Preload for ProductFilters (same keys, fetched during SSR).
 await useBrands()
@@ -21,6 +21,7 @@ const query = computed(() => ({
   // Fixed by the page (category route) or chosen in the filter panel (/products, /search).
   category: props.category ? [props.category] : filters.value.category.length ? filters.value.category : undefined,
   q: props.q || undefined,
+  exact: props.q && props.exact ? 1 : undefined,
   brand: filters.value.brand.length ? filters.value.brand : undefined,
   ordering: filters.value.ordering === 'default' ? undefined : filters.value.ordering,
   in_stock: filters.value.inStock ? 1 : undefined,
@@ -44,6 +45,10 @@ const totalPages = computed(() => Math.max(1, Math.ceil((data.value?.count ?? 0)
 const errorMessage = computed(() => (error.value ? toApiError(error.value).message : ''))
 
 const route = useRoute()
+// Same search with the typo correction switched on or off (filters are kept, the page restarts).
+function searchLink(exact: boolean) {
+  return { path: route.path, query: { ...route.query, exact: exact ? '1' : undefined, page: undefined } }
+}
 watch(() => route.fullPath, () => { filtersOpen.value = false })
 </script>
 
@@ -79,6 +84,19 @@ watch(() => route.fullPath, () => { filtersOpen.value = false })
           </SheetContent>
         </Sheet>
       </div>
+
+      <p v-if="data?.search?.corrected && !exact" class="mb-4 rounded-xl bg-muted px-4 py-3 text-sm" role="status">
+        نتایج پیدا شده برای «<strong>{{ data.search.corrected }}</strong>».
+        <NuxtLink :to="searchLink(true)" class="font-medium text-primary underline-offset-4 hover:underline">
+          نمایش نتایج «{{ data.search.query }}»
+        </NuxtLink>
+      </p>
+      <p v-else-if="exact" class="mb-4 rounded-xl bg-muted px-4 py-3 text-sm" role="status">
+        جستجوی دقیق «<strong>{{ q }}</strong>».
+        <NuxtLink v-if="data?.search?.corrected" :to="searchLink(false)" class="font-medium text-primary underline-offset-4 hover:underline">
+          نمایش نتایج «{{ data.search.corrected }}»
+        </NuxtLink>
+      </p>
 
       <div v-if="error" class="rounded-xl border border-destructive/40 p-6 text-center" role="alert">
         <p class="text-destructive">{{ errorMessage }}</p>

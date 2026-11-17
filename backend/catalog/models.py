@@ -101,13 +101,14 @@ class Product(models.Model):
         return self.name
 
     def save(self, *args, **kwargs):
-        from .search import build_search_fields
+        from .search import build_search_fields, invalidate_vocabulary
 
         self.search_title, self.search_text = build_search_fields(self)
         update_fields = kwargs.get("update_fields")
         if update_fields is not None:
             kwargs["update_fields"] = {*update_fields, "search_title", "search_text"}
         super().save(*args, **kwargs)
+        invalidate_vocabulary()
 
     @property
     def is_active(self):

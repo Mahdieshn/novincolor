@@ -721,6 +721,11 @@ paths:
         explode: true
         style: form
       - in: query
+        name: exact
+        schema:
+          type: boolean
+        description: '1/true: search q exactly as typed, with no typo correction'
+      - in: query
         name: featured
         schema:
           type: boolean
@@ -846,7 +851,8 @@ paths:
       - {}
       responses:
         '200':
-          description: '{products: [...], categories: [...], brands: [...]}'
+          description: '{corrected: str | null, products: [...], categories: [...],
+            brands: [...]}'
 components:
   schemas:
     ActiveOrder:

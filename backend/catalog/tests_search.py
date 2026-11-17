@@ -93,4 +93,66 @@ class SuggestTests(TestCase):
         self.assertEqual(self.client.get("/api/search/suggest/", {"q": "منزرنا"}).json()["brands"][0]["slug"], "menzerna")
 
     def test_empty_query(self):
-        self.assertEqual(self.client.get("/api/search/suggest/").json(), {"products": [], "categories": [], "brands": []})
+        self.assertEqual(self.client.get("/api/search/suggest/").json(), {"corrected": None, "products": [], "categories": [], "brands": []})
+
+
+class TypoToleranceTests(TestCase):
+    def setUp(self):
+        from .search import invalidate_vocabulary
+
+        invalidate_vocabulary()
+        make("پولیش بدنه", "a", sku="NC-1")
+        make("آبکاری سریع", "b")
+        make("اسپری مشکی", "c")
+
+    def get(self, **params):
+        return self.client.get("/api/products/", params).json()
+
+    def test_mistyped_word_is_corrected_and_reported(self):
+        data = self.get(q="پولیس")
+        self.assertEqual([p["slug"] for p in data["results"]], ["a"])
+        self.assertEqual(data["search"], {"query": "پولیس", "corrected": "پولیش"})
+
+    def test_swapped_letters(self):
+        self.assertEqual(self.get(q="پولشی")["search"]["corrected"], "پولیش")
+
+    def test_exact_flag_searches_the_original(self):
+        data = self.get(q="پولیس", exact=1)
+        self.assertEqual(data["results"], [])
+        self.assertEqual(data["search"]["corrected"], "پولیش")  # offered, but not applied
+
+    def test_known_words_are_never_corrected(self):
+        data = self.get(q="پولیش")
+        self.assertIsNone(data["search"]["corrected"])
+        self.assertNotIn("search", self.get())
+
+    def test_only_the_unknown_word_changes(self):
+        data = self.get(q="بدنه پولیس")
+        self.assertEqual([p["slug"] for p in data["results"]], ["a"])
+        self.assertEqual(data["search"]["corrected"], "بدنه پولیش")
+
+    def test_spelling_variants_match_silently(self):
+        data = self.get(q="ابکاری")
+        self.assertEqual([p["slug"] for p in data["results"]], ["b"])
+        self.assertIsNone(data["search"]["corrected"])
+
+    def test_digits_and_short_or_far_words_are_not_guessed(self):
+        self.assertEqual(self.get(q="nc-2")["results"], [])
+        self.assertEqual(self.get(q="xyz")["results"], [])
+        self.assertEqual(self.get(q="شسیبلاتن")["results"], [])
+
+    def test_suggest_uses_the_correction(self):
+        data = self.client.get("/api/search/suggest/", {"q": "پولیس"}).json()
+        self.assertEqual([p["slug"] for p in data["products"]], ["a"])
+        self.assertEqual(data["corrected"], "پولیش")
+
+
+class EditDistanceTests(TestCase):
+    def test_distances(self):
+        from .search import edit_distance
+
+        self.assertEqual(edit_distance("پولیش", "پولیش"), 0)
+        self.assertEqual(edit_distance("پولیس", "پولیش"), 0.5)  # sounds alike
+        self.assertEqual(edit_distance("پولشی", "پولیش"), 1)  # swapped neighbours
+        self.assertEqual(edit_distance("پولی", "پولیش"), 1)  # missing letter
+        self.assertGreater(edit_distance("رنگ", "پولیش", 1), 1)
