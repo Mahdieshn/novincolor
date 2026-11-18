@@ -29,7 +29,9 @@ const goProducts = () => clearError({ redirect: '/products' })
   <ConfigProvider dir="rtl">
     <NuxtLayout>
       <div class="mx-auto max-w-md py-12 text-center">
-        <p class="text-5xl font-bold text-muted-foreground">{{ formatNumber(error.statusCode) }}</p>
+        <p v-if="typeof error.statusCode === 'number'" class="text-5xl font-bold text-muted-foreground">
+          {{ formatNumber(error.statusCode) }}
+        </p>
         <h1 class="mt-4 text-2xl font-bold">{{ title }}</h1>
         <p class="mt-2 text-muted-foreground">{{ message }}</p>
         <div class="mt-6 flex flex-wrap justify-center gap-2">

@@ -1,57 +1,89 @@
 <script setup lang="ts">
-import { Minus, Plus, ShoppingCart } from '@lucide/vue'
+import { Minus, Plus, ShoppingCart, Trash2 } from '@lucide/vue'
 import { Button } from '@/components/ui/button'
 
 const props = defineProps<{ productId: number; price: number }>()
 
-const { add, quantityOf, ready } = useCart()
-const quantity = ref(1)
-const justAdded = ref(false)
-let timer: ReturnType<typeof setTimeout> | undefined
+const { add, quantityOf, ready, remove, setQuantity } = useCart()
+const mounted = ref(false)
+const cartReady = computed(() => mounted.value && ready.value)
+const quantity = computed(() => (cartReady.value ? quantityOf(props.productId) : 0))
+const addButton = useTemplateRef<InstanceType<typeof Button>>('addButton')
+const increaseButton = useTemplateRef<InstanceType<typeof Button>>('increaseButton')
 
-const inCart = computed(() => (ready.value ? quantityOf(props.productId) : 0))
+onMounted(() => { mounted.value = true })
 
-function onAdd() {
-  add(props.productId, props.price, quantity.value)
-  justAdded.value = true
-  clearTimeout(timer)
-  timer = setTimeout(() => { justAdded.value = false }, 4000)
+async function onAdd() {
+  add(props.productId, props.price)
+  await nextTick()
+  increaseButton.value?.$el.focus()
 }
 
-onBeforeUnmount(() => clearTimeout(timer))
+async function onDecrease() {
+  if (quantity.value > 1) {
+    setQuantity(props.productId, quantity.value - 1)
+    return
+  }
+
+  remove(props.productId)
+  await nextTick()
+  addButton.value?.$el.focus()
+}
 </script>
 
 <template>
-  <div class="grid gap-3">
-    <div class="flex items-center gap-3">
-      <div class="flex items-center rounded-md border" role="group" aria-label="تعداد">
-        <Button variant="ghost" size="icon" :disabled="quantity <= 1" aria-label="کاهش تعداد" @click="quantity--">
-          <Minus />
-        </Button>
-        <span class="w-10 text-center tabular-nums" aria-live="polite">{{ formatNumber(quantity) }}</span>
+  <div class="flex min-h-11 flex-wrap items-center gap-x-3 gap-y-2">
+    <template v-if="quantity > 0">
+      <div class="flex h-11 shrink-0 items-center rounded-xl border bg-background" role="group" aria-label="تعداد">
         <Button
           variant="ghost"
-          size="icon"
+          size="icon-lg"
+          class="cursor-pointer"
+          :class="{ 'text-destructive hover:text-destructive': quantity === 1 }"
+          :aria-label="quantity === 1 ? 'حذف از سبد خرید' : 'کاهش تعداد'"
+          @click="onDecrease"
+        >
+          <Trash2 v-if="quantity === 1" aria-hidden="true" />
+          <Minus v-else aria-hidden="true" />
+        </Button>
+        <span class="w-7 text-center text-sm font-semibold tabular-nums">{{ formatNumber(quantity) }}</span>
+        <Button
+          ref="increaseButton"
+          variant="ghost"
+          size="icon-lg"
+          class="cursor-pointer"
           :disabled="quantity >= CART_MAX_QUANTITY"
           aria-label="افزایش تعداد"
-          @click="quantity++"
+          @click="setQuantity(productId, quantity + 1)"
         >
-          <Plus />
+          <Plus aria-hidden="true" />
         </Button>
       </div>
-      <Button class="flex-1" size="lg" variant="accent" @click="onAdd">
-        <ShoppingCart />
-        افزودن به سبد خرید
-      </Button>
-    </div>
+      <div class="flex min-w-0 flex-wrap items-center gap-x-3 text-sm">
+        <span class="text-muted-foreground" aria-hidden="true">در سبد شما</span>
+        <NuxtLink
+          to="/cart"
+          class="inline-flex min-h-8 items-center rounded-sm font-medium text-primary underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        >
+          مشاهده سبد خرید
+        </NuxtLink>
+      </div>
+    </template>
+    <Button
+      v-else
+      ref="addButton"
+      class="h-11 cursor-pointer rounded-xl px-5 has-[>svg]:px-5"
+      size="lg"
+      variant="accent"
+      :disabled="!cartReady"
+      @click="onAdd"
+    >
+      <ShoppingCart aria-hidden="true" />
+      افزودن به سبد خرید
+    </Button>
 
-    <p v-if="justAdded" class="text-sm text-green-700 dark:text-green-400" role="status">
-      به سبد خرید اضافه شد.
-      <NuxtLink to="/cart" class="underline">مشاهده سبد خرید</NuxtLink>
-    </p>
-    <p v-else-if="inCart > 0" class="text-sm text-muted-foreground">
-      {{ formatNumber(inCart) }} عدد از این محصول در سبد شماست.
-      <NuxtLink to="/cart" class="underline">مشاهده سبد</NuxtLink>
+    <p class="sr-only" role="status">
+      {{ quantity > 0 ? `${formatNumber(quantity)} عدد در سبد شما` : '' }}
     </p>
   </div>
 </template>

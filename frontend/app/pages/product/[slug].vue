@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { Badge } from '@/components/ui/badge'
+import { ArrowDown, ChevronLeft, CircleCheck, CircleMinus, ClipboardList, FileText } from '@lucide/vue'
 import { Button } from '@/components/ui/button'
 import type { ProductDetail } from '~/types/api'
 
 const route = useRoute()
 const slug = computed(() => String(route.params.slug))
 
-const { data: product, error, refresh } = await useFetch<ProductDetail>(
+const { data: product, error, refresh, status } = await useFetch<ProductDetail>(
   () => `/api/products/${encodeURIComponent(slug.value)}/`,
 )
 
@@ -83,91 +83,207 @@ useHead({
 </script>
 
 <template>
-  <div v-if="error" class="rounded-xl border border-destructive/40 p-8 text-center" role="alert">
+  <div v-if="error" class="rounded-2xl border border-destructive/40 bg-card p-8 text-center" role="alert">
     <p class="text-destructive">{{ toApiError(error).message }}</p>
-    <Button class="mt-3" variant="outline" size="sm" @click="refresh()">تلاش دوباره</Button>
+    <Button class="mt-4" variant="outline" :disabled="status === 'pending'" @click="refresh()">تلاش دوباره</Button>
   </div>
 
-  <article v-else-if="product">
-    <nav class="mb-4 text-sm text-muted-foreground" aria-label="مسیر صفحه">
-      <ol class="flex flex-wrap items-center gap-1">
-        <li><NuxtLink to="/" class="hover:text-foreground">خانه</NuxtLink></li>
-        <template v-if="category">
-          <li aria-hidden="true">/</li>
-          <li><NuxtLink :to="categoryPath(category.slug)" class="hover:text-foreground">{{ category.name }}</NuxtLink></li>
-        </template>
-        <li aria-hidden="true">/</li>
-        <li class="text-foreground">{{ product.name }}</li>
+  <p v-else-if="status === 'pending'" class="p-8 text-center text-muted-foreground" role="status">
+    در حال دریافت اطلاعات محصول…
+  </p>
+
+  <article v-else-if="product" class="mx-auto max-w-[66rem] pb-10">
+    <nav class="mb-5 text-xs text-muted-foreground sm:mb-7 sm:text-sm" aria-label="مسیر صفحه">
+      <ol class="flex flex-wrap items-center gap-x-2 gap-y-1">
+        <li><NuxtLink to="/" class="product-link">خانه</NuxtLink></li>
+        <li class="flex items-center gap-2">
+          <ChevronLeft aria-hidden="true" class="size-3.5 shrink-0" />
+          <NuxtLink :to="category ? categoryPath(category.slug) : '/products'" class="product-link">
+            {{ category?.name || 'فروشگاه' }}
+          </NuxtLink>
+        </li>
+        <li class="flex min-w-0 items-baseline gap-2 text-foreground" aria-current="page">
+          <ChevronLeft aria-hidden="true" class="size-3.5 shrink-0 self-center" />
+          <span class="min-w-0 wrap-anywhere">{{ product.name }}</span>
+        </li>
       </ol>
     </nav>
 
-    <div class="grid gap-5 md:grid-cols-2 md:gap-8">
-      <ProductGallery :images="gallery" :name="product.name" />
+    <div class="product-hero">
+      <header class="product-info min-w-0">
+        <p v-if="product.brand" class="mb-3 flex items-center gap-2.5 text-sm font-bold text-primary">
+          <span aria-hidden="true" class="h-0.5 w-6 shrink-0 bg-brand-orange" />
+          <bdi class="wrap-anywhere">{{ product.brand.name }}</bdi>
+        </p>
+        <h1
+          class="product-name font-display font-extrabold text-foreground"
+          :class="{ 'product-name--long': product.name.length > 64 }"
+        >
+          {{ product.name }}
+        </h1>
+        <div v-if="product.short_description" class="product-html mt-3 text-sm leading-7 text-muted-foreground sm:text-base sm:leading-8" v-html="product.short_description" />
+      </header>
 
-      <div class="flex flex-col gap-4">
-        <div>
-          <p v-if="product.brand" class="text-sm text-muted-foreground">{{ product.brand.name }}</p>
-          <h1 class="text-xl font-bold leading-9 sm:text-2xl">{{ product.name }}</h1>
-          <p v-if="product.sku" class="mt-1 text-xs text-muted-foreground">
-            کد محصول: <bdi dir="ltr">{{ product.sku }}</bdi>
-          </p>
-        </div>
+      <ProductGallery :key="product.id" :images="gallery" :name="product.name" class="product-gallery min-w-0" />
 
-        <div class="rounded-xl border p-4">
-          <template v-if="product.in_stock">
+      <div class="purchase-card min-w-0 overflow-hidden rounded-[1.6rem] border bg-card">
+        <div class="purchase-price flex flex-wrap items-center justify-between gap-x-3 gap-y-3 px-5 py-4">
+          <div>
+            <p v-if="product.in_stock" class="mb-1 text-xs font-medium text-brand-ivory/75">قیمت محصول</p>
             <Price
-              class="text-lg"
+              v-if="product.in_stock"
+              class="text-xl sm:text-2xl"
               :price="product.price"
               :sale-price="product.sale_price"
               :final-price="product.final_price"
             />
-          </template>
-          <Badge v-else variant="secondary">ناموجود</Badge>
+            <p v-else class="text-lg font-bold">فعلاً ناموجود</p>
+          </div>
+          <span v-if="product.in_stock" class="inline-flex items-center gap-1.5 rounded-full border border-brand-ivory/20 bg-brand-ivory/10 px-3 py-1 text-xs font-medium">
+            <CircleCheck aria-hidden="true" class="size-4 text-brand-orange" />
+            موجود در انبار
+          </span>
+          <CircleMinus v-else aria-hidden="true" class="size-6 text-brand-ivory/75" />
         </div>
 
-        <AddToCart v-if="product.in_stock" :product-id="product.id" :price="product.final_price" />
-
-        <div
-          v-if="product.short_description"
-          class="product-html text-sm leading-7"
-          v-html="product.short_description"
-        />
-
-        <dl v-if="product.weight_grams" class="text-sm text-muted-foreground">
-          <dt class="inline">وزن:</dt>
-          <dd class="inline">{{ formatNumber(product.weight_grams) }} گرم</dd>
-        </dl>
+        <div v-if="product.in_stock" class="p-4 lg:p-3.5">
+          <AddToCart :key="product.id" :product-id="product.id" :price="product.final_price" />
+        </div>
       </div>
     </div>
 
-    <section v-if="product.attributes.length" class="mt-10">
-      <h2 class="mb-3 text-lg font-bold">مشخصات</h2>
-      <div class="overflow-x-auto rounded-xl border"><table class="w-full text-sm">
-        <tbody>
-          <tr v-for="(attr, i) in product.attributes" :key="i" class="border-b last:border-0 odd:bg-muted/40">
-            <th scope="row" class="w-1/3 px-4 py-2 text-start font-medium">{{ attr.name }}</th>
-            <td class="px-4 py-2">{{ attr.value }}</td>
-          </tr>
-        </tbody>
-      </table></div>
-    </section>
+    <nav
+      v-if="product.description || product.attributes.length"
+      class="mt-6 flex flex-wrap gap-x-5 gap-y-1 border-b pb-2"
+      aria-label="دسترسی سریع به جزئیات محصول"
+    >
+      <a v-if="product.description" href="#product-description" class="product-link inline-flex min-h-11 items-center gap-2 text-sm font-semibold">
+        معرفی محصول <ArrowDown aria-hidden="true" class="size-3.5 text-primary" />
+      </a>
+      <a v-if="product.attributes.length" href="#product-specifications" class="product-link inline-flex min-h-11 items-center gap-2 text-sm font-semibold">
+        مشخصات محصول <ArrowDown aria-hidden="true" class="size-3.5 text-primary" />
+      </a>
+    </nav>
 
-    <section v-if="product.description" class="mt-10">
-      <h2 class="mb-3 text-lg font-bold">توضیحات</h2>
-      <!-- Trusted HTML written by the shop owner (see guide section 7/12). Never use v-html for user input. -->
-      <div class="product-html leading-8" v-html="product.description" />
-    </section>
+    <div v-if="product.description || product.attributes.length" class="product-details mt-8 grid items-start gap-5 sm:mt-10 lg:gap-7" :class="{ 'product-details--split': product.description && product.attributes.length }">
+      <section v-if="product.description" id="product-description" class="product-section min-w-0 rounded-[1.6rem] border bg-card p-5 sm:p-8" tabindex="-1" aria-labelledby="product-description-title">
+        <h2 id="product-description-title" class="product-section-title">
+          <FileText aria-hidden="true" />
+          معرفی محصول
+        </h2>
+        <!-- Trusted HTML maintained by the shop owner. -->
+        <div class="product-html mt-5 leading-8 text-muted-foreground" v-html="product.description" />
+      </section>
+
+      <section v-if="product.attributes.length" id="product-specifications" class="product-section min-w-0 rounded-[1.6rem] border bg-card p-5 sm:p-8" tabindex="-1" aria-labelledby="product-specifications-title">
+        <h2 id="product-specifications-title" class="product-section-title">
+          <ClipboardList aria-hidden="true" />
+          مشخصات محصول
+        </h2>
+        <dl class="mt-5 divide-y rounded-xl border text-sm">
+          <div v-for="(attr, index) in product.attributes" :key="index" class="grid grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)] gap-3 px-3 py-2.5 first:rounded-t-xl last:rounded-b-xl odd:bg-muted/50 sm:px-4">
+            <dt class="wrap-anywhere text-muted-foreground">{{ attr.name }}</dt>
+            <dd class="wrap-anywhere font-medium"><bdi>{{ attr.value }}</bdi></dd>
+          </div>
+        </dl>
+      </section>
+    </div>
   </article>
 </template>
 
-<style>
-/* Styles for the shop owner's HTML (imported from WordPress). Tailwind's reset removed list styles etc. */
-.product-html ul { list-style: disc; padding-inline-start: 1.5rem; margin-block: 0.5rem; }
-.product-html ol { list-style: decimal; padding-inline-start: 1.5rem; margin-block: 0.5rem; }
-.product-html p { margin-block: 0.5rem; }
-.product-html a { color: var(--primary); text-decoration: underline; }
-.product-html img { max-width: 100%; height: auto; border-radius: 0.5rem; }
-.product-html h2, .product-html h3, .product-html h4 { font-weight: 700; margin-block: 1rem 0.5rem; }
-.product-html table { display: block; max-width: 100%; overflow-x: auto; border-collapse: collapse; }
-.product-html td, .product-html th { border: 1px solid var(--border); padding: 0.4rem 0.6rem; }
+<style scoped>
+.product-hero {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.product-name {
+  font-size: clamp(1.55rem, 2.8vw, 2.5rem);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.product-name--long {
+  font-size: clamp(1.375rem, 2.3vw, 1.875rem);
+}
+
+.purchase-price {
+  --primary: var(--brand-ivory);
+  --muted-foreground: color-mix(in srgb, var(--brand-ivory) 75%, transparent);
+  background: linear-gradient(110deg, var(--brand-deep), var(--brand-maroon));
+  color: var(--brand-ivory);
+}
+
+.product-link {
+  border-radius: .25rem;
+  text-underline-offset: .28em;
+}
+
+.product-link:hover {
+  color: var(--primary);
+  text-decoration: underline;
+}
+
+.product-link:focus-visible,
+.product-section:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+}
+
+.product-section { scroll-margin-top: 10rem; }
+
+.product-section-title {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  font-family: var(--font-display);
+  font-size: clamp(1.05rem, 2vw, 1.3rem);
+  font-weight: 750;
+}
+
+.product-section-title svg {
+  box-sizing: content-box;
+  width: 1.15rem;
+  height: 1.15rem;
+  padding: .55rem;
+  border-radius: .7rem;
+  background: var(--muted);
+  color: var(--primary);
+}
+
+@media (min-width: 56rem) {
+  .product-hero {
+    display: grid;
+    grid-template-areas: 'gallery info' 'gallery purchase';
+    grid-template-columns: minmax(0, 20rem) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    align-items: start;
+    column-gap: 1.5rem;
+  }
+
+  .product-info { grid-area: info; }
+  .product-gallery { grid-area: gallery; }
+  .purchase-card { grid-area: purchase; }
+
+  .product-details--split { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); }
+}
+
+@media (min-width: 64rem) {
+  .product-hero {
+    grid-template-areas: 'gallery info purchase';
+    grid-template-columns: 20rem minmax(0, 1fr) 20.5rem;
+    grid-template-rows: auto;
+  }
+}
+
+.product-html { overflow-wrap: anywhere; }
+.product-html :deep(ul) { list-style: disc; padding-inline-start: 1.5rem; margin-block: .5rem; }
+.product-html :deep(ol) { list-style: decimal; padding-inline-start: 1.5rem; margin-block: .5rem; }
+.product-html :deep(p) { margin-block: .65rem; }
+.product-html :deep(a) { color: var(--primary); text-decoration: underline; }
+.product-html :deep(img) { max-width: 100%; height: auto; border-radius: .75rem; }
+.product-html :deep(:is(h2, h3, h4)) { color: var(--foreground); font-weight: 700; margin-block: 1.25rem .5rem; }
+.product-html :deep(table) { display: block; max-width: 100%; overflow-x: auto; border-collapse: collapse; }
+.product-html :deep(:is(td, th)) { border: 1px solid var(--border); padding: .4rem .6rem; }
 </style>
