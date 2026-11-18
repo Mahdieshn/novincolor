@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { MessageSquare, Reply } from '@lucide/vue'
+import { MessageSquare, Reply, UserRound } from '@lucide/vue'
 import { Button } from '@/components/ui/button'
 import type { Paginated, ProductComment } from '~/types/api'
 
@@ -75,7 +75,12 @@ async function showMore() {
         <li v-for="comment in visibleComments" :key="comment.id" class="grid gap-3">
           <article class="rounded-xl bg-muted/40 p-4">
             <header class="flex items-center justify-between gap-3 text-sm">
-              <span class="font-semibold">{{ comment.author }}</span>
+              <span class="flex min-w-0 items-center gap-2">
+                <span class="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary" aria-hidden="true">
+                  <UserRound class="size-4" />
+                </span>
+                <span class="min-w-0 truncate font-semibold">{{ comment.author }}</span>
+              </span>
               <time class="text-xs text-muted-foreground" :datetime="comment.created_at">{{ formatDate(comment.created_at) }}</time>
             </header>
             <p class="mt-2 text-sm leading-7 whitespace-pre-line wrap-anywhere">{{ comment.body }}</p>
@@ -96,7 +101,12 @@ async function showMore() {
             <li v-for="reply in comment.replies" :key="reply.id">
               <article class="rounded-xl border p-4">
                 <header class="flex items-center justify-between gap-3 text-sm">
-                  <span class="font-semibold">{{ reply.author }}</span>
+                  <span class="flex min-w-0 items-center gap-2">
+                    <span class="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary" aria-hidden="true">
+                      <UserRound class="size-4" />
+                    </span>
+                    <span class="min-w-0 truncate font-semibold">{{ reply.author }}</span>
+                  </span>
                   <time class="text-xs text-muted-foreground" :datetime="reply.created_at">{{ formatDate(reply.created_at) }}</time>
                 </header>
                 <p class="mt-2 text-sm leading-7 whitespace-pre-line wrap-anywhere">{{ reply.body }}</p>

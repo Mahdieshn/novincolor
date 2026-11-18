@@ -130,15 +130,18 @@ useHead({
     </nav>
 
     <div class="product-hero">
-      <header class="product-info min-w-0">
+      <header class="product-title min-w-0">
         <h1
           class="product-name font-display font-extrabold text-foreground"
           :class="{ 'product-name--long': product.name.length > 64 }"
         >
           {{ product.name }}
         </h1>
-        <div v-if="product.short_description" class="product-html mt-3 text-sm leading-7 text-muted-foreground sm:text-base sm:leading-8" v-html="product.short_description" />
-        <dl v-if="product.brand || product.categories.length" class="mt-4 grid grid-cols-[max-content_minmax(0,1fr)] items-start gap-2.5 border-t pt-4 text-sm">
+      </header>
+
+      <div v-if="product.short_description || product.brand || product.categories.length" class="product-info min-w-0">
+        <div v-if="product.short_description" class="product-html text-sm leading-7 text-muted-foreground sm:text-base sm:leading-8" v-html="product.short_description" />
+        <dl v-if="product.brand || product.categories.length" class="grid grid-cols-[max-content_minmax(0,1fr)] items-start gap-2.5 text-sm" :class="product.short_description ? 'mt-4 border-t pt-4' : ''">
           <template v-if="product.brand">
             <dt class="flex min-h-6 items-center gap-2 text-muted-foreground">
               <Tag aria-hidden="true" class="size-4" />
@@ -167,7 +170,7 @@ useHead({
             </dd>
           </template>
         </dl>
-      </header>
+      </div>
 
       <ProductGallery :key="product.id" :images="gallery" :name="product.name" class="product-gallery min-w-0" />
 
@@ -279,11 +282,16 @@ useHead({
 
 <style scoped>
 .product-hero {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
+  display: grid;
+  grid-template-areas: 'title' 'gallery' 'info' 'purchase';
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: 1rem;
 }
 
+.product-title { grid-area: title; }
+.product-gallery { grid-area: gallery; }
+.product-info { grid-area: info; }
+.purchase-card { grid-area: purchase; }
 .product-name {
   font-size: clamp(1.55rem, 2.8vw, 2.5rem);
   line-height: 1.45;
@@ -359,25 +367,26 @@ useHead({
 
 @media (min-width: 56rem) {
   .product-hero {
-    display: grid;
-    grid-template-areas: 'gallery info' 'gallery purchase';
+    grid-template-areas: 'gallery title' 'gallery info' 'gallery purchase';
     grid-template-columns: minmax(0, 20rem) minmax(0, 1fr);
-    grid-template-rows: auto 1fr;
+    grid-template-rows: auto auto 1fr;
     align-items: start;
     column-gap: 1.5rem;
+    row-gap: 0;
   }
 
-  .product-info { grid-area: info; }
-  .product-gallery { grid-area: gallery; }
-  .purchase-card { grid-area: purchase; }
+  .product-info { margin-block-start: .75rem; }
+  .purchase-card { margin-block-start: 1rem; }
 }
 
 @media (min-width: 64rem) {
   .product-hero {
-    grid-template-areas: 'gallery info purchase';
+    grid-template-areas: 'gallery title purchase' 'gallery info purchase';
     grid-template-columns: 20rem minmax(0, 1fr) 20.5rem;
-    grid-template-rows: auto;
+    grid-template-rows: auto 1fr;
   }
+
+  .purchase-card { margin-block-start: 0; }
 }
 
 .product-html { overflow-wrap: anywhere; }
