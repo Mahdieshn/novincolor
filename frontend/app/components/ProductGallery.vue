@@ -24,14 +24,17 @@ function moveImage(direction: number) {
         class="group relative grid aspect-square w-full cursor-zoom-in place-items-center overflow-hidden rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
         aria-label="بزرگ‌نمایی تصویر محصول"
       >
-        <img
-          :src="current.url"
-          :alt="current.alt || name"
-          width="800"
-          height="800"
-          fetchpriority="high"
-          class="size-full object-scale-down"
-        >
+        <TransitionGroup name="fade-swap">
+          <img
+            :key="current.url"
+            :src="current.url"
+            :alt="current.alt || name"
+            width="800"
+            height="800"
+            fetchpriority="high"
+            class="col-start-1 row-start-1 size-full object-scale-down"
+          >
+        </TransitionGroup>
         <span aria-hidden="true" class="absolute end-2 bottom-2 grid size-10 place-items-center rounded-full border bg-card text-foreground shadow-sm group-hover:text-primary">
           <ZoomIn class="size-5" />
         </span>

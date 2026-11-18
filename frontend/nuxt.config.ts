@@ -7,6 +7,9 @@ export default defineNuxtConfig({
   ssr: true,
   modules: ['shadcn-nuxt'],
   css: ['~/assets/css/tailwind.css'],
+  app: {
+    pageTransition: { name: 'page', mode: 'out-in' },
+  },
   vite: {
     plugins: [tailwindcss()],
   },

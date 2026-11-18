@@ -284,7 +284,7 @@ const shippingError = computed(() => Object.entries(fieldErrors.value).find(([k]
               <Checkbox id="other-recipient" v-model="otherRecipient" />
               <Label for="other-recipient">تحویل به شخص دیگر</Label>
             </div>
-            <div v-if="otherRecipient" class="grid gap-4 sm:grid-cols-2">
+            <Collapse :open="otherRecipient"><div class="grid gap-4 p-1 sm:grid-cols-2">
               <div class="grid gap-2">
                 <Label for="recipient_first_name">نام تحویل‌گیرنده</Label>
                 <Input id="recipient_first_name" v-model="recipient.first_name" :aria-invalid="!!err('recipient.first_name')" />
@@ -303,7 +303,7 @@ const shippingError = computed(() => Object.entries(fieldErrors.value).find(([k]
                 />
                 <p v-if="err('recipient.phone')" class="text-sm text-destructive" role="alert">{{ err('recipient.phone') }}</p>
               </div>
-            </div>
+            </div></Collapse>
           </div>
 
           <div class="grid gap-2">

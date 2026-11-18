@@ -19,19 +19,19 @@ useSeoMeta({ title: () => home.value?.seo_title, description: () => home.value?.
   <div class="home-page space-y-14 pb-6 sm:space-y-20">
     <h1 v-if="!sections.hero?.items.length" class="sr-only">{{ home?.seo_title }}</h1>
     <div v-if="sections.hero?.items.length || sections.benefits?.items.length" class="space-y-5"><HomeHero v-if="sections.hero?.items.length" :section="sections.hero" /><HomeBenefits v-if="sections.benefits?.items.length" :section="sections.benefits" /></div>
-    <HomeCategories v-if="sections.categories" :section="sections.categories" :categories="categories || []" />
+    <HomeCategories v-reveal v-if="sections.categories" :section="sections.categories" :categories="categories || []" />
     <template v-if="sections.featured">
-      <HomeProductSlider v-if="featured?.results.length" :section="sections.featured" :products="featured.results" />
+      <HomeProductSlider v-reveal v-if="featured?.results.length" :section="sections.featured" :products="featured.results" />
       <!-- No featured product picked yet: a retry card only when the request failed, otherwise the section stays hidden. -->
       <div v-else-if="featuredError" class="rounded-3xl border bg-card p-8 text-center"><h2 class="font-display text-xl font-bold">{{ sections.featured.title }}</h2><p class="my-4 text-sm text-muted-foreground">دریافت محصولات با مشکل روبه‌رو شد. دوباره تلاش کنید.</p><button type="button" class="home-action" @click="refreshFeatured()">تلاش دوباره</button></div>
     </template>
-    <HomeCollections v-if="sections.collections?.items.length" :section="sections.collections" />
-    <HomeProductSlider v-if="sections.bestsellers && bestsellers?.results.length" :section="sections.bestsellers" :products="bestsellers.results" />
-    <HomeRoutine v-if="sections.routine?.items.length" :section="sections.routine" />
-    <HomeBrands v-if="sections.brands" :section="sections.brands" :brands="brands || []" />
-    <HomeJournal v-if="sections.journal && posts?.results.length" :section="sections.journal" :posts="posts.results.slice(0, 3)" />
-    <HomeFaq v-if="sections.faq?.items.length" :section="sections.faq" />
-    <HomeConsultation v-if="sections.consultation" :section="sections.consultation" />
+    <HomeCollections v-reveal v-if="sections.collections?.items.length" :section="sections.collections" />
+    <HomeProductSlider v-reveal v-if="sections.bestsellers && bestsellers?.results.length" :section="sections.bestsellers" :products="bestsellers.results" />
+    <HomeRoutine v-reveal v-if="sections.routine?.items.length" :section="sections.routine" />
+    <HomeBrands v-reveal v-if="sections.brands" :section="sections.brands" :brands="brands || []" />
+    <HomeJournal v-reveal v-if="sections.journal && posts?.results.length" :section="sections.journal" :posts="posts.results.slice(0, 3)" />
+    <HomeFaq v-reveal v-if="sections.faq?.items.length" :section="sections.faq" />
+    <HomeConsultation v-reveal v-if="sections.consultation" :section="sections.consultation" />
   </div>
 </template>
 

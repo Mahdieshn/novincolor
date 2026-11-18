@@ -17,12 +17,16 @@ const current = computed(() => ORDER_STEPS.findIndex((s) => s.status === props.s
       <!-- Line back to the previous step: starts at this step's centre and runs right (steps go right to left). -->
       <span
         v-if="i > 0"
-        class="absolute left-1/2 top-[1.0625rem] h-0.5 w-full"
-        :class="i <= current ? 'bg-primary' : 'bg-border'"
+        class="absolute left-1/2 top-[1.0625rem] h-0.5 w-full overflow-hidden bg-border"
         aria-hidden="true"
-      />
+      >
+        <span
+          class="step-fill block h-full w-full bg-primary"
+          :style="{ transform: i <= current ? 'scaleX(1)' : 'scaleX(0)', transitionDelay: `${i * 0.15}s` }"
+        />
+      </span>
       <span
-        class="relative z-10 grid size-9 place-items-center rounded-full border-2 text-sm font-bold"
+        class="relative z-10 grid size-9 place-items-center rounded-full border-2 text-sm font-bold transition-colors duration-500"
         :class="i < current
           ? 'border-primary bg-primary text-primary-foreground'
           : i === current
@@ -38,3 +42,9 @@ const current = computed(() => ORDER_STEPS.findIndex((s) => s.status === props.s
     </li>
   </ol>
 </template>
+
+<style scoped>
+/* The line runs right to left, so it grows from the right edge. */
+.step-fill { transform-origin: right; transition: transform 0.6s ease; }
+@media (prefers-reduced-motion: reduce) { .step-fill { transition: none; } }
+</style>

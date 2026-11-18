@@ -35,7 +35,7 @@ function maxFor(line: CartLine | undefined) {
         </div>
 
 
-        <ul class="grid gap-3">
+        <TransitionGroup name="row" tag="ul" class="relative grid gap-3">
           <li v-for="{ item, line } in lines" :key="item.product" class="rounded-xl border p-3">
             <Skeleton v-if="!line" class="h-24" />
             <template v-else>
@@ -107,7 +107,7 @@ function maxFor(line: CartLine | undefined) {
               </ul>
             </template>
           </li>
-        </ul>
+        </TransitionGroup>
       </section>
 
       <aside>

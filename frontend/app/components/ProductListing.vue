@@ -116,10 +116,11 @@ watch(() => route.fullPath, () => { filtersOpen.value = false })
 
       <template v-else-if="data">
         <ul
-          class="grid grid-cols-2 gap-4 transition-opacity md:grid-cols-3 xl:grid-cols-4"
+          :key="route.fullPath.split('#')[0]"
+          class="stagger-in grid grid-cols-2 gap-4 transition-opacity md:grid-cols-3 xl:grid-cols-4"
           :class="{ 'opacity-60': status === 'pending' }"
         >
-          <li v-for="product in data.results" :key="product.id">
+          <li v-for="(product, i) in data.results" :key="product.id" :style="{ '--i': i }">
             <ProductCard :product="product" />
           </li>
         </ul>

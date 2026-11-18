@@ -181,3 +181,38 @@
     animation: none;
   }
 }
+
+/* ---- Motion helpers ---- */
+.page-enter-active, .page-leave-active { transition: opacity 0.2s ease; }
+.page-enter-from, .page-leave-to { opacity: 0; }
+
+/* Small popovers (search suggestions). */
+.pop-enter-active, .pop-leave-active { transition: opacity 0.18s ease, transform 0.18s ease; }
+.pop-enter-from, .pop-leave-to { opacity: 0; transform: translateY(-6px); }
+
+/* Cart rows: fade out / in, the rest slides into the gap. */
+.row-enter-active, .row-leave-active { transition: opacity 0.3s ease, transform 0.3s ease; }
+.row-move { transition: transform 0.3s ease; }
+.row-enter-from, .row-leave-to { opacity: 0; transform: translateX(-1rem); }
+.row-leave-active { position: absolute; inset-inline: 0; }
+
+/* Product grid: cards rise in one after another (set --i on each item). */
+@keyframes fade-up { from { opacity: 0; transform: translateY(0.75rem); } to { opacity: 1; transform: none; } }
+.stagger-in > * { animation: fade-up 0.4s ease both; animation-delay: calc(min(var(--i, 0), 8) * 40ms); }
+
+/* Image swap in the gallery. */
+.fade-swap-enter-active, .fade-swap-leave-active { transition: opacity 0.25s ease; }
+.fade-swap-enter-from, .fade-swap-leave-to { opacity: 0; }
+.fade-swap-leave-active { position: absolute; inset: 0; }
+
+/* v-reveal: sections fade up the first time they scroll into view. */
+[data-reveal] { transition: opacity 0.6s ease, transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1); }
+[data-reveal='hidden'] { opacity: 0; transform: translateY(1.25rem); }
+
+@media (prefers-reduced-motion: reduce) {
+  .page-enter-active, .page-leave-active, .pop-enter-active, .pop-leave-active,
+  .row-enter-active, .row-leave-active, .row-move, .fade-swap-enter-active, .fade-swap-leave-active,
+  [data-reveal] { transition: none; }
+  .stagger-in > * { animation: none; }
+  [data-reveal='hidden'] { opacity: 1; transform: none; }
+}

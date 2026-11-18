@@ -145,6 +145,7 @@ watch(() => route.fullPath, close)
       </form>
     </div>
 
+    <Transition name="pop">
     <ul
       v-if="showPanel"
       :id="`${uid}-list`"
@@ -211,5 +212,6 @@ watch(() => route.fullPath, close)
         </NuxtLink>
       </li>
     </ul>
+    </Transition>
   </div>
 </template>

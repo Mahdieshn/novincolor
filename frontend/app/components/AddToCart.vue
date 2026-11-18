@@ -35,7 +35,7 @@ async function onDecrease() {
 
 <template>
   <div class="min-h-11">
-    <div v-if="quantity > 0" class="flex h-11 w-full items-center rounded-xl border bg-background">
+    <div v-if="quantity > 0" class="atc-swap flex h-11 w-full items-center rounded-xl border bg-background">
       <div class="flex h-full shrink-0 items-center border-e" role="group" aria-label="تعداد">
         <Button
           variant="ghost"
@@ -48,7 +48,7 @@ async function onDecrease() {
           <Trash2 v-if="quantity === 1" aria-hidden="true" />
           <Minus v-else aria-hidden="true" />
         </Button>
-        <span class="w-6 text-center text-sm font-semibold tabular-nums">{{ formatNumber(quantity) }}</span>
+        <span :key="quantity" class="atc-qty w-6 text-center text-sm font-semibold tabular-nums">{{ formatNumber(quantity) }}</span>
         <Button
           ref="increaseButton"
           variant="ghost"
@@ -75,7 +75,7 @@ async function onDecrease() {
     <Button
       v-else
       ref="addButton"
-      class="h-11 w-full cursor-pointer rounded-xl px-5 has-[>svg]:px-5"
+      class="atc-swap h-11 w-full cursor-pointer rounded-xl px-5 transition-transform active:scale-[0.97] has-[>svg]:px-5"
       size="lg"
       variant="accent"
       :disabled="!cartReady"
@@ -90,3 +90,11 @@ async function onDecrease() {
     </p>
   </div>
 </template>
+
+<style scoped>
+.atc-swap { animation: atc-in 0.25s ease both; }
+.atc-qty { display: inline-block; animation: atc-qty 0.25s ease both; }
+@keyframes atc-in { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: none; } }
+@keyframes atc-qty { from { opacity: 0; transform: translateY(-0.4rem); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .atc-swap, .atc-qty { animation: none; } }
+</style>
