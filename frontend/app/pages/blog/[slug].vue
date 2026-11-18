@@ -48,6 +48,8 @@ const dateFormat = new Intl.DateTimeFormat('fa-IR', { dateStyle: 'long' })
         {{ tag.name }}
       </span>
     </div>
+
+    <CommentSection :endpoint="`/api/posts/${encodeURIComponent(slug)}/comments/`" title="نظرات" class="mt-10" />
   </article>
 </template>
 

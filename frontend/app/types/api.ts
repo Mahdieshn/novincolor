@@ -206,3 +206,15 @@ export interface PostDetail extends PostListItem {
   seo_description: string
   updated_at: string
 }
+
+// GET /api/products/<slug>/comments/ and /api/posts/<slug>/comments/ (approved only; replies are one level deep).
+export interface CommentReply {
+  id: number
+  author: string
+  body: string
+  created_at: string
+}
+
+export interface ProductComment extends CommentReply {
+  replies: CommentReply[]
+}

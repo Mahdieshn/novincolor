@@ -271,6 +271,8 @@ useHead({
         </div>
         <p v-else class="border-t px-4 py-4 text-sm text-muted-foreground sm:px-6">برای این محصول هنوز توضیحاتی ثبت نشده است.</p>
       </section>
+
+      <CommentSection :endpoint="`/api/products/${encodeURIComponent(slug)}/comments/`" title="نظرات کاربران" />
     </div>
   </article>
 </template>
