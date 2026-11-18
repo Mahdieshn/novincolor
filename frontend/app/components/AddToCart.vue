@@ -16,7 +16,7 @@ onMounted(() => { mounted.value = true })
 
 async function onAdd() {
   add(props.productId, props.price)
-  toast.success('به سبد خرید اضافه شد.')
+  toast.success('به سبد خرید اضافه شد.', { action: { label: 'مشاهده سبد', to: '/cart' } })
   await nextTick()
   increaseButton.value?.$el.focus()
 }

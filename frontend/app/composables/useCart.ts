@@ -20,8 +20,11 @@ export function useCart() {
   const ready = useState('cart:ready', () => false)
 
   const count = computed(() => items.value.reduce((sum, i) => sum + i.quantity, 0))
+  // Bumped on every add; the header/mobile cart icons watch it to play a short "pulse".
+  const addPulse = useState('cart:add-pulse', () => 0)
 
   function add(product: number, price: number, quantity = 1) {
+    addPulse.value++
     const existing = items.value.find((i) => i.product === product)
     if (existing) {
       existing.quantity = clampQuantity(existing.quantity + quantity)
@@ -53,7 +56,7 @@ export function useCart() {
     return items.value.find((i) => i.product === product)?.quantity ?? 0
   }
 
-  return { items, ready, count, add, setQuantity, confirmPrice, remove, clear, quantityOf }
+  return { items, ready, count, addPulse, add, setQuantity, confirmPrice, remove, clear, quantityOf }
 }
 
 // Reads and sanitises what is in localStorage; anything malformed is dropped.

@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button'
 const { user } = useAuth()
 const { toggle: toggleTheme } = useTheme()
 const searchOpen = useState('search:open', () => false)
-const { count: cartCount, ready: cartReady } = useCart()
+const { count: cartCount, ready: cartReady, addPulse } = useCart()
 const { data: categories } = await useCategories()
 const { data: brands } = await useBrands()
 
@@ -48,9 +48,12 @@ const panelClass = 'invisible absolute start-0 top-full z-50 pt-2 opacity-0 tran
           class="relative hidden size-10 shrink-0 items-center justify-center rounded-full hover:bg-white/10 lg:inline-flex"
           :aria-label="cartReady && cartCount > 0 ? `سبد خرید، ${formatNumber(cartCount)} کالا` : 'سبد خرید'"
         >
-          <ShoppingCart class="size-5" />
+          <!-- keyed by the add counter so the pulse restarts on every add -->
+          <ShoppingCart :key="addPulse" :class="['size-5', addPulse > 0 && 'cart-pulse']" />
           <span
             v-if="cartReady && cartCount > 0"
+            :key="`b${addPulse}`"
+            :class="addPulse > 0 && 'cart-pulse'"
             class="absolute -end-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-brand-orange px-1 text-xs font-bold text-brand-deep ring-2 ring-surface-brand"
           >
             {{ formatNumber(cartCount) }}

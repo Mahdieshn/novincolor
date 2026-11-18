@@ -6,7 +6,7 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '
 // From lg up the desktop menu in SiteHeader takes over.
 const route = useRoute()
 const { user } = useAuth()
-const { count: cartCount, ready: cartReady } = useCart()
+const { count: cartCount, ready: cartReady, addPulse } = useCart()
 const { data: categories } = await useCategories()
 const { data: brands } = await useBrands()
 
@@ -96,9 +96,11 @@ const tabClass = (active: boolean) => [
 
       <NuxtLink to="/cart" :class="tabClass(isCart)" :aria-current="isCart ? 'page' : undefined">
         <span class="relative flex">
-          <ShoppingCart class="size-5" />
+          <ShoppingCart :key="addPulse" :class="['size-5', addPulse > 0 && 'cart-pulse']" />
           <span
             v-if="cartReady && cartCount > 0"
+            :key="`b${addPulse}`"
+            :class="addPulse > 0 && 'cart-pulse'"
             class="absolute -end-2 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-brand-orange px-1 text-[0.6rem] font-bold leading-none text-brand-deep"
           >
             {{ formatNumber(cartCount) }}
