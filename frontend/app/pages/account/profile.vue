@@ -11,19 +11,16 @@ const form = reactive({
   last_name: auth.user.value?.last_name ?? '',
   email: auth.user.value?.email ?? '',
 })
-const message = ref('')
-const error = ref('')
+const toast = useToast()
 const saving = ref(false)
 
 async function save() {
-  message.value = ''
-  error.value = ''
   saving.value = true
   try {
     await auth.updateProfile(form)
-    message.value = 'اطلاعات ذخیره شد.'
+    toast.success('اطلاعات ذخیره شد.')
   } catch (e) {
-    error.value = toApiError(e).message
+    toast.error(toApiError(e).message)
   } finally {
     saving.value = false
   }
@@ -61,8 +58,6 @@ async function save() {
       </div>
       <div class="flex flex-wrap items-center gap-3">
         <Button type="submit" :disabled="saving">{{ saving ? 'در حال ذخیره...' : 'ذخیره تغییرات' }}</Button>
-        <p v-if="message" class="text-sm text-green-700 dark:text-green-400" role="status">{{ message }}</p>
-        <p v-if="error" class="text-sm text-destructive" role="alert">{{ error }}</p>
       </div>
     </form>
   </div>

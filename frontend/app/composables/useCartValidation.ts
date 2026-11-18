@@ -9,11 +9,11 @@ export function lineHas(line: CartLine | undefined, code: CartLine['problems'][n
 export function useCartValidation() {
   const { items, ready, setQuantity } = useCart()
   const { api } = useApi()
+  const toast = useToast()
 
   const result = ref<CartValidation | null>(null)
   const loading = ref(false)
   const errorMessage = ref('')
-  const notices = ref<string[]>([])
 
   const lines = computed(() => {
     const byProduct = new Map<number, CartLine>(result.value?.items.map((l) => [l.product, l]))
@@ -48,7 +48,7 @@ export function useCartValidation() {
       for (const line of res.items) {
         if (lineHas(line, 'insufficient_stock') && line.max_quantity > 0) {
           setQuantity(line.product, line.max_quantity)
-          notices.value.push(`تعداد «${line.name}» به ${formatNumber(line.max_quantity)} (حداکثر موجودی) کاهش یافت.`)
+          toast.warning(`تعداد «${line.name}» به ${formatNumber(line.max_quantity)} (حداکثر موجودی) کاهش یافت.`, 5000)
         }
       }
     } catch (e) {
@@ -68,5 +68,5 @@ export function useCartValidation() {
   }, { deep: true })
   onBeforeUnmount(() => clearTimeout(timer))
 
-  return { result, loading, errorMessage, notices, lines, blocked, priceChanged, validate }
+  return { result, loading, errorMessage, lines, blocked, priceChanged, validate }
 }

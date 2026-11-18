@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 const props = defineProps<{ productId: number; price: number }>()
 
 const { add, quantityOf, ready, remove, setQuantity } = useCart()
+const toast = useToast()
 const mounted = ref(false)
 const cartReady = computed(() => mounted.value && ready.value)
 const quantity = computed(() => (cartReady.value ? quantityOf(props.productId) : 0))
@@ -15,6 +16,7 @@ onMounted(() => { mounted.value = true })
 
 async function onAdd() {
   add(props.productId, props.price)
+  toast.success('به سبد خرید اضافه شد.')
   await nextTick()
   increaseButton.value?.$el.focus()
 }

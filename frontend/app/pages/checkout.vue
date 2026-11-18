@@ -13,7 +13,7 @@ useSeoMeta({ title: 'ثبت سفارش', robots: 'noindex' })
 const { items, ready, clear } = useCart()
 const { user } = useAuth()
 const { checkout } = useOrders()
-const { result, errorMessage, notices, lines, blocked, priceChanged, validate } = useCartValidation()
+const { result, errorMessage, lines, blocked, priceChanged, validate } = useCartValidation()
 
 const { data: provinces } = await useProvinces()
 const saved = useAddresses()
@@ -84,13 +84,13 @@ async function removeAddress(a: Address) {
     if (user.value) await saved.remove(a.id)
     else guestAddresses.value = guestAddresses.value.filter((g) => g.id !== a.id)
   } catch (e) {
-    serverError.value = toApiError(e).message
+    toast.error(toApiError(e).message)
     return
   }
   if (selectedId.value === a.id) selectedId.value = addressList.value[0]?.id ?? null
 }
 const fieldErrors = ref<Record<string, string>>({})
-const serverError = ref('')
+const toast = useToast()
 const submitting = ref(false)
 
 // Signed in: names come from the account and the phone is the account phone (the server ignores ours).
@@ -131,7 +131,6 @@ async function focusFirstError() {
 
 async function submit() {
   if (submitting.value || cannotOrder.value) return
-  serverError.value = ''
   if (!validateForm()) return focusFirstError()
 
   const address = selected.value!
@@ -169,16 +168,16 @@ async function submit() {
     const data = e?.data
     if (Array.isArray(data?.items)) {
       // Cart problems block the order; nothing was created. Show the fresh validation.
-      serverError.value = 'سبد خرید شما نیاز به بررسی دارد. مشکلات را برطرف و دوباره تلاش کنید.'
+      toast.error('سبد خرید شما نیاز به بررسی دارد. مشکلات را برطرف و دوباره تلاش کنید.')
       await validate()
     } else {
       const flat = flattenFieldErrors(data)
       if (Object.keys(flat).length) {
         fieldErrors.value = flat
-        serverError.value = 'لطفاً خطاهای فرم را اصلاح کنید.'
+        toast.error('لطفاً خطاهای فرم را اصلاح کنید.')
         await focusFirstError()
       } else {
-        serverError.value = toApiError(e).message
+        toast.error(toApiError(e).message)
       }
     }
   } finally {
@@ -322,9 +321,6 @@ const shippingError = computed(() => Object.entries(fieldErrors.value).find(([k]
             {{ errorMessage }}
             <Button type="button" variant="link" size="sm" class="h-auto p-0" @click="validate()">تلاش دوباره</Button>
           </div>
-          <ul v-if="notices.length" class="grid gap-1 rounded-lg bg-muted/40 p-3 text-sm" role="status">
-            <li v-for="(n, i) in notices" :key="i">{{ n }}</li>
-          </ul>
 
           <ul class="grid gap-2 text-sm">
             <li v-for="{ item, line } in lines" :key="item.product" class="flex items-start justify-between gap-2">
@@ -350,7 +346,6 @@ const shippingError = computed(() => Object.entries(fieldErrors.value).find(([k]
             {{ priceChanged ? 'قیمت برخی کالاها تغییر کرده است.' : 'سبد خرید مشکل دارد.' }}
             <NuxtLink to="/cart" class="underline">بازگشت به سبد خرید</NuxtLink>
           </p>
-          <p v-if="serverError" class="text-sm text-destructive" role="alert">{{ serverError }}</p>
 
           <Button type="submit" size="lg" class="w-full" :disabled="submitting || cannotOrder">
             {{ submitting ? 'در حال ثبت...' : 'ثبت سفارش' }}

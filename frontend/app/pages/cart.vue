@@ -7,7 +7,7 @@ import type { CartLine } from '~/types/api'
 useSeoMeta({ title: 'سبد خرید', robots: 'noindex' })
 
 const { items, ready, setQuantity, confirmPrice, remove } = useCart()
-const { result, errorMessage, notices, lines, blocked, priceChanged, validate } = useCartValidation()
+const { result, errorMessage, lines, blocked, priceChanged, validate } = useCartValidation()
 
 function maxFor(line: CartLine | undefined) {
   return line && line.max_quantity > 0 ? Math.min(line.max_quantity, CART_MAX_QUANTITY) : CART_MAX_QUANTITY
@@ -34,9 +34,6 @@ function maxFor(line: CartLine | undefined) {
           <Button class="mt-2" variant="outline" size="sm" @click="validate()">تلاش دوباره</Button>
         </div>
 
-        <ul v-if="notices.length" class="mb-4 grid gap-1 rounded-xl border bg-muted/40 p-4 text-sm" role="status">
-          <li v-for="(notice, i) in notices" :key="i">{{ notice }}</li>
-        </ul>
 
         <ul class="grid gap-3">
           <li v-for="{ item, line } in lines" :key="item.product" class="rounded-xl border p-3">

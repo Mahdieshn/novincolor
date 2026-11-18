@@ -9,5 +9,6 @@ useBaseHead()
     <NuxtLayout>
       <NuxtPage />
     </NuxtLayout>
+    <AppToasts />
   </ConfigProvider>
 </template>

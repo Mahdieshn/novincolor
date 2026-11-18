@@ -24,7 +24,7 @@ const loading = ref(true)
 const loadError = ref('')
 const gateway = ref(GATEWAYS[0]!.value)
 const paying = ref(false)
-const payError = ref('')
+const toast = useToast()
 let token = ''
 
 // Client only: the guest token lives in sessionStorage, and a signed-in owner is identified by the session cookie.
@@ -51,16 +51,15 @@ onMounted(() => {
 async function startPayment() {
   if (paying.value) return
   paying.value = true
-  payError.value = ''
   try {
     redirectToGateway(await pay(number.value, gateway.value, token || undefined))
   } catch (e: any) {
     const status = e?.statusCode ?? e?.response?.status
-    payError.value = status === 404
+    toast.error(status === 404
       ? 'پرداخت آنلاین هنوز فعال نیست. سفارش شما ثبت شده است؛ لطفاً بعداً دوباره تلاش کنید.'
       : status === 502
         ? 'اتصال به درگاه برقرار نشد. کمی بعد دوباره تلاش کنید.'
-        : toApiError(e).message
+        : toApiError(e).message, 5000)
     paying.value = false
   }
 }
@@ -132,7 +131,6 @@ async function startPayment() {
             {{ g.label }}
           </label>
         </fieldset>
-        <p v-if="payError" class="mt-3 text-sm text-destructive" role="alert">{{ payError }}</p>
         <Button class="mt-4 w-full sm:w-auto" size="lg" :disabled="paying" @click="startPayment">
           {{ paying ? 'در حال انتقال به درگاه...' : 'پرداخت آنلاین' }}
         </Button>

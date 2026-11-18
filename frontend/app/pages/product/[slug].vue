@@ -142,7 +142,7 @@ useHead({
               برند
             </dt>
             <dd class="flex min-w-0 wrap-anywhere">
-              <NuxtLink :to="{ path: '/products', query: { brand: product.brand.slug } }" class="product-link min-w-0 px-2 leading-6 font-medium">
+              <NuxtLink :to="{ path: '/products', query: { brand: product.brand.slug } }" class="product-link product-meta-link min-w-0 leading-6">
                 <bdi>{{ product.brand.name }}</bdi>
               </NuxtLink>
             </dd>
@@ -152,12 +152,12 @@ useHead({
               <FolderOpen aria-hidden="true" class="size-4" />
               دسته‌بندی
             </dt>
-            <dd class="flex min-w-0 flex-wrap gap-1.5">
+            <dd class="product-meta-list flex min-w-0 flex-wrap gap-x-1 gap-y-0.5">
               <NuxtLink
                 v-for="item in product.categories"
                 :key="item.id"
                 :to="categoryPath(item.slug)"
-                class="product-link min-w-0 rounded-md bg-muted px-2 text-xs leading-6 wrap-anywhere"
+                class="product-link product-meta-link min-w-0 leading-6 wrap-anywhere"
               >
                 {{ item.name }}
               </NuxtLink>
@@ -195,7 +195,7 @@ useHead({
           </p>
         </div>
 
-        <ul v-if="product.in_stock" class="flex flex-wrap items-center gap-x-4 gap-y-2 border-t bg-muted/40 px-4 py-3 text-xs text-muted-foreground">
+        <ul v-if="product.in_stock" class="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 border-t bg-muted/40 px-4 py-3 text-center text-xs text-muted-foreground">
           <li class="inline-flex items-center gap-1.5">
             <UserRound aria-hidden="true" class="size-4 shrink-0 text-primary" />
             خرید بدون ورود
@@ -298,6 +298,27 @@ useHead({
 .product-link {
   border-radius: .25rem;
   text-underline-offset: .28em;
+}
+
+.product-meta-link {
+  color: var(--primary);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-decoration-color: color-mix(in srgb, var(--primary) 40%, transparent);
+  transition: text-decoration-color .15s;
+}
+
+.product-meta-link:hover {
+  text-decoration-color: var(--primary);
+}
+
+.product-meta-list > .product-meta-link:not(:last-child)::after {
+  content: '،';
+  display: inline-block;
+  margin-inline-start: .15rem;
+  color: var(--muted-foreground);
+  text-decoration: none;
 }
 
 .product-link:hover {

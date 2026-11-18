@@ -17,7 +17,7 @@ const { data: provinces } = await useProvinces()
 const empty = () => ({ province: '', city: '', address: '', postal_code: '' })
 const form = reactive(empty())
 const errors = ref<Record<string, string>>({})
-const submitError = ref('')
+const toast = useToast()
 const submitting = ref(false)
 
 const cities = computed(() => provinces.value?.find((p) => String(p.id) === form.province)?.cities ?? [])
@@ -28,7 +28,6 @@ watch(open, async (isOpen) => {
   if (!isOpen) return
   Object.assign(form, empty())
   errors.value = {}
-  submitError.value = ''
   const a = props.initial
   if (a) {
     form.province = String(a.province)
@@ -51,7 +50,6 @@ function validate() {
 }
 
 async function submit() {
-  submitError.value = ''
   if (!validate()) {
     await nextTick()
     document.querySelector<HTMLElement>('[data-address-dialog] [aria-invalid="true"]')?.focus()
@@ -71,7 +69,7 @@ async function submit() {
   } catch (e: any) {
     const { detail, ...fields } = flattenFieldErrors(e?.data)
     errors.value = fields
-    submitError.value = detail ?? (Object.keys(fields).length ? '' : toApiError(e).message)
+    toast.error(detail ?? (Object.keys(fields).length ? '' : toApiError(e).message))
   } finally {
     submitting.value = false
   }
@@ -130,7 +128,6 @@ async function submit() {
           />
           <p v-if="errors.postal_code" class="text-sm text-destructive" role="alert">{{ errors.postal_code }}</p>
         </div>
-        <p v-if="submitError" class="text-sm text-destructive" role="alert">{{ submitError }}</p>
 
         <SheetFooter class="px-0 sm:flex-row sm:justify-end">
           <Button type="button" variant="outline" :disabled="submitting" @click="open = false">انصراف</Button>
