@@ -1,13 +1,63 @@
 from django.contrib import admin
 from django import forms
 from django.core.exceptions import PermissionDenied, ValidationError
+from django.db import transaction
 from django.http import HttpResponseNotAllowed, JsonResponse
+from django.utils.html import format_html
 from django.urls import path, reverse
 
 from comments.admin import CommentInline
 from .models import Brand, Category, Product, ProductImage
 from .widgets import CategoryIconInput
 from .icons import ensure_icon, normalize_icon_name, stored_icon_url
+
+
+class SortableAdminMixin:
+    """Drag-and-drop ordering on the changelist; pair it with list_editable = ("sort_order",) for quick edits.
+
+    The model needs `sort_order` and `Meta.ordering` starting with it. Dropping rows posts the visible row order
+    to `reorder/`: those rows trade places among the slots they occupied and the whole table is renumbered 1..n.
+    """
+
+    class Media:
+        css = {"all": ("catalog/admin-sort.css",)}
+        js = ("catalog/admin-sort.js",)
+
+    @admin.display(description="جابه‌جایی")
+    def drag_handle(self, obj):
+        return format_html('<span class="sort-handle" data-id="{}" title="بکشید و جابه‌جا کنید"></span>', obj.pk)
+
+    def get_list_display(self, request):
+        return ("drag_handle", *super().get_list_display(request))
+
+    def get_list_display_links(self, request, list_display):
+        links = super().get_list_display_links(request, list_display)
+        return tuple(name for name in links if name != "drag_handle") or (list_display[1],)
+
+    def get_urls(self):
+        return [path("reorder/", self.admin_site.admin_view(self.reorder))] + super().get_urls()
+
+    def reorder(self, request):
+        if request.method != "POST":
+            return HttpResponseNotAllowed(["POST"])
+        if not self.has_change_permission(request):
+            raise PermissionDenied
+        try:
+            moved = [int(i) for i in request.POST.getlist("ids")]
+        except ValueError:
+            return JsonResponse({"error": "invalid ids"}, status=400)
+        with transaction.atomic():
+            objects = list(self.model._default_manager.select_for_update().order_by("sort_order", "name", "pk"))
+            moved_set = set(moved)
+            by_pk = {o.pk: o for o in objects}
+            if len(moved_set) != len(moved) or not moved_set <= by_pk.keys():
+                return JsonResponse({"error": "unknown ids"}, status=400)
+            queue = iter([by_pk[pk] for pk in moved])
+            ordered = [next(queue) if o.pk in moved_set else o for o in objects]
+            for position, obj in enumerate(ordered, start=1):
+                obj.sort_order = position
+            self.model._default_manager.bulk_update(ordered, ["sort_order"])
+        return JsonResponse({str(o.pk): o.sort_order for o in ordered})
 
 
 class CategoryAdminForm(forms.ModelForm):
@@ -25,9 +75,10 @@ class CategoryAdminForm(forms.ModelForm):
 
 
 @admin.register(Category)
-class CategoryAdmin(admin.ModelAdmin):
+class CategoryAdmin(SortableAdminMixin, admin.ModelAdmin):
     form = CategoryAdminForm
     list_display = ("name", "slug", "sort_order")
+    list_editable = ("sort_order",)
     search_fields = ("name", "slug")
     prepopulated_fields = {"slug": ("name",)}
 
@@ -58,8 +109,9 @@ class CategoryAdmin(admin.ModelAdmin):
 
 
 @admin.register(Brand)
-class BrandAdmin(admin.ModelAdmin):
-    list_display = ("name", "slug")
+class BrandAdmin(SortableAdminMixin, admin.ModelAdmin):
+    list_display = ("name", "slug", "sort_order")
+    list_editable = ("sort_order",)
     search_fields = ("name", "slug")
     prepopulated_fields = {"slug": ("name",)}
 

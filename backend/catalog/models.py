@@ -31,10 +31,11 @@ class Category(models.Model):
 class Brand(models.Model):
     name = models.CharField("نام", max_length=200, unique=True)
     slug = models.CharField("نامک", max_length=255, unique=True)
+    sort_order = models.PositiveIntegerField("ترتیب", default=0)
     image = models.ImageField("تصویر", upload_to="brands/", null=True, blank=True)
 
     class Meta:
-        ordering = ["name"]
+        ordering = ["sort_order", "name"]
         verbose_name = "برند"
         verbose_name_plural = "برندها"
 

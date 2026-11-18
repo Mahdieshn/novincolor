@@ -1,0 +1,7 @@
+/* Dots are drawn with CSS so the handle never depends on a font glyph. */
+.sort-handle { cursor: grab; display: inline-block; width: 18px; height: 26px; vertical-align: middle; user-select: none;
+  background: radial-gradient(circle, #8a7a74 1.6px, transparent 2px) 0 0 / 9px 9px; border-radius: 4px; opacity: .8; }
+.sort-handle:hover { opacity: 1; }
+.sort-handle:active { cursor: grabbing; }
+tr.sort-dragging { opacity: .45; }
+tbody.sort-saving { opacity: .7; }

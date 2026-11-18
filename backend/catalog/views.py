@@ -77,7 +77,7 @@ class CategoryListView(generics.ListAPIView):
     def get_queryset(self):
         return Category.objects.annotate(
             product_count=Count("products", filter=Q(products__status=Product.Status.ACTIVE))
-        )
+        ).order_by("sort_order", "name")
 
 
 @extend_schema(tags=["catalog"], summary="List brands (not paginated)")
@@ -85,7 +85,7 @@ class BrandListView(generics.ListAPIView):
     permission_classes = [AllowAny]
     serializer_class = BrandSerializer
     pagination_class = None
-    queryset = Brand.objects.all()
+    queryset = Brand.objects.order_by("sort_order", "name")
 
 
 @extend_schema(
