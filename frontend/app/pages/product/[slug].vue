@@ -45,7 +45,7 @@ const imageUrl = computed(() => {
 })
 
 const descriptionContent = useTemplateRef<HTMLElement>('descriptionContent')
-const specsOpen = ref(false)
+const specsOpen = ref(true)
 const descriptionExpanded = ref(false)
 const descriptionOverflows = ref(false)
 const descriptionHeight = ref(0)
@@ -174,7 +174,7 @@ useHead({
 
       <ProductGallery :key="product.id" :images="gallery" :name="product.name" class="product-gallery min-w-0" />
 
-      <div class="purchase-card min-w-0 overflow-hidden rounded-[1.6rem] border bg-card">
+      <div data-purchase-card class="purchase-card min-w-0 overflow-hidden rounded-[1.6rem] border bg-card">
         <div class="purchase-price flex flex-wrap items-center justify-between gap-x-3 gap-y-3 px-5 py-4">
           <div>
             <p v-if="product.in_stock" class="mb-1 text-xs font-medium text-brand-ivory/75">قیمت محصول</p>
@@ -213,6 +213,8 @@ useHead({
         </ul>
       </div>
     </div>
+
+    <StickyAddToCart v-if="product.in_stock" :key="product.id" :product-id="product.id" :price="product.final_price" />
 
     <div :key="product.id" class="mt-8 grid gap-4 sm:mt-10">
       <section id="product-specifications" class="min-w-0 rounded-[1.6rem] border bg-card">
@@ -386,7 +388,9 @@ useHead({
     grid-template-rows: auto 1fr;
   }
 
-  .purchase-card { margin-block-start: 0; }
+  /* The card spans the title+info rows, so it stays in view while the short description scrolls, then
+     leaves with it. Phones use the floating StickyAddToCart pill instead. */
+  .purchase-card { margin-block-start: 0; position: sticky; top: 8.5rem; }
 }
 
 .product-html { overflow-wrap: anywhere; }

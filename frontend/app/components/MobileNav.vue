@@ -11,7 +11,8 @@ const { data: categories } = await useCategories()
 const { data: brands } = await useBrands()
 
 const menuOpen = ref(false)
-const hidden = ref(false)
+// Shared with StickyAddToCart, which sits just above the bar and follows it when it slides away.
+const hidden = useState('mobile-nav:hidden', () => false)
 let lastScrollY = 0
 let scrollPending = false
 
