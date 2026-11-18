@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { ChevronDown, Moon, Search, ShoppingCart, Sun, User } from '@lucide/vue'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 
 const { user } = useAuth()
 const { toggle: toggleTheme } = useTheme()
@@ -13,19 +12,11 @@ const { data: brands } = await useBrands()
 const linkClass = 'whitespace-nowrap rounded-full px-4 py-1.5 text-sm text-brand-sand hover:bg-white/10 hover:text-brand-ivory'
 const panelClass = 'invisible absolute start-0 top-full z-50 pt-2 opacity-0 transition group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100'
 
-const route = useRoute()
-const search = ref(typeof route.query.q === 'string' ? route.query.q : '')
-
-function submitSearch() {
-  const q = search.value.trim()
-  if (!q) return
-  return navigateTo({ path: '/search', query: { q } })
-}
 
 </script>
 
 <template>
-  <header class="sticky top-0 z-40 bg-brand-maroon text-brand-ivory shadow-lg shadow-brand-deep/20">
+  <header class="sticky top-0 z-40 bg-surface-brand text-brand-ivory shadow-lg shadow-brand-deep/20">
     <div class="mx-auto flex h-14 w-full max-w-7xl sm:h-16 items-center gap-2 px-4 sm:gap-4">
       <!-- Monogram on phones, the name from sm up (never both: they say the same thing). -->
       <NuxtLink to="/" class="shrink-0" aria-label="نوین‌کالر، صفحه اول">
@@ -33,22 +24,11 @@ function submitSearch() {
         <BrandLogo variant="wordmark" label="" class="hidden h-10 sm:block" />
       </NuxtLink>
 
-      <form class="relative hidden min-w-0 max-w-2xl flex-1 lg:block" role="search" @submit.prevent="submitSearch">
-        <Input
-          v-model="search"
-          type="search"
-          placeholder="جستجوی محصول..."
-          aria-label="جستجو"
-          class="h-11 rounded-full border-transparent bg-white/10 ps-11 text-brand-ivory shadow-none placeholder:text-brand-sand/70 focus-visible:border-brand-orange focus-visible:bg-white/15 focus-visible:ring-brand-orange/40"
-        />
-        <button
-          type="submit"
-          class="absolute inset-y-0 start-0 flex w-11 items-center justify-center text-brand-sand hover:text-brand-orange"
-          aria-label="جستجو"
-        >
-          <Search class="size-5" />
-        </button>
-      </form>
+      <SearchBox
+        class="hidden min-w-0 max-w-2xl flex-1 lg:block"
+        input-class="h-11 rounded-full border-transparent bg-white/10 ps-11 text-brand-ivory shadow-none placeholder:text-brand-sand/70 focus-visible:border-brand-orange focus-visible:bg-white/15 focus-visible:ring-brand-orange/40"
+        button-class="absolute inset-y-0 start-0 flex w-11 items-center justify-center text-brand-sand hover:text-brand-orange"
+      />
 
       <div class="ms-auto flex items-center gap-1 sm:gap-2">
         <NuxtLink
@@ -71,7 +51,7 @@ function submitSearch() {
           <ShoppingCart class="size-5" />
           <span
             v-if="cartReady && cartCount > 0"
-            class="absolute -end-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-brand-orange px-1 text-xs font-bold text-brand-deep ring-2 ring-brand-maroon"
+            class="absolute -end-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-brand-orange px-1 text-xs font-bold text-brand-deep ring-2 ring-surface-brand"
           >
             {{ formatNumber(cartCount) }}
           </span>
@@ -96,8 +76,8 @@ function submitSearch() {
           aria-label="تغییر حالت روشن و تاریک"
           @click="toggleTheme"
         >
-          <Moon class="dark:hidden" />
-          <Sun class="hidden dark:block" />
+          <Moon class="theme-icon dark:hidden" />
+          <Sun class="theme-icon hidden dark:block" />
         </Button>
       </div>
     </div>
@@ -112,9 +92,6 @@ function submitSearch() {
           </button>
           <div :class="panelClass">
             <div class="max-h-96 w-72 overflow-y-auto rounded-xl border bg-background p-2 text-foreground shadow-xl">
-              <NuxtLink to="/products" class="block rounded-lg px-3 py-2 text-sm font-bold text-primary hover:bg-accent">
-                همه محصولات
-              </NuxtLink>
               <NuxtLink
                 v-for="category in categories"
                 :key="category.id"

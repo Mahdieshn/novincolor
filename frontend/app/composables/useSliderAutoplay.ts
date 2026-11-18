@@ -4,29 +4,23 @@ import { useDocumentVisibility, useEventListener, useIntersectionObserver, usePr
 export function useSliderAutoplay(target: Ref<HTMLElement | null>, count: Ref<number>, advance: () => void, delay = 5000) {
   const visible = ref(false)
   const hovered = ref(false)
-  const paused = ref(false)
   const visibility = useDocumentVisibility()
   const reducedMotion = usePreferredReducedMotion()
-  const running = computed(() => visible.value && !hovered.value && !paused.value && visibility.value === 'visible' && count.value > 1 && reducedMotion.value !== 'reduce')
+  const running = computed(() => visible.value && !hovered.value && visibility.value === 'visible' && count.value > 1 && reducedMotion.value !== 'reduce')
   let timer: ReturnType<typeof setInterval> | undefined
   const clear = () => { clearInterval(timer); timer = undefined }
 
   useIntersectionObserver(target, ([entry]) => {
     visible.value = !!entry?.isIntersecting && entry.intersectionRatio >= .5
   }, { threshold: [0, .5] })
-  useEventListener(target, 'mouseenter', () => { hovered.value = true })
-  useEventListener(target, 'mouseleave', () => { hovered.value = false })
-  function pauseOnInteraction(event: Event) {
-    if (event.target instanceof Element && event.target.closest('[data-autoplay-toggle]')) return
-    paused.value = true
-  }
-  useEventListener(target, 'focusin', pauseOnInteraction)
-  useEventListener(target, 'pointerdown', pauseOnInteraction)
+  // Only a real mouse pauses it while hovering; on touch, hover would stick and stop the slider for good.
+  useEventListener(target, 'pointerenter', (event: PointerEvent) => { hovered.value = event.pointerType === 'mouse' })
+  useEventListener(target, 'pointerleave', () => { hovered.value = false })
   watch([running, count], ([enabled]) => {
     clear()
     if (enabled) timer = setInterval(advance, delay)
   }, { immediate: true })
   onBeforeUnmount(clear)
 
-  return { paused, running, autoplayAvailable: computed(() => reducedMotion.value !== 'reduce'), toggle: () => { paused.value = !paused.value } }
+  return { running }
 }

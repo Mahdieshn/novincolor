@@ -2,6 +2,17 @@
 
 Newest first. Every change to a response shape, a URL, a parameter or a status code is listed here, and `openapi.yaml` is regenerated in the same commit. Entries are marked **breaking** when existing frontend code must change.
 
+## 2026-11-18 (search)
+
+- `GET /api/products/?q=` is now a real search. The text is Persian-normalised (ي/ی, ك/ک, Persian/Arabic/Latin digits, ZWNJ and extra spaces are equal), split into words, and **every word must match** somewhere in the product's name, brand, SKU, categories, short description, description or attribute values, in any order; «تمیزکننده» also finds «تمیز کننده». HTML in descriptions is ignored. While `q` is set and `ordering` is not given, results are ordered by relevance (exact SKU, then title matches, then description-only matches) instead of the admin order; an explicit `ordering` still wins. Before, `q` was one substring of the name/brand plus an exact SKU.
+- New: `GET /api/search/suggest/?q=` returns `{products: ProductListItem[] (max 6), categories: {name, slug}[] (max 4), brands: {name, slug}[] (max 4)}` for the search box. Empty arrays when `q` is empty. Not paginated.
+- Staff can give each product «کلمات مرتبط» (related words, e.g. «واکس» on a polish). Customers searching them find the product, ranked like a title match. Not part of any response.
+- Typo tolerance for `GET /api/products/?q=`. A query word that occurs nowhere in the active catalogue is replaced by the closest catalogue word (weighted Damerau-Levenshtein: one missing/extra/wrong letter or a swapped pair; letters that sound alike such as ش/س count as half a mistake; words with digits and very short words are never guessed). Every response to a search now carries `search: {query, corrected}` (`corrected` is the text typo correction gives, or `null` when nothing is mistyped; the key is absent when there is no `q`). It is what gets searched unless the new parameter `exact=1` is sent, which searches `q` as typed (`corrected` is still returned, so the page can offer it). `GET /api/search/suggest/` adds `corrected` and uses the corrected words.
+
+## 2026-11-18
+
+- New: `GET /api/orders/active/` returns `{order: OrderSummary | null}`: the signed-in customer's newest order that is awaiting payment, paid, being prepared, or **shipped less than 3 days ago** (nothing tells us when the post office delivers, so a shipped order leaves "in progress" on its own). `401` when not signed in. Orders gain an internal `shipped_at` timestamp (set when an admin marks the order shipped; filled from the last update for orders shipped earlier); it is not part of any response.
+
 ## 2026-11-17
 
 - `GET /api/categories/` adds `icon` (Lucide kebab-case name, empty when disabled) and `icon_url` (cached SVG media URL, or `null` when no file is available). The public endpoint never downloads icons. Staff enter any Lucide icon name in the category form; preview and form validation fetch that individual SVG from the official Lucide repository and reuse the local media file thereafter. Existing images retain priority over the main card icon.

@@ -15,7 +15,7 @@ class HomepageApiTests(TestCase):
         response = self.client.get('/api/homepage/')
         self.assertEqual(response.status_code, 200)
         content = response.json()
-        self.assertEqual(len(content['sections']), 10)
+        self.assertEqual(len(content['sections']), 11)
         hero = content['sections'][0]
         self.assertEqual(hero['key'], 'hero')
         self.assertEqual(len(hero['items']), 3)

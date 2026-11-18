@@ -16,6 +16,7 @@ function all(value: QueryValue): string[] {
 export const ORDERINGS = [
   { value: 'default', label: 'پیش‌فرض' },
   { value: 'newest', label: 'جدیدترین' },
+  { value: 'bestselling', label: 'پرفروش‌ترین' },
   { value: 'price', label: 'ارزان‌ترین' },
   { value: '-price', label: 'گران‌ترین' },
 ] as const
@@ -34,6 +35,7 @@ export function useProductFilters() {
     brand: all(route.query.brand),
     ordering: first(route.query.ordering) || 'default',
     inStock: first(route.query.in_stock) === '1',
+    featured: first(route.query.featured) === '1',
     minPrice: first(route.query.min_price),
     maxPrice: first(route.query.max_price),
   }))
@@ -42,7 +44,7 @@ export function useProductFilters() {
   const activeCount = computed(() => {
     const f = filters.value
     return f.category.length + f.brand.length
-      + [f.inStock, f.minPrice, f.maxPrice, f.ordering !== 'default'].filter(Boolean).length
+      + [f.inStock, f.featured, f.minPrice, f.maxPrice, f.ordering !== 'default'].filter(Boolean).length
   })
 
   // Merge `patch` into the current query; empty values remove the key.
@@ -64,7 +66,7 @@ export function useProductFilters() {
 
   // Keeps everything but the filters (e.g. `q` on the search page).
   function reset() {
-    return update({ category: undefined, brand: undefined, ordering: undefined, in_stock: undefined, min_price: undefined, max_price: undefined })
+    return update({ category: undefined, brand: undefined, ordering: undefined, in_stock: undefined, featured: undefined, min_price: undefined, max_price: undefined })
   }
 
   return { filters, activeCount, update, toggle, reset }

@@ -41,6 +41,10 @@
   --color-brand-sand: var(--brand-sand);
   --color-brand-ivory: var(--brand-ivory);
   --color-logo-ink: var(--logo-ink);
+
+  /* Header / footer surfaces: the brand maroon, nudged per theme (see :root and .dark). */
+  --color-surface-brand: var(--surface-brand);
+  --color-surface-brand-deep: var(--surface-brand-deep);
 }
 
 /*
@@ -78,6 +82,10 @@
   --brand-ivory: #fff7ee;
   /* The white part of the logo: dark on the light page, light on the dark page. */
   --logo-ink: #680001;
+
+  /* Header and footer: the brand maroon (#680001 / #3d0001) a touch lighter on the light theme... */
+  --surface-brand: #760b0c;
+  --surface-brand-deep: #4c0809;
 }
 
 .dark {
@@ -102,6 +110,43 @@
   --ring: #ff9000;
 
   --logo-ink: #fff7ee;
+
+  /* ...and a touch darker on the dark theme, so the bars sit into the page instead of glowing. */
+  --surface-brand: #570001;
+  --surface-brand-deep: #2b0001;
+}
+
+/* Theme switch: the new theme is revealed by a circle (clip-path animated in useTheme.ts). */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+::view-transition-old(root) {
+  z-index: 1;
+}
+::view-transition-new(root) {
+  z-index: 2;
+}
+
+/* Theme toggle icons: spin + fade in when swapped. */
+@keyframes theme-icon-in {
+  from {
+    opacity: 0;
+    transform: rotate(-90deg) scale(0.5);
+  }
+  to {
+    opacity: 1;
+    transform: rotate(0) scale(1);
+  }
+}
+.theme-icon {
+  animation: theme-icon-in 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .theme-icon {
+    animation: none;
+  }
 }
 
 @layer base {

@@ -75,6 +75,8 @@ class Order(models.Model):
     payment_reference = models.CharField("شناسه پرداخت", max_length=100, blank=True)
     paid_at = models.DateTimeField("زمان پرداخت", null=True, blank=True)
     tracking_code = models.CharField("کد رهگیری مرسوله", max_length=50, blank=True)
+    # Set when an admin moves the order to "shipped"; the dashboard stops treating it as in progress a few days later.
+    shipped_at = models.DateTimeField("زمان ارسال", null=True, blank=True)
 
     # Only a hash of the guest token is stored; the token itself is shown once.
     access_token_hash = models.CharField(max_length=64, blank=True, editable=False)

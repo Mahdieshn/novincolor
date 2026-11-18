@@ -7,7 +7,7 @@ const year = new Intl.DateTimeFormat('fa-IR-u-ca-persian', { year: 'numeric', ti
 </script>
 
 <template>
-  <footer class="mt-12 border-t-2 border-brand-orange bg-brand-deep text-brand-ivory/80">
+  <footer class="mt-12 border-t-2 border-brand-orange bg-surface-brand-deep text-brand-ivory/80">
     <div class="mx-auto grid w-full max-w-7xl gap-8 px-4 py-10 sm:grid-cols-2 lg:grid-cols-4">
       <div class="grid content-start gap-3 lg:col-span-1">
         <BrandLogo variant="mark" class="h-16 w-[6.2rem] justify-self-start text-brand-ivory" />
@@ -17,7 +17,6 @@ const year = new Intl.DateTimeFormat('fa-IR-u-ca-persian', { year: 'numeric', ti
       <nav aria-label="دسته‌بندی‌ها">
         <p class="mb-3 font-display text-xl font-bold text-brand-orange">دسته‌بندی‌ها</p>
         <ul class="grid gap-1.5 text-sm">
-          <li><NuxtLink to="/products" class="hover:text-white">همه محصولات</NuxtLink></li>
           <li v-for="category in categories" :key="category.id">
             <NuxtLink :to="categoryPath(category.slug)" class="hover:text-white">{{ category.name }}</NuxtLink>
           </li>

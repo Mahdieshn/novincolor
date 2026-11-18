@@ -545,7 +545,8 @@ paths:
     get:
       operationId: orders_active_retrieve
       description: Signed-in customer's newest order that is awaiting payment, paid,
-        or being prepared/sent. Returns null when none exists.
+        or being prepared, or shipped less than 3 days ago. Returns null when none
+        exists.
       summary: My latest active order
       tags:
       - orders
@@ -720,6 +721,16 @@ paths:
         explode: true
         style: form
       - in: query
+        name: exact
+        schema:
+          type: boolean
+        description: '1/true: search q exactly as typed, with no typo correction'
+      - in: query
+        name: featured
+        schema:
+          type: boolean
+        description: '1/true: only admin-featured products'
+      - in: query
         name: in_stock
         schema:
           type: boolean
@@ -740,9 +751,11 @@ paths:
           type: string
           enum:
           - -price
+          - bestselling
           - default
           - newest
           - price
+          - relevance
         description: Default is the admin-defined order
       - name: page
         required: false
@@ -760,7 +773,9 @@ paths:
         name: q
         schema:
           type: string
-        description: Search in name, brand name, or exact SKU
+        description: Search words (all must match) in name, brand, SKU, categories,
+          descriptions and attributes. Persian-normalised; while q is set the default
+          ordering is by relevance
       tags:
       - catalog
       security:
@@ -819,6 +834,25 @@ paths:
                 items:
                   $ref: '#/components/schemas/Province'
           description: ''
+  /api/search/suggest/:
+    get:
+      operationId: search_suggest_retrieve
+      summary: Search suggestions for the search box
+      parameters:
+      - in: query
+        name: q
+        schema:
+          type: string
+        description: What the visitor has typed so far
+      tags:
+      - catalog
+      security:
+      - sessionCookie: []
+      - {}
+      responses:
+        '200':
+          description: '{corrected: str | null, products: [...], categories: [...],
+            brands: [...]}'
 components:
   schemas:
     ActiveOrder:
@@ -1392,7 +1426,8 @@ components:
       - hero
       - benefits
       - categories
-      - newest
+      - featured
+      - bestsellers
       - collections
       - routine
       - brands
@@ -1404,7 +1439,8 @@ components:
         * `hero` - اسلایدر اصلی
         * `benefits` - مزیت‌های خرید
         * `categories` - معرفی دسته‌بندی‌ها
-        * `newest` - تازه‌های فروشگاه
+        * `featured` - محصولات منتخب
+        * `bestsellers` - پرفروش‌ترین‌ها
         * `collections` - بنرهای تصویری
         * `routine` - راهنمای انتخاب و مراقبت
         * `brands` - معرفی برندها

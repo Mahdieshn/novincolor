@@ -1,16 +1,14 @@
 <script setup lang="ts">
-import { ChevronLeft, ChevronRight, Pause, Play } from '@lucide/vue'
+import { ChevronLeft, ChevronRight } from '@lucide/vue'
 
 const props = withDefaults(defineProps<{
   count: number
   current: number
   variant?: 'hero' | 'products'
   loop?: boolean
-  autoplay?: boolean
-  paused?: boolean
   running?: boolean
 }>(), { variant: 'products', loop: false })
-const emit = defineEmits<{ select: [index: number]; toggle: [] }>()
+const emit = defineEmits<{ select: [index: number] }>()
 function move(step: number) {
   const next = props.current + step
   emit('select', props.loop ? (next + props.count) % props.count : Math.max(0, Math.min(next, props.count - 1)))
@@ -19,7 +17,6 @@ function move(step: number) {
 
 <template>
   <div v-if="count > 1" class="slider-controls" :class="`slider-controls--${variant}`" role="group" aria-label="کنترل اسلایدر" dir="rtl" @keydown.left.prevent="move(1)" @keydown.right.prevent="move(-1)">
-    <button v-if="autoplay" type="button" class="slider-arrow" data-autoplay-toggle :aria-label="paused ? 'ادامه پخش خودکار' : 'توقف پخش خودکار'" @click="emit('toggle')"><component :is="paused ? Play : Pause" aria-hidden="true" class="size-4" /></button>
     <button type="button" class="slider-arrow" aria-label="اسلاید قبلی" :disabled="!loop && current === 0" @click="move(-1)"><ChevronRight aria-hidden="true" class="size-5" /></button>
     <div class="slider-dots" role="group" aria-label="انتخاب اسلاید">
       <button v-for="index in count" :key="index" type="button" class="slider-dot" :class="{ active: current === index - 1 }" :aria-label="`نمایش اسلاید ${formatNumber(index)}`" :aria-current="current === index - 1 ? 'true' : undefined" @click="emit('select', index - 1)" />

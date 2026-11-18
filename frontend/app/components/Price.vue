@@ -4,6 +4,7 @@ const props = defineProps<{
   price: number
   salePrice: number | null
   finalPrice: number
+  hideDiscount?: boolean // when the discount pill is shown elsewhere (e.g. on a product image)
 }>()
 
 const discountPercent = computed(() =>
@@ -18,7 +19,7 @@ const discountPercent = computed(() =>
     <span class="font-bold text-primary">{{ formatToman(finalPrice) }}</span>
     <template v-if="salePrice !== null">
       <del class="text-sm text-muted-foreground">{{ formatNumber(price) }}</del>
-      <span v-if="discountPercent > 0" class="rounded-full bg-brand-orange px-2 py-0.5 text-xs font-bold text-brand-deep">
+      <span v-if="discountPercent > 0 && !hideDiscount" class="rounded-full bg-brand-orange px-2 py-0.5 text-xs font-bold text-brand-deep">
         {{ formatNumber(discountPercent) }}٪
       </span>
     </template>

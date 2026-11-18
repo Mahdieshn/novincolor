@@ -8,7 +8,7 @@ from accounts.models import User
 from catalog.models import Product
 from core.models import City
 
-from .checkout import cancel_order
+from .checkout import advance_order, cancel_order
 from .models import Order
 
 CHECKOUT = "/api/checkout/"
@@ -289,6 +289,24 @@ class OrderReadTests(TestCase):
         self.order.status = Order.Status.CANCELLED
         self.order.save(update_fields=["status"])
         self.assertIsNone(self.client.get(ACTIVE_ORDER).json()["order"])
+
+    def test_shipped_order_is_active_for_three_days_only(self):
+        self.client.force_login(self.owner)
+        self.order.status = Order.Status.SHIPPED
+        self.order.shipped_at = timezone.now() - timedelta(days=2, hours=23)
+        self.order.save(update_fields=["status", "shipped_at"])
+        self.assertEqual(self.client.get(ACTIVE_ORDER).json()["order"]["number"], self.order.public_id)
+
+        self.order.shipped_at = timezone.now() - timedelta(days=3, minutes=1)
+        self.order.save(update_fields=["shipped_at"])
+        self.assertIsNone(self.client.get(ACTIVE_ORDER).json()["order"])
+
+    def test_advance_to_shipped_records_the_time(self):
+        self.order.status = Order.Status.PROCESSING
+        self.order.save(update_fields=["status"])
+        advance_order(self.order, Order.Status.SHIPPED)
+        self.order.refresh_from_db()
+        self.assertIsNotNone(self.order.shipped_at)
 
     def test_token_is_not_stored_in_clear(self):
         self.assertNotEqual(self.order.access_token_hash, self.token)

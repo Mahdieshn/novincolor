@@ -69,8 +69,24 @@ class Product(models.Model):
     )
     status = models.PositiveSmallIntegerField("وضعیت", choices=Status, default=Status.ACTIVE)
     sort_order = models.IntegerField("ترتیب نمایش", default=0)
+    is_featured = models.BooleanField(
+        "محصول منتخب", default=False, db_index=True,
+        help_text="محصولات منتخب در اسلایدر «محصولات منتخب» صفحهٔ اول نمایش داده می‌شوند (به ترتیب نمایش).",
+    )
+    is_bestseller_pinned = models.BooleanField(
+        "تبلیغ در پرفروش‌ترین‌ها", default=False, db_index=True,
+        help_text="این محصول حتی بدون فروش، در ابتدای اسلایدر «پرفروش‌ترین‌ها» (به ترتیب نمایش) و پیش از محصولات پرفروش خودکار می‌آید.",
+    )
     seo_title = models.CharField("عنوان سئو", max_length=255, blank=True)
     seo_description = models.CharField("توضیح سئو", max_length=500, blank=True)
+    search_keywords = models.TextField(
+        "کلمات مرتبط", blank=True,
+        help_text="کلماتی که مشتری ممکن است به‌جای نام محصول جستجو کند؛ هر کلمه یا عبارت در یک خط یا با ویرگول جدا. "
+                  "مثلاً برای «پولیش»: واکس، براق‌کننده. مشتری با این کلمات هم این محصول را در جستجو می‌بیند.",
+    )
+    # Normalised copies used only by search (see catalog/search.py); kept up to date by signals.
+    search_title = models.TextField(editable=False, blank=True, default="")
+    search_text = models.TextField(editable=False, blank=True, default="")
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -88,6 +104,16 @@ class Product(models.Model):
 
     def __str__(self):
         return self.name
+
+    def save(self, *args, **kwargs):
+        from .search import build_search_fields, invalidate_vocabulary
+
+        self.search_title, self.search_text = build_search_fields(self)
+        update_fields = kwargs.get("update_fields")
+        if update_fields is not None:
+            kwargs["update_fields"] = {*update_fields, "search_title", "search_text"}
+        super().save(*args, **kwargs)
+        invalidate_vocabulary()
 
     @property
     def is_active(self):
