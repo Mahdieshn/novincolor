@@ -1,5 +1,6 @@
 <script setup lang="ts">
 const page = await useStaticPage('faq')
+const openIndex = ref<number | null>(null)
 
 // FAQPage structured data, built from the same list that is shown on the page.
 useHead({
@@ -22,17 +23,18 @@ useHead({
   <article class="mx-auto max-w-3xl">
     <h1 class="mb-6 text-2xl font-bold">{{ page.title }}</h1>
     <p v-if="page.intro" class="mb-6 whitespace-pre-line leading-8 text-muted-foreground">{{ page.intro }}</p>
-    <!-- Native <details>: keyboard accessible and works without JavaScript. -->
     <div class="grid gap-2">
-      <details v-for="(item, i) in page.sections" :key="i" class="group rounded-xl border px-4 py-3 open:bg-muted/30">
-        <summary class="cursor-pointer list-none font-medium leading-7 marker:hidden [&::-webkit-details-marker]:hidden">
-          <span class="flex items-center justify-between gap-3">
-            {{ item.heading }}
-            <span class="text-muted-foreground transition-transform group-open:rotate-45" aria-hidden="true">+</span>
-          </span>
-        </summary>
-        <p v-for="(paragraph, j) in item.paragraphs" :key="j" class="mt-2 whitespace-pre-line leading-8 text-muted-foreground">{{ paragraph }}</p>
-      </details>
+      <div v-for="(item, i) in page.sections" :key="i" class="rounded-xl border px-4 transition-colors" :class="{ 'bg-muted/30': openIndex === i }">
+        <button type="button" class="flex w-full cursor-pointer items-center justify-between gap-3 py-3 text-start font-medium leading-7" :aria-expanded="openIndex === i" :aria-controls="`faq-item-${i}`" @click="openIndex = openIndex === i ? null : i">
+          {{ item.heading }}
+          <span class="text-muted-foreground transition-transform duration-300" :class="{ 'rotate-45': openIndex === i }" aria-hidden="true">+</span>
+        </button>
+        <Collapse :id="`faq-item-${i}`" :open="openIndex === i">
+          <div class="pb-3">
+            <p v-for="(paragraph, j) in item.paragraphs" :key="j" class="whitespace-pre-line leading-8 text-muted-foreground" :class="{ 'mt-2': j > 0 }">{{ paragraph }}</p>
+          </div>
+        </Collapse>
+      </div>
     </div>
     <p class="mt-8 text-sm text-muted-foreground">
       پاسخ پرسش خود را پیدا نکردید؟

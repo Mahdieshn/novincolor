@@ -45,13 +45,16 @@ const imageUrl = computed(() => {
 })
 
 const descriptionContent = useTemplateRef<HTMLElement>('descriptionContent')
+const specsOpen = ref(false)
 const descriptionExpanded = ref(false)
 const descriptionOverflows = ref(false)
+const descriptionHeight = ref(0)
 const descriptionCollapsed = computed(() => descriptionOverflows.value && !descriptionExpanded.value)
 
 useResizeObserver(descriptionContent, ([entry]) => {
   if (!entry) return
   const lineHeight = Number.parseFloat(getComputedStyle(entry.target).lineHeight)
+  descriptionHeight.value = entry.contentRect.height
   descriptionOverflows.value = entry.contentRect.height > 3 * lineHeight + 1
 })
 
@@ -209,16 +212,16 @@ useHead({
     </div>
 
     <div :key="product.id" class="mt-8 grid gap-4 sm:mt-10">
-      <details id="product-specifications" class="group min-w-0 rounded-[1.6rem] border bg-card">
-        <summary class="product-disclosure flex cursor-pointer list-none items-center justify-between gap-3 rounded-[1.6rem] px-4 py-3 hover:bg-muted/40 sm:px-6 [&::-webkit-details-marker]:hidden">
+      <section id="product-specifications" class="min-w-0 rounded-[1.6rem] border bg-card">
+        <button type="button" class="product-disclosure flex w-full cursor-pointer items-center justify-between gap-3 rounded-[1.6rem] px-4 py-3 text-start hover:bg-muted/40 sm:px-6" :aria-expanded="specsOpen" aria-controls="product-specifications-body" @click="specsOpen = !specsOpen">
           <span class="product-section-title">
             <ClipboardList aria-hidden="true" />
             مشخصات محصول
           </span>
-          <ChevronDown aria-hidden="true" class="size-5 shrink-0 text-primary group-open:rotate-180" />
-        </summary>
+          <ChevronDown aria-hidden="true" class="size-5 shrink-0 text-primary transition-transform duration-300" :class="{ 'rotate-180': specsOpen }" />
+        </button>
 
-        <div class="border-t p-4 sm:px-6">
+        <Collapse id="product-specifications-body" :open="specsOpen"><div class="border-t p-4 sm:px-6">
           <div v-if="product.attributes.length" class="mx-auto max-w-lg overflow-hidden rounded-xl border">
             <table class="w-full table-fixed text-center text-sm">
               <caption class="sr-only">مشخصات محصول</caption>
@@ -231,8 +234,8 @@ useHead({
             </table>
           </div>
           <p v-else class="text-sm text-muted-foreground">برای این محصول هنوز مشخصاتی ثبت نشده است.</p>
-        </div>
-      </details>
+        </div></Collapse>
+      </section>
 
       <section id="product-description" class="min-w-0 rounded-[1.6rem] border bg-card" aria-labelledby="product-description-title">
         <div class="flex items-center justify-between gap-3 px-4 py-3 sm:px-6">
@@ -244,8 +247,8 @@ useHead({
             v-if="descriptionOverflows"
             type="button"
             variant="ghost"
-            size="icon-lg"
-            class="cursor-pointer text-primary"
+            size="icon"
+            class="-me-2 size-9 shrink-0 cursor-pointer text-primary"
             :aria-expanded="descriptionExpanded"
             :aria-label="descriptionExpanded ? 'بستن توضیحات کامل' : 'نمایش کامل توضیحات'"
             aria-controls="product-description-body"
@@ -257,8 +260,9 @@ useHead({
         <div v-if="product.description" id="product-description-body" class="border-t px-4 py-4 text-muted-foreground sm:px-6">
           <p v-if="descriptionCollapsed" class="sr-only">{{ excerpt(product.description, 320) }}</p>
           <div
-            class="leading-8"
-            :class="{ 'description-preview': !descriptionExpanded, 'description-fade': descriptionCollapsed }"
+            class="description-wrap leading-8"
+            :style="!descriptionOverflows ? { maxBlockSize: 'none' } : descriptionExpanded ? { maxBlockSize: `${descriptionHeight}px` } : undefined"
+            :class="{ 'description-fade': descriptionCollapsed }"
             :inert="descriptionCollapsed"
           >
             <!-- Trusted HTML maintained by the shop owner. -->
@@ -385,6 +389,7 @@ useHead({
 .product-html :deep(:is(td, th)) { border: 1px solid var(--border); padding: .4rem .6rem; }
 .description-content :deep(> :first-child) { margin-block-start: 0; }
 .description-content :deep(> :last-child) { margin-block-end: 0; }
-.description-preview { max-block-size: 3lh; overflow: clip; }
+.description-wrap { max-block-size: 3lh; overflow: clip; transition: max-block-size .35s cubic-bezier(.4, 0, .2, 1); }
+@media (prefers-reduced-motion: reduce) { .description-wrap { transition: none; } }
 .description-fade { mask-image: linear-gradient(to bottom, #000 65%, transparent); }
 </style>
