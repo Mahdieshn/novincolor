@@ -1,4 +1,5 @@
 from django.conf import settings
+from django.contrib.contenttypes.fields import GenericRelation
 from django.db import models
 from django.utils import timezone
 from django_ckeditor_5.fields import CKEditor5Field
@@ -76,6 +77,8 @@ class Post(models.Model):
     seo_description = models.CharField("توضیح سئو", max_length=500, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+
+    comments = GenericRelation("comments.Comment")
 
     objects = PostQuerySet.as_manager()
 

@@ -1,6 +1,8 @@
 from django.contrib import admin
 from django.utils import timezone
 
+from comments.admin import CommentInline
+
 from .models import Post, PostCategory, Tag
 
 
@@ -28,6 +30,7 @@ class PostAdmin(admin.ModelAdmin):
     list_select_related = ("category", "author")
     date_hierarchy = "published_at"
     actions = ["publish", "unpublish"]
+    inlines = [CommentInline]
     fieldsets = (
         (None, {"fields": ("title", "slug", "status", "published_at")}),
         ("دسته‌بندی", {"fields": ("category", "tags", "author")}),

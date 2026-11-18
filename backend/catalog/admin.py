@@ -4,6 +4,7 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.http import HttpResponseNotAllowed, JsonResponse
 from django.urls import path, reverse
 
+from comments.admin import CommentInline
 from .models import Brand, Category, Product, ProductImage
 from .widgets import CategoryIconInput
 from .icons import ensure_icon, normalize_icon_name, stored_icon_url
@@ -78,7 +79,7 @@ class ProductAdmin(admin.ModelAdmin):
     list_select_related = ("brand",)
     list_editable = ("stock", "price", "sale_price", "is_featured", "is_bestseller_pinned")
     actions = ["activate", "deactivate", "feature", "unfeature", "pin_bestseller", "unpin_bestseller"]
-    inlines = [ProductImageInline]
+    inlines = [ProductImageInline, CommentInline]
     fieldsets = (
         (None, {"fields": ("name", "slug", "status", "is_featured", "is_bestseller_pinned", "sort_order")}),
         ("قیمت و موجودی", {"fields": ("price", "sale_price", "stock", "sku", "barcode", "weight_grams")}),
