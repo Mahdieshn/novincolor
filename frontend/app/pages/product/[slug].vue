@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { ArrowDown, ChevronLeft, CircleCheck, CircleMinus, ClipboardList, FileText } from '@lucide/vue'
+import { ChevronDown, ChevronLeft, CircleCheck, CircleMinus, ClipboardList, FileText, FolderOpen, PackageSearch, Tag, UserRound } from '@lucide/vue'
+import { useResizeObserver } from '@vueuse/core'
 import { Button } from '@/components/ui/button'
 import type { ProductDetail } from '~/types/api'
 
@@ -41,6 +42,22 @@ const description = computed(() => {
 const imageUrl = computed(() => {
   const first = gallery.value[0]
   return first ? `${url.origin}${first.url}` : undefined
+})
+
+const descriptionContent = useTemplateRef<HTMLElement>('descriptionContent')
+const descriptionExpanded = ref(false)
+const descriptionOverflows = ref(false)
+const descriptionCollapsed = computed(() => descriptionOverflows.value && !descriptionExpanded.value)
+
+useResizeObserver(descriptionContent, ([entry]) => {
+  if (!entry) return
+  const lineHeight = Number.parseFloat(getComputedStyle(entry.target).lineHeight)
+  descriptionOverflows.value = entry.contentRect.height > 3 * lineHeight + 1
+})
+
+watch(() => product.value?.id, () => {
+  descriptionExpanded.value = false
+  descriptionOverflows.value = false
 })
 
 useSeoMeta({
@@ -111,10 +128,6 @@ useHead({
 
     <div class="product-hero">
       <header class="product-info min-w-0">
-        <p v-if="product.brand" class="mb-3 flex items-center gap-2.5 text-sm font-bold text-primary">
-          <span aria-hidden="true" class="h-0.5 w-6 shrink-0 bg-brand-orange" />
-          <bdi class="wrap-anywhere">{{ product.brand.name }}</bdi>
-        </p>
         <h1
           class="product-name font-display font-extrabold text-foreground"
           :class="{ 'product-name--long': product.name.length > 64 }"
@@ -122,6 +135,35 @@ useHead({
           {{ product.name }}
         </h1>
         <div v-if="product.short_description" class="product-html mt-3 text-sm leading-7 text-muted-foreground sm:text-base sm:leading-8" v-html="product.short_description" />
+        <dl v-if="product.brand || product.categories.length" class="mt-4 grid grid-cols-[max-content_minmax(0,1fr)] items-start gap-2.5 border-t pt-4 text-sm">
+          <template v-if="product.brand">
+            <dt class="flex min-h-6 items-center gap-2 text-muted-foreground">
+              <Tag aria-hidden="true" class="size-4" />
+              برند
+            </dt>
+            <dd class="flex min-w-0 wrap-anywhere">
+              <NuxtLink :to="{ path: '/products', query: { brand: product.brand.slug } }" class="product-link min-w-0 px-2 leading-6 font-medium">
+                <bdi>{{ product.brand.name }}</bdi>
+              </NuxtLink>
+            </dd>
+          </template>
+          <template v-if="product.categories.length">
+            <dt class="flex min-h-6 items-center gap-2 text-muted-foreground">
+              <FolderOpen aria-hidden="true" class="size-4" />
+              دسته‌بندی
+            </dt>
+            <dd class="flex min-w-0 flex-wrap gap-1.5">
+              <NuxtLink
+                v-for="item in product.categories"
+                :key="item.id"
+                :to="categoryPath(item.slug)"
+                class="product-link min-w-0 rounded-md bg-muted px-2 text-xs leading-6 wrap-anywhere"
+              >
+                {{ item.name }}
+              </NuxtLink>
+            </dd>
+          </template>
+        </dl>
       </header>
 
       <ProductGallery :key="product.id" :images="gallery" :name="product.name" class="product-gallery min-w-0" />
@@ -148,44 +190,82 @@ useHead({
 
         <div v-if="product.in_stock" class="p-4 lg:p-3.5">
           <AddToCart :key="product.id" :product-id="product.id" :price="product.final_price" />
+          <p v-if="product.sale_price !== null && product.final_price < product.price" class="mt-2 text-xs font-medium text-primary">
+            {{ formatToman(product.price - product.final_price) }} کمتر از قیمت عادی
+          </p>
         </div>
+
+        <ul v-if="product.in_stock" class="flex flex-wrap items-center gap-x-4 gap-y-2 border-t bg-muted/40 px-4 py-3 text-xs text-muted-foreground">
+          <li class="inline-flex items-center gap-1.5">
+            <UserRound aria-hidden="true" class="size-4 shrink-0 text-primary" />
+            خرید بدون ورود
+          </li>
+          <li class="inline-flex items-center gap-1.5">
+            <PackageSearch aria-hidden="true" class="size-4 shrink-0 text-primary" />
+            پیگیری وضعیت سفارش
+          </li>
+        </ul>
       </div>
     </div>
 
-    <nav
-      v-if="product.description || product.attributes.length"
-      class="mt-6 flex flex-wrap gap-x-5 gap-y-1 border-b pb-2"
-      aria-label="دسترسی سریع به جزئیات محصول"
-    >
-      <a v-if="product.description" href="#product-description" class="product-link inline-flex min-h-11 items-center gap-2 text-sm font-semibold">
-        معرفی محصول <ArrowDown aria-hidden="true" class="size-3.5 text-primary" />
-      </a>
-      <a v-if="product.attributes.length" href="#product-specifications" class="product-link inline-flex min-h-11 items-center gap-2 text-sm font-semibold">
-        مشخصات محصول <ArrowDown aria-hidden="true" class="size-3.5 text-primary" />
-      </a>
-    </nav>
+    <div :key="product.id" class="mt-8 grid gap-4 sm:mt-10">
+      <details id="product-specifications" class="group min-w-0 rounded-[1.6rem] border bg-card">
+        <summary class="product-disclosure flex cursor-pointer list-none items-center justify-between gap-3 rounded-[1.6rem] px-4 py-3 hover:bg-muted/40 sm:px-6 [&::-webkit-details-marker]:hidden">
+          <span class="product-section-title">
+            <ClipboardList aria-hidden="true" />
+            مشخصات محصول
+          </span>
+          <ChevronDown aria-hidden="true" class="size-5 shrink-0 text-primary group-open:rotate-180" />
+        </summary>
 
-    <div v-if="product.description || product.attributes.length" class="product-details mt-8 grid items-start gap-5 sm:mt-10 lg:gap-7" :class="{ 'product-details--split': product.description && product.attributes.length }">
-      <section v-if="product.description" id="product-description" class="product-section min-w-0 rounded-[1.6rem] border bg-card p-5 sm:p-8" tabindex="-1" aria-labelledby="product-description-title">
-        <h2 id="product-description-title" class="product-section-title">
-          <FileText aria-hidden="true" />
-          معرفی محصول
-        </h2>
-        <!-- Trusted HTML maintained by the shop owner. -->
-        <div class="product-html mt-5 leading-8 text-muted-foreground" v-html="product.description" />
-      </section>
-
-      <section v-if="product.attributes.length" id="product-specifications" class="product-section min-w-0 rounded-[1.6rem] border bg-card p-5 sm:p-8" tabindex="-1" aria-labelledby="product-specifications-title">
-        <h2 id="product-specifications-title" class="product-section-title">
-          <ClipboardList aria-hidden="true" />
-          مشخصات محصول
-        </h2>
-        <dl class="mt-5 divide-y rounded-xl border text-sm">
-          <div v-for="(attr, index) in product.attributes" :key="index" class="grid grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)] gap-3 px-3 py-2.5 first:rounded-t-xl last:rounded-b-xl odd:bg-muted/50 sm:px-4">
-            <dt class="wrap-anywhere text-muted-foreground">{{ attr.name }}</dt>
-            <dd class="wrap-anywhere font-medium"><bdi>{{ attr.value }}</bdi></dd>
+        <div class="border-t p-4 sm:px-6">
+          <div v-if="product.attributes.length" class="mx-auto max-w-lg overflow-hidden rounded-xl border">
+            <table class="w-full table-fixed text-center text-sm">
+              <caption class="sr-only">مشخصات محصول</caption>
+              <tbody class="divide-y">
+                <tr v-for="(attr, index) in product.attributes" :key="index" class="odd:bg-muted/40">
+                  <th scope="row" class="w-2/5 px-3 py-2.5 font-normal wrap-anywhere text-muted-foreground sm:px-4">{{ attr.name }}</th>
+                  <td class="px-3 py-2.5 font-medium wrap-anywhere sm:px-4"><bdi>{{ attr.value }}</bdi></td>
+                </tr>
+              </tbody>
+            </table>
           </div>
-        </dl>
+          <p v-else class="text-sm text-muted-foreground">برای این محصول هنوز مشخصاتی ثبت نشده است.</p>
+        </div>
+      </details>
+
+      <section id="product-description" class="min-w-0 rounded-[1.6rem] border bg-card" aria-labelledby="product-description-title">
+        <div class="flex items-center justify-between gap-3 px-4 py-3 sm:px-6">
+          <h2 id="product-description-title" class="product-section-title">
+            <FileText aria-hidden="true" />
+            توضیحات محصول
+          </h2>
+          <Button
+            v-if="descriptionOverflows"
+            type="button"
+            variant="ghost"
+            size="icon-lg"
+            class="cursor-pointer text-primary"
+            :aria-expanded="descriptionExpanded"
+            :aria-label="descriptionExpanded ? 'بستن توضیحات کامل' : 'نمایش کامل توضیحات'"
+            aria-controls="product-description-body"
+            @click="descriptionExpanded = !descriptionExpanded"
+          >
+            <ChevronDown aria-hidden="true" class="size-5" :class="{ 'rotate-180': descriptionExpanded }" />
+          </Button>
+        </div>
+        <div v-if="product.description" id="product-description-body" class="border-t px-4 py-4 text-muted-foreground sm:px-6">
+          <p v-if="descriptionCollapsed" class="sr-only">{{ excerpt(product.description, 320) }}</p>
+          <div
+            class="leading-8"
+            :class="{ 'description-preview': !descriptionExpanded, 'description-fade': descriptionCollapsed }"
+            :inert="descriptionCollapsed"
+          >
+            <!-- Trusted HTML maintained by the shop owner. -->
+            <div ref="descriptionContent" class="product-html description-content flow-root" v-html="product.description" />
+          </div>
+        </div>
+        <p v-else class="border-t px-4 py-4 text-sm text-muted-foreground sm:px-6">برای این محصول هنوز توضیحاتی ثبت نشده است.</p>
       </section>
     </div>
   </article>
@@ -226,12 +306,10 @@ useHead({
 }
 
 .product-link:focus-visible,
-.product-section:focus-visible {
+.product-disclosure:focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: 3px;
 }
-
-.product-section { scroll-margin-top: 10rem; }
 
 .product-section-title {
   display: flex;
@@ -265,8 +343,6 @@ useHead({
   .product-info { grid-area: info; }
   .product-gallery { grid-area: gallery; }
   .purchase-card { grid-area: purchase; }
-
-  .product-details--split { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); }
 }
 
 @media (min-width: 64rem) {
@@ -286,4 +362,8 @@ useHead({
 .product-html :deep(:is(h2, h3, h4)) { color: var(--foreground); font-weight: 700; margin-block: 1.25rem .5rem; }
 .product-html :deep(table) { display: block; max-width: 100%; overflow-x: auto; border-collapse: collapse; }
 .product-html :deep(:is(td, th)) { border: 1px solid var(--border); padding: .4rem .6rem; }
+.description-content :deep(> :first-child) { margin-block-start: 0; }
+.description-content :deep(> :last-child) { margin-block-end: 0; }
+.description-preview { max-block-size: 3lh; overflow: clip; }
+.description-fade { mask-image: linear-gradient(to bottom, #000 65%, transparent); }
 </style>

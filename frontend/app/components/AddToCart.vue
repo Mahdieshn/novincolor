@@ -32,9 +32,9 @@ async function onDecrease() {
 </script>
 
 <template>
-  <div class="flex min-h-11 flex-wrap items-center gap-x-3 gap-y-2">
-    <template v-if="quantity > 0">
-      <div class="flex h-11 shrink-0 items-center rounded-xl border bg-background" role="group" aria-label="تعداد">
+  <div class="min-h-11">
+    <div v-if="quantity > 0" class="flex h-11 w-full items-center rounded-xl border bg-background">
+      <div class="flex h-full shrink-0 items-center border-e" role="group" aria-label="تعداد">
         <Button
           variant="ghost"
           size="icon-lg"
@@ -46,7 +46,7 @@ async function onDecrease() {
           <Trash2 v-if="quantity === 1" aria-hidden="true" />
           <Minus v-else aria-hidden="true" />
         </Button>
-        <span class="w-7 text-center text-sm font-semibold tabular-nums">{{ formatNumber(quantity) }}</span>
+        <span class="w-6 text-center text-sm font-semibold tabular-nums">{{ formatNumber(quantity) }}</span>
         <Button
           ref="increaseButton"
           variant="ghost"
@@ -59,20 +59,21 @@ async function onDecrease() {
           <Plus aria-hidden="true" />
         </Button>
       </div>
-      <div class="flex min-w-0 flex-wrap items-center gap-x-3 text-sm">
-        <span class="text-muted-foreground" aria-hidden="true">در سبد شما</span>
+
+      <div class="flex min-w-0 flex-1 flex-wrap items-center justify-center gap-x-2 px-2 text-xs leading-4">
+        <span class="whitespace-nowrap text-muted-foreground" aria-hidden="true">در سبد شما</span>
         <NuxtLink
           to="/cart"
-          class="inline-flex min-h-8 items-center rounded-sm font-medium text-primary underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          class="inline-flex min-h-6 items-center rounded-sm font-medium whitespace-nowrap text-primary underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
           مشاهده سبد خرید
         </NuxtLink>
       </div>
-    </template>
+    </div>
     <Button
       v-else
       ref="addButton"
-      class="h-11 cursor-pointer rounded-xl px-5 has-[>svg]:px-5"
+      class="h-11 w-full cursor-pointer rounded-xl px-5 has-[>svg]:px-5"
       size="lg"
       variant="accent"
       :disabled="!cartReady"

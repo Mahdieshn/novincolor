@@ -8,6 +8,8 @@ def backfill(apps, schema_editor):
 
     Product = apps.get_model("catalog", "Product")
     for product in Product.objects.select_related("brand").iterator():
+        # The current search builder expects this field, which is added in 0009.
+        product.search_keywords = ""
         title, text = build_search_fields(product)
         Product.objects.filter(pk=product.pk).update(search_title=title, search_text=text)
 
