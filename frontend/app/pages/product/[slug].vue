@@ -148,7 +148,7 @@ useHead({
               برند
             </dt>
             <dd class="flex min-w-0 wrap-anywhere">
-              <NuxtLink :to="{ path: '/products', query: { brand: product.brand.slug } }" class="product-link product-meta-link min-w-0 leading-6">
+              <NuxtLink :to="brandPath(product.brand.slug)" class="product-link product-meta-link min-w-0 leading-6">
                 <bdi>{{ product.brand.name }}</bdi>
               </NuxtLink>
             </dd>

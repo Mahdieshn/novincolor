@@ -13,7 +13,7 @@ interface Suggestions {
   categories: { name: string, slug: string }[]
   brands: { name: string, slug: string }[]
 }
-interface Row { key: string, to: string | { path: string, query: Record<string, string> }, label: string, hint?: string, product?: ProductListItem }
+interface Row { key: string, to: string, label: string, hint?: string, product?: ProductListItem }
 
 const uid = useId()
 const route = useRoute()
@@ -57,7 +57,7 @@ const rows = computed<Row[]>(() => {
   return [
     ...s.products.map((p) => ({ key: `p${p.id}`, to: productPath(p.slug), label: p.name, product: p })),
     ...s.categories.map((c) => ({ key: `c${c.slug}`, to: categoryPath(c.slug), label: c.name, hint: 'دسته‌بندی' })),
-    ...s.brands.map((b) => ({ key: `b${b.slug}`, to: { path: '/products', query: { brand: b.slug } }, label: b.name, hint: 'برند' })),
+    ...s.brands.map((b) => ({ key: `b${b.slug}`, to: brandPath(b.slug), label: b.name, hint: 'برند' })),
   ]
 })
 // The last option is always "all results for ...".

@@ -8,7 +8,7 @@ import type { Paginated, ProductListItem } from '~/types/api'
 
 const PAGE_SIZE = 24
 
-const props = defineProps<{ title: string; description?: string; category?: string; q?: string; exact?: boolean }>()
+const props = defineProps<{ title: string; description?: string; category?: string; brand?: string; q?: string; exact?: boolean }>()
 
 const [{ data: brands }, { data: categories }, { data: priceBounds }] = await Promise.all([
   useBrands(),
@@ -36,7 +36,7 @@ const activeFilters = computed(() => {
 
   return [
     ...(props.category ? [] : mapOptions('category', categories.value)),
-    ...mapOptions('brand', brands.value),
+    ...(props.brand ? [] : mapOptions('brand', brands.value)),
     ...(f.inStock ? [{ key: 'stock', label: 'فقط کالاهای موجود', remove: () => update({ in_stock: undefined }) }] : []),
     ...(f.featured ? [{ key: 'featured', label: 'محصولات منتخب', remove: () => update({ featured: undefined }) }] : []),
     ...([
@@ -53,11 +53,11 @@ const activeFilters = computed(() => {
 const hasSelections = computed(() => activeFilters.value.length > 0 || filters.value.ordering !== 'default')
 
 const query = computed(() => ({
-  // Fixed by the page (category route) or chosen in the filter panel (/products, /search).
+  // The listing route can fix a category or brand independently of the URL filters.
   category: props.category ? [props.category] : filters.value.category.length ? filters.value.category : undefined,
   q: props.q || undefined,
   exact: props.q && props.exact ? 1 : undefined,
-  brand: filters.value.brand.length ? filters.value.brand : undefined,
+  brand: props.brand ? [props.brand] : filters.value.brand.length ? filters.value.brand : undefined,
   ordering: filters.value.ordering === 'default' ? undefined : filters.value.ordering,
   in_stock: filters.value.inStock ? 1 : undefined,
   featured: filters.value.featured ? 1 : undefined,
@@ -92,7 +92,7 @@ watch(() => route.path, () => { filtersOpen.value = false })
     <nav class="mb-4 flex items-center gap-2 text-sm text-muted-foreground" aria-label="مسیر صفحه">
       <NuxtLink to="/" class="rounded-sm hover:text-primary focus-visible:outline-2">خانه</NuxtLink>
       <ChevronLeft class="size-3.5 shrink-0" aria-hidden="true" />
-      <template v-if="category || q">
+      <template v-if="category || brand || q">
         <NuxtLink to="/products" class="shrink-0 rounded-sm hover:text-primary focus-visible:outline-2">فروشگاه</NuxtLink>
         <ChevronLeft class="size-3.5 shrink-0" aria-hidden="true" />
       </template>
@@ -113,7 +113,7 @@ watch(() => route.path, () => { filtersOpen.value = false })
           <SlidersHorizontal class="size-4 text-primary" aria-hidden="true" />
           <h2 id="catalog-filter-title" class="font-bold">فیلترها</h2>
         </div>
-        <ProductFilters :with-category="!category" :price-bounds="priceBounds" />
+        <ProductFilters :with-category="!category" :hide-brand="!!brand" :price-bounds="priceBounds" />
       </aside>
 
       <section class="min-w-0" aria-label="فهرست محصولات">
@@ -146,13 +146,13 @@ watch(() => route.path, () => { filtersOpen.value = false })
                     <SlidersHorizontal class="size-4 text-primary" aria-hidden="true" />
                     فیلترها
                   </SheetTitle>
-                  <SheetDescription class="sr-only">دسته‌بندی، برند، موجودی و محدوده قیمت محصولات را انتخاب کنید.</SheetDescription>
+                  <SheetDescription class="sr-only">فیلترهای فهرست محصولات را انتخاب کنید.</SheetDescription>
                   <SheetClose as-child>
                     <Button variant="ghost" size="icon" class="size-11" aria-label="بستن فیلترها"><X /></Button>
                   </SheetClose>
                 </SheetHeader>
                 <div class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-1">
-                  <ProductFilters :with-category="!category" :price-bounds="priceBounds" />
+                  <ProductFilters :with-category="!category" :hide-brand="!!brand" :price-bounds="priceBounds" />
                 </div>
                 <div class="border-t px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
                   <SheetClose as-child>
@@ -228,7 +228,7 @@ watch(() => route.path, () => { filtersOpen.value = false })
           <p v-if="activeFilters.length" class="text-sm text-muted-foreground">فیلترها را تغییر دهید تا محصولات بیشتری ببینید.</p>
           <p v-else-if="q" class="text-sm text-muted-foreground">عبارت دیگری را در کادر جستجو وارد کنید.</p>
           <Button v-if="hasSelections" variant="outline" @click="reset()">پاک کردن فیلترها</Button>
-          <Button v-else-if="category || q" as-child variant="outline"><NuxtLink to="/products">مشاهده همه محصولات</NuxtLink></Button>
+          <Button v-else-if="category || brand || q" as-child variant="outline"><NuxtLink to="/products">مشاهده همه محصولات</NuxtLink></Button>
         </div>
 
         <template v-else-if="data">

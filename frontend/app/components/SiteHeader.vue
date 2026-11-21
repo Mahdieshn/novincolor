@@ -117,7 +117,7 @@ const panelClass = 'invisible absolute start-0 top-full z-50 pt-2 opacity-0 tran
               <NuxtLink
                 v-for="brand in brands"
                 :key="brand.id"
-                :to="{ path: '/products', query: { brand: brand.slug } }"
+                :to="brandPath(brand.slug)"
                 class="block rounded-lg px-3 py-2 text-sm hover:bg-accent hover:text-accent-foreground"
               >
                 {{ brand.name }}

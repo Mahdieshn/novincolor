@@ -1,4 +1,4 @@
-// Sitemap generated from the API: home, product list, every category and every active product.
+// Sitemap generated from the API: home, product list, every category and brand, and every active product.
 // Persian slugs are percent-encoded, as in the page URLs.
 interface Page<T> { next: string | null, results: T[] }
 
@@ -12,7 +12,10 @@ export default defineEventHandler(async (event) => {
   const origin = siteOrigin(event)
 
   try {
-    const categories = await $fetch<{ slug: string }[]>(`${apiBase}/api/categories/`)
+    const [categories, brands] = await Promise.all([
+      $fetch<{ slug: string }[]>(`${apiBase}/api/categories/`),
+      $fetch<{ slug: string }[]>(`${apiBase}/api/brands/`),
+    ])
 
     const products: string[] = []
     for (let page = 1; page <= MAX_PAGES; page++) {
@@ -33,6 +36,7 @@ export default defineEventHandler(async (event) => {
       '/terms',
       '/privacy',
       ...categories.map((c) => `/product-category/${encodeURIComponent(c.slug)}`),
+      ...brands.map((b) => `/brand/${encodeURIComponent(b.slug)}`),
       ...products.map((slug) => `/product/${encodeURIComponent(slug)}`),
     ]
 

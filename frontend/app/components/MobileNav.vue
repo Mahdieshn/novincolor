@@ -165,7 +165,7 @@ const tabClass = (active: boolean) => [
             <NuxtLink
               v-for="brand in brands"
               :key="brand.id"
-              :to="{ path: '/products', query: { brand: brand.slug } }"
+              :to="brandPath(brand.slug)"
               class="rounded-md px-3 py-3 text-sm hover:bg-accent"
             >
               {{ brand.name }}

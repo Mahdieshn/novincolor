@@ -29,8 +29,7 @@ export function useProductFilters() {
 
   const filters = computed(() => ({
     page: Math.max(1, Number.parseInt(first(route.query.page), 10) || 1),
-    // Several values are allowed (any of them). `category` is only set on /products and /search;
-    // category pages take their category from the route instead.
+    // Several values are allowed (any of them). A listing page can fix a filter from its route.
     category: all(route.query.category),
     brand: all(route.query.brand),
     ordering: first(route.query.ordering) || 'default',
