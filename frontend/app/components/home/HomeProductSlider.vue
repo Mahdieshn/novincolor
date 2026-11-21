@@ -54,7 +54,9 @@ function onTouchEnd(event: TouchEvent) {
     </div>
     <div ref="viewport" class="carousel-viewport overflow-hidden" @touchstart.passive="onTouchStart" @touchend.passive="onTouchEnd">
       <ul ref="track" class="carousel-track" :style="{ transform: `translateX(${page * 100}%)` }">
-        <li v-for="(product, index) in products" :key="product.id" :inert="ready && Math.floor(index / perPage) !== page || undefined"><ProductCard :product="product" compact /></li>
+        <li v-for="(product, index) in products" :key="product.id" :inert="ready && Math.floor(index / perPage) !== page || undefined">
+          <ProductCard :product="product" />
+        </li>
       </ul>
     </div>
     <div v-if="ready && pageCount > 1" class="mt-3">

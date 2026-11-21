@@ -213,11 +213,11 @@ watch(() => route.path, () => { filtersOpen.value = false })
 
         <div v-else-if="status === 'pending' && !data" class="catalog-grid" role="status" aria-label="در حال دریافت محصولات">
           <div v-for="n in 8" :key="n" class="overflow-hidden rounded-xl border bg-card" aria-hidden="true">
-            <Skeleton class="aspect-[5/4] rounded-none" />
-            <div class="grid h-32 content-between p-3">
-              <Skeleton class="h-4 w-1/3" />
-              <Skeleton class="h-5 w-4/5" />
-              <Skeleton class="h-5 w-2/3" />
+            <Skeleton class="aspect-square rounded-none" />
+            <div class="grid h-27 content-between p-2.5 sm:p-3">
+              <Skeleton class="h-3 w-1/3" />
+              <Skeleton class="h-4 w-4/5" />
+              <Skeleton class="h-12 w-full rounded-lg" />
             </div>
           </div>
         </div>

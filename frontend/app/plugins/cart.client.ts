@@ -1,9 +1,9 @@
 // Loads the cart from localStorage after hydration (so the server-rendered HTML and the
 // first client render match), then keeps storage and other tabs in sync.
-export default defineNuxtPlugin((nuxtApp) => {
+export default defineNuxtPlugin(() => {
   const { items, ready } = useCart()
 
-  nuxtApp.hook('app:mounted', () => {
+  onNuxtReady(() => {
     items.value = readStoredCart()
     ready.value = true
 

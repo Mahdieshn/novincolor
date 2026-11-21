@@ -8,6 +8,7 @@ export interface CartItem {
 }
 
 export const CART_MAX_QUANTITY = 99
+export const CART_MAX_PRODUCTS = 50
 const STORAGE_KEY = 'novincolor:cart'
 
 function clampQuantity(value: number, max = CART_MAX_QUANTITY): number {
@@ -69,7 +70,7 @@ export function readStoredCart(): CartItem[] {
     for (const r of raw) {
       if (
         Number.isInteger(r?.product) && Number.isFinite(r?.price) && Number.isFinite(r?.quantity)
-        && !seen.has(r.product) && out.length < 50
+        && !seen.has(r.product) && out.length < CART_MAX_PRODUCTS
       ) {
         seen.add(r.product)
         out.push({ product: r.product, price: r.price, quantity: clampQuantity(r.quantity) })
