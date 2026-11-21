@@ -11,11 +11,10 @@ useSeoMeta({
 
 <template>
   <div>
-    <h1 class="mb-6 text-2xl font-bold">
-      <template v-if="q">نتایج جستجو برای «{{ q }}»</template>
-      <template v-else>جستجو</template>
-    </h1>
-    <p v-if="!q" class="text-muted-foreground">عبارت مورد نظر را در کادر جستجوی بالای صفحه وارد کنید.</p>
-    <ProductListing v-else :q="q" :exact="exact" />
+    <ProductListing v-if="q" :title="`نتایج جستجو برای «${q}»`" :q="q" :exact="exact" />
+    <template v-else>
+      <h1 class="mb-6 text-2xl font-bold">جستجو</h1>
+      <p class="text-muted-foreground">عبارت مورد نظر را در کادر جستجوی بالای صفحه وارد کنید.</p>
+    </template>
   </div>
 </template>

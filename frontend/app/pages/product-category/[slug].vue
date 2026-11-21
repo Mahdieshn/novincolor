@@ -17,8 +17,5 @@ useSeoMeta({
 </script>
 
 <template>
-  <div>
-    <h1 class="mb-6 text-2xl font-bold">{{ category?.name ?? 'محصولات' }}</h1>
-    <ProductListing :category="slug" />
-  </div>
+  <ProductListing :title="category?.name ?? 'محصولات'" :category="slug" />
 </template>

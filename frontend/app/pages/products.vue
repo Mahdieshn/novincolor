@@ -11,8 +11,8 @@ useSeoMeta({
 </script>
 
 <template>
-  <div>
-    <h1 class="mb-6 text-2xl font-bold">فروشگاه</h1>
-    <ProductListing />
-  </div>
+  <ProductListing
+    title="فروشگاه نوین‌کالر"
+    description="اسپری رنگ، پولیش، واکس و محصولات نظافت و نگهداری خودرو"
+  />
 </template>
