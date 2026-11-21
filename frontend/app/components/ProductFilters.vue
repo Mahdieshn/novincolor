@@ -3,15 +3,15 @@ import { ChevronDown } from '@lucide/vue'
 import { Checkbox } from '@/components/ui/checkbox'
 import { SliderRange, SliderRoot, SliderThumb, SliderTrack } from 'reka-ui'
 
-const props = defineProps<{ withCategory?: boolean; hideBrand?: boolean; priceBounds?: { min?: number; max?: number } }>()
-const { filters, update, toggle } = useProductFilters()
+const props = defineProps<{ category?: string; brand?: string; priceBounds?: { min?: number; max?: number } }>()
+const { filters, update, toggle } = useProductFilters(props)
 const uid = useId()
 const { data: brands } = useBrands()
 const { data: categories } = useCategories()
 
 const optionGroups = computed(() => ([
-  { key: 'category', label: 'دسته‌بندی', options: props.withCategory ? categories.value : undefined },
-  { key: 'brand', label: 'برند', options: props.hideBrand ? undefined : brands.value },
+  { key: 'category', label: 'دسته‌بندی', options: categories.value },
+  { key: 'brand', label: 'برند', options: brands.value },
 ] as const).filter(group => group.options?.length))
 
 const priceScale = computed(() => {

@@ -22,8 +22,13 @@ const [{ data: brands }, { data: categories }, { data: priceBounds }] = await Pr
   }),
 ])
 
-const { filters, update, toggle, reset } = useProductFilters()
+const { filters, isDefaultSelection, update, toggle, reset } = useProductFilters(props)
 const filtersOpen = ref(false)
+const listingTitle = computed(() =>
+  (props.category && !isDefaultSelection('category')) || (props.brand && !isDefaultSelection('brand'))
+    ? 'محصولات'
+    : props.title,
+)
 
 const activeFilters = computed(() => {
   const f = filters.value
@@ -35,8 +40,8 @@ const activeFilters = computed(() => {
     }))
 
   return [
-    ...(props.category ? [] : mapOptions('category', categories.value)),
-    ...(props.brand ? [] : mapOptions('brand', brands.value)),
+    ...mapOptions('category', categories.value),
+    ...mapOptions('brand', brands.value),
     ...(f.inStock ? [{ key: 'stock', label: 'فقط کالاهای موجود', remove: () => update({ in_stock: undefined }) }] : []),
     ...(f.featured ? [{ key: 'featured', label: 'محصولات منتخب', remove: () => update({ featured: undefined }) }] : []),
     ...([
@@ -53,11 +58,10 @@ const activeFilters = computed(() => {
 const hasSelections = computed(() => activeFilters.value.length > 0 || filters.value.ordering !== 'default')
 
 const query = computed(() => ({
-  // The listing route can fix a category or brand independently of the URL filters.
-  category: props.category ? [props.category] : filters.value.category.length ? filters.value.category : undefined,
+  category: filters.value.category.length ? filters.value.category : undefined,
   q: props.q || undefined,
   exact: props.q && props.exact ? 1 : undefined,
-  brand: props.brand ? [props.brand] : filters.value.brand.length ? filters.value.brand : undefined,
+  brand: filters.value.brand.length ? filters.value.brand : undefined,
   ordering: filters.value.ordering === 'default' ? undefined : filters.value.ordering,
   in_stock: filters.value.inStock ? 1 : undefined,
   featured: filters.value.featured ? 1 : undefined,
@@ -102,7 +106,7 @@ watch(() => route.path, () => { filtersOpen.value = false })
     <header class="catalog-banner relative isolate mb-5 overflow-hidden rounded-2xl bg-surface-brand-deep px-5 py-7 sm:mb-7 sm:px-8 sm:py-9">
       <div class="catalog-swatches pointer-events-none absolute inset-y-0 end-0 -z-10 w-2/3 sm:w-1/2" aria-hidden="true" />
       <div class="relative max-w-xl">
-        <h1 class="wrap-anywhere text-2xl leading-[1.65] font-extrabold text-brand-ivory sm:text-4xl">{{ title }}</h1>
+        <h1 class="wrap-anywhere text-2xl leading-[1.65] font-extrabold text-brand-ivory sm:text-4xl">{{ listingTitle }}</h1>
         <p v-if="description" class="mt-1 max-w-md text-sm leading-7 text-brand-ivory/85 sm:mt-2 sm:text-base">{{ description }}</p>
       </div>
     </header>
@@ -113,7 +117,7 @@ watch(() => route.path, () => { filtersOpen.value = false })
           <SlidersHorizontal class="size-4 text-primary" aria-hidden="true" />
           <h2 id="catalog-filter-title" class="font-bold">فیلترها</h2>
         </div>
-        <ProductFilters :with-category="!category" :hide-brand="!!brand" :price-bounds="priceBounds" />
+        <ProductFilters :category="category" :brand="brand" :price-bounds="priceBounds" />
       </aside>
 
       <section class="min-w-0" aria-label="فهرست محصولات">
@@ -152,7 +156,7 @@ watch(() => route.path, () => { filtersOpen.value = false })
                   </SheetClose>
                 </SheetHeader>
                 <div class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-1">
-                  <ProductFilters :with-category="!category" :hide-brand="!!brand" :price-bounds="priceBounds" />
+                  <ProductFilters :category="category" :brand="brand" :price-bounds="priceBounds" />
                 </div>
                 <div class="border-t px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
                   <SheetClose as-child>

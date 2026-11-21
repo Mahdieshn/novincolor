@@ -16,20 +16,20 @@ if (!brand) {
 
 const title = `محصولات ${brand.name}`
 const description = `مشاهده محصولات برند ${brand.name} در فروشگاه نوین‌کالر.`
-const { filters, activeCount } = useProductFilters()
+const { filters, isFiltered } = useProductFilters({ brand: brand.slug })
 const requestOrigin = useRequestURL().origin
 const siteOrigin = useRuntimeConfig().public.siteUrl.replace(/\/+$/, '') || requestOrigin
 
 useSeoMeta({
   title,
   description,
-  robots: () => activeCount.value > 0 ? 'noindex, follow' : undefined,
+  robots: () => isFiltered.value ? 'noindex, follow' : undefined,
 })
 
 useHead(() => {
   const page = filters.value.page
   const url = `${siteOrigin}${brandPath(brand.slug)}${page > 1 ? `?page=${page}` : ''}`
-  return { link: activeCount.value > 0 ? [] : [{ rel: 'canonical', href: url }] }
+  return { link: isFiltered.value ? [] : [{ rel: 'canonical', href: url }] }
 })
 </script>
 
