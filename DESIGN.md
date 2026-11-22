@@ -49,7 +49,7 @@ Use the shared radius scale for controls and cards. Reserve fully rounded shapes
 
 ## Components
 
-Use the shared Reka-based select, sheet, checkbox and button. The price filter uses two Reka slider thumbs and applies the range on release or keyboard adjustment. The catalog and both home page carousels share the same product card, with an uncropped photo area and a price row with quick add for available products.
+Use the shared Reka-based select, sheet, checkbox and button. The price filter uses two Reka slider thumbs and applies the range on release or keyboard adjustment. The catalog and both home page carousels share the same product card. Show the full photo in an edge-to-edge white area so white and transparent image backgrounds share the same surface. Place the price directly on the card with an outlined quick-add button for available products. Fill the button and show the quantity when the product is in the cart.
 
 ## Do's and Don'ts
 

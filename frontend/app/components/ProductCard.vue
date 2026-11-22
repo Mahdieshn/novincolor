@@ -69,7 +69,7 @@ const discountPercent = computed(() =>
       </h3>
       <div
         v-if="product.in_stock"
-        class="mt-auto grid grid-cols-[minmax(0,1fr)_auto] items-center gap-1 rounded-xl bg-muted/65 p-1 sm:p-1.5"
+        class="mt-auto grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 pt-2"
       >
         <Price
           hide-discount
@@ -77,12 +77,16 @@ const discountPercent = computed(() =>
           :sale-price="product.sale_price"
           :final-price="product.final_price"
           variant="catalog"
-          class="ps-0.5 leading-5 sm:px-1"
+          class="leading-5"
         />
         <Button
           type="button"
           size="icon-lg"
+          :variant="quantity ? 'default' : 'outline'"
           class="relative z-20 size-11 cursor-pointer rounded-lg motion-safe:active:scale-95 motion-reduce:transition-none disabled:pointer-events-auto disabled:cursor-not-allowed aria-disabled:cursor-not-allowed aria-disabled:opacity-55"
+          :class="{
+            'border-primary/55 bg-transparent text-primary shadow-none hover:border-primary hover:bg-primary/10 hover:text-primary dark:border-primary/55 dark:bg-transparent dark:hover:bg-primary/15': !quantity,
+          }"
           :disabled="!ready"
           :aria-disabled="cartLimit ? true : undefined"
           :aria-label="`افزودن به سبد خرید، ${product.name}`"
