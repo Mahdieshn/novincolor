@@ -19,6 +19,7 @@ export interface HomeItem {
   link_label: string
   link_url: string
   image: string | null
+  mobile_image: string | null
   image_alt: string
   icon: string
   steps: HomeStep[]

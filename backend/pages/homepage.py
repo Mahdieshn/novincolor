@@ -84,6 +84,8 @@ class HomeItem(models.Model):
     link_url = models.CharField('پیوند دکمه', max_length=500, blank=True, validators=[validate_home_link])
     image = models.ImageField('تصویر', upload_to='homepage/%Y/%m/', blank=True,
                               help_text='بنر: تصویر افقی ۱۵۳۶×۱۰۲۴؛ راهنمای مراقبت: تصویر مربع ۱۰۲۴×۱۰۲۴. فرمت WebP، JPEG یا PNG.')
+    mobile_image = models.ImageField('تصویر موبایل', upload_to='homepage/%Y/%m/', blank=True,
+                                     help_text='اختیاری. اگر خالی باشد، تصویر دسکتاپ در موبایل هم نمایش داده می‌شود.')
     image_alt = models.CharField('توضیح تصویر', max_length=255, blank=True, help_text='شرح کوتاه تصویر برای دسترس‌پذیری.')
     icon = models.CharField('نماد', choices=Icon, max_length=20, blank=True)
 

@@ -1281,6 +1281,12 @@ components:
           title: تصویر
           description: 'بنر: تصویر افقی ۱۵۳۶×۱۰۲۴؛ راهنمای مراقبت: تصویر مربع ۱۰۲۴×۱۰۲۴.
             فرمت WebP، JPEG یا PNG.'
+        mobile_image:
+          type: string
+          format: uri
+          nullable: true
+          title: تصویر موبایل
+          description: اختیاری. اگر خالی باشد، تصویر دسکتاپ در موبایل هم نمایش داده می‌شود.
         image_alt:
           type: string
           title: توضیح تصویر

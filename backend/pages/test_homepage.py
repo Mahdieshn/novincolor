@@ -23,6 +23,12 @@ class HomepageApiTests(TestCase):
         self.assertEqual(len(images), 8)
         self.assertEqual(len(set(images)), 8)
         self.assertTrue(all(url.startswith('/media/homepage/') for url in images))
+        for section in content['sections']:
+            for item in section['items']:
+                if section['key'] in ('hero', 'collections'):
+                    self.assertTrue(item['mobile_image'].startswith('/media/homepage/initial/'))
+                else:
+                    self.assertIsNone(item['mobile_image'])
 
     def test_edits_visibility_and_order_are_reflected_immediately(self):
         section = HomeSection.objects.get(key='hero')
@@ -73,29 +79,48 @@ class HomepageAdminTests(TestCase):
         response = self.client.get(f'/admin/pages/homesection/{hero.pk}/change/')
         self.assertContains(response, 'type="file"')
         self.assertContains(response, '/media/homepage/initial/hero-car-banner.webp')
+        self.assertContains(response, '/media/homepage/initial/hero-car-mobile-v1.webp')
+        collection = HomeSection.objects.get(key='collections')
+        response = self.client.get(f'/admin/pages/homesection/{collection.pk}/change/')
+        self.assertContains(response, 'name="items-0-mobile_image"')
+        self.assertContains(response, '/media/homepage/initial/collection-polish-mobile-v1.webp')
         guide = HomeItem.objects.filter(section__key='routine').first()
         response = self.client.get(f'/admin/pages/homeitem/{guide.pk}/change/')
         self.assertContains(response, 'steps-TOTAL_FORMS')
         self.assertContains(response, 'name="image"')
+        self.assertNotContains(response, 'name="mobile_image"')
 
-    def test_upload_replaces_the_public_image(self):
+    def test_upload_replaces_both_public_images_and_mobile_can_be_cleared(self):
         item = HomeItem.objects.filter(section__key='hero').first()
         original_title = item.title
+        url = f'/admin/pages/homeitem/{item.pk}/change/'
         buffer = io.BytesIO()
         Image.new('RGB', (30, 20), 'red').save(buffer, 'PNG')
         with tempfile.TemporaryDirectory() as directory, override_settings(MEDIA_ROOT=directory):
-            response = self.client.post(f'/admin/pages/homeitem/{item.pk}/change/', {
+            response = self.client.post(url, {
                 'is_active': 'on', 'sort_order': 0,
                 'image': SimpleUploadedFile('replacement.png', buffer.getvalue(), content_type='image/png'),
+                'mobile_image': SimpleUploadedFile('replacement-mobile.png', buffer.getvalue(), content_type='image/png'),
                 'image_alt': 'تصویر تازه',
             })
             self.assertEqual(response.status_code, 302)
             item.refresh_from_db()
             self.assertTrue(item.image.storage.exists(item.image.name))
+            self.assertTrue(item.mobile_image.storage.exists(item.mobile_image.name))
             hero = self.client.get('/api/homepage/').json()['sections'][0]
             self.assertEqual(hero['items'][0]['image'], item.image.url)
+            self.assertEqual(hero['items'][0]['mobile_image'], item.mobile_image.url)
             self.assertEqual(hero['items'][0]['image_alt'], 'تصویر تازه')
             self.assertEqual(hero['items'][0]['title'], original_title)
+
+            response = self.client.post(url, {
+                'is_active': 'on', 'sort_order': 0,
+                'mobile_image-clear': 'on', 'image_alt': 'تصویر تازه',
+            })
+            self.assertEqual(response.status_code, 302)
+            hero = self.client.get('/api/homepage/').json()['sections'][0]
+            self.assertEqual(hero['items'][0]['image'], item.image.url)
+            self.assertIsNone(hero['items'][0]['mobile_image'])
 
     def test_hero_forms_only_offer_banner_settings(self):
         hero = HomeSection.objects.get(key='hero')
@@ -104,7 +129,7 @@ class HomepageAdminTests(TestCase):
             'is_active', 'secondary_link_label', 'secondary_link_url',
         })
         inline_form = response.context['inline_admin_formsets'][0].formset.empty_form
-        expected = {'sort_order', 'is_active', 'image', 'image_alt', 'link_url'}
+        expected = {'sort_order', 'is_active', 'image', 'mobile_image', 'image_alt', 'link_url'}
         text_fields = {'title', 'accent', 'eyebrow', 'description', 'caption', 'note', 'link_label'}
         self.assertTrue(expected.issubset(inline_form.fields))
         self.assertTrue(text_fields.isdisjoint(inline_form.fields))
@@ -127,6 +152,7 @@ class HomepageAdminTests(TestCase):
                 'items-MIN_NUM_FORMS': 0, 'items-MAX_NUM_FORMS': 1000,
                 'items-0-sort_order': 5, 'items-0-is_active': 'on',
                 'items-0-image': SimpleUploadedFile('new-slide.png', buffer.getvalue(), content_type='image/png'),
+                'items-0-mobile_image': SimpleUploadedFile('new-slide-mobile.png', buffer.getvalue(), content_type='image/png'),
                 'items-0-image_alt': 'بنر تازه', 'items-0-link_url': '/products',
             })
             self.assertEqual(response.status_code, 302)
@@ -134,6 +160,7 @@ class HomepageAdminTests(TestCase):
             self.assertEqual(item.title, '')
             self.assertEqual(item.link_url, '/products')
             self.assertTrue(item.image.storage.exists(item.image.name))
+            self.assertTrue(item.mobile_image.storage.exists(item.mobile_image.name))
             self.assertEqual(str(item), 'بنر تازه')
 
     def test_singleton_and_fixed_sections_cannot_be_added_or_deleted(self):

@@ -17,16 +17,24 @@ def configure_item_form(form, key):
     for name, label in labels.get(key, {}).items():
         if name in form.base_fields:
             form.base_fields[name].label = label
-    if key == 'hero':
+    if key in ('hero', 'collections'):
+        size = '۲۴۹۶×۱۲۷۶' if key == 'hero' else '۱۲۲۸×۷۰۰'
         if 'image' in form.base_fields:
-            form.base_fields['image'].help_text = 'بنر کامل همراه نوشته‌ها و طراحی نهایی، ترجیحاً ۲۴۹۶×۱۲۷۶ پیکسل. تصویر در موبایل بدون برش نمایش داده می‌شود. کل بنر به پیوند بنر متصل است.'
+            form.base_fields['image'].label = 'تصویر دسکتاپ'
+            form.base_fields['image'].help_text = f'بنر کامل همراه نوشته‌ها، ترجیحاً {size} پیکسل. کل تصویر به پیوند بنر متصل است.'
+        if 'mobile_image' in form.base_fields:
+            form.base_fields['mobile_image'].help_text += f' اندازهٔ پیشنهادی {size} پیکسل است.'
     if key == 'collections' and 'title' in form.base_fields:
         form.base_fields['title'].widget = forms.Textarea(attrs={'rows': 2, 'cols': 60})
         for name in ('title', 'eyebrow', 'badge', 'link_label'):
             if name in form.base_fields:
                 form.base_fields[name].help_text = 'اطلاعات و متن جایگزین بنر؛ برای تغییر نوشته‌های روی تصویر، فایل بنر را هم جایگزین کنید.'
-        if 'image' in form.base_fields:
-            form.base_fields['image'].help_text = 'بنر کامل همراه نوشته‌ها و طراحی نهایی، ترجیحاً ۱۲۲۸×۷۰۰ پیکسل. در موبایل بدون برش نمایش داده می‌شود و کل تصویر به پیوند بنر متصل است.'
+
+
+def render_image_preview(image):
+    if image:
+        return format_html('<img src="{}" alt="" style="max-width:260px;max-height:150px;object-fit:contain;border-radius:8px">', image.url)
+    return 'بدون تصویر'
 
 
 class HomeStepInline(admin.StackedInline):
@@ -38,7 +46,7 @@ class HomeItemInline(admin.StackedInline):
     model = HomeItem
     extra = 0
     show_change_link = True
-    readonly_fields = ('image_preview',)
+    readonly_fields = ('image_preview', 'mobile_image_preview')
     formfield_overrides = {models.TextField: {'widget': forms.Textarea(attrs={'rows': 3, 'cols': 75})}}
 
     def get_formset(self, request, obj=None, **kwargs):
@@ -48,12 +56,13 @@ class HomeItemInline(admin.StackedInline):
         return formset
 
     def get_fields(self, request, obj=None):
+        banner_images = ['image', 'image_preview', 'mobile_image', 'mobile_image_preview', 'image_alt']
         if obj and obj.key == 'hero':
-            return ['sort_order', 'is_active', 'image', 'image_alt', 'link_url', 'image_preview']
+            return ['sort_order', 'is_active', *banner_images, 'link_url']
         base = ['sort_order', 'is_active', 'title']
         fields = {
             'benefits': ['description', 'link_url', 'icon'],
-            'collections': ['eyebrow', 'badge', 'link_label', 'link_url', 'image', 'image_alt', 'image_preview'],
+            'collections': ['eyebrow', 'badge', 'link_label', 'link_url', *banner_images],
             'routine': ['caption', 'description', 'link_url', 'icon', 'image', 'image_alt', 'image_preview'],
             'faq': ['description'],
         }
@@ -61,9 +70,11 @@ class HomeItemInline(admin.StackedInline):
 
     @admin.display(description='پیش‌نمایش تصویر فعلی')
     def image_preview(self, obj):
-        if obj.image:
-            return format_html('<img src="{}" alt="" style="max-width:260px;max-height:150px;object-fit:contain;border-radius:8px">', obj.image.url)
-        return 'بدون تصویر'
+        return render_image_preview(obj.image)
+
+    @admin.display(description='پیش‌نمایش تصویر موبایل')
+    def mobile_image_preview(self, obj):
+        return render_image_preview(obj.mobile_image)
 
 
 @admin.register(HomePage)
@@ -121,9 +132,9 @@ class HomeSectionAdmin(admin.ModelAdmin):
         if obj and obj.key in ('categories', 'brands', 'featured', 'bestsellers', 'journal'):
             description += ' محتوای کارت‌ها و تصاویرشان از بخش محصولات، دسته‌ها، برندها و مقاله‌ها مدیریت می‌شود.'
         if obj and obj.key == 'hero':
-            description = 'نوشته‌های اسلایدر داخل تصویر بنر هستند؛ برای تغییر آن‌ها، بنر جدید بارگذاری کنید. برای هر اسلاید، تصویر، توضیح تصویر، پیوند، ترتیب و وضعیت نمایش را تنظیم کنید. توضیح تصویر برای دسترس‌پذیری است و روی بنر نمایش داده نمی‌شود.'
+            description = 'نوشته‌های اسلایدر داخل تصویر هستند. برای هر اسلاید می‌توانید تصویر دسکتاپ و تصویر موبایل را جداگانه بارگذاری کنید و توضیح تصویر، پیوند، ترتیب و وضعیت نمایش را تنظیم کنید. توضیح تصویر برای دسترس‌پذیری است.'
         if obj and obj.key == 'collections':
-            description += ' نوشته‌های بنرها داخل تصویر هستند. برای تغییر ظاهر یا نوشته‌های روی بنر، تصویر کامل جدید بارگذاری کنید. عنوان، توضیح تصویر و پیوند را هم متناسب با آن به‌روز کنید.'
+            description += ' نوشته‌های بنرها داخل تصویر هستند. برای هر بنر می‌توانید تصویر دسکتاپ و تصویر موبایل را جداگانه بارگذاری کنید. عنوان، توضیح تصویر و پیوند را هم متناسب با آن به‌روز کنید.'
         return [(None, {'fields': self.get_fields(request, obj), 'description': description})]
 
     def has_add_permission(self, request):
@@ -136,8 +147,9 @@ class HomeSectionAdmin(admin.ModelAdmin):
 @admin.register(HomeItem)
 class HomeItemAdmin(admin.ModelAdmin):
     # Items are created inside their section, and this detail screen edits guide steps.
-    readonly_fields = ('section', 'image_preview')
+    readonly_fields = ('section', *HomeItemInline.readonly_fields)
     image_preview = HomeItemInline.image_preview
+    mobile_image_preview = HomeItemInline.mobile_image_preview
     formfield_overrides = HomeItemInline.formfield_overrides
 
     def get_form(self, request, obj=None, **kwargs):

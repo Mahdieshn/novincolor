@@ -15,7 +15,7 @@ class HomeItemSerializer(serializers.ModelSerializer):
     class Meta:
         model = HomeItem
         fields = ['id', 'title', 'accent', 'eyebrow', 'description', 'badge', 'caption', 'note',
-                  'link_label', 'link_url', 'image', 'image_alt', 'icon', 'steps']
+                  'link_label', 'link_url', 'image', 'mobile_image', 'image_alt', 'icon', 'steps']
 
 
 class HomeSectionSerializer(serializers.ModelSerializer):
