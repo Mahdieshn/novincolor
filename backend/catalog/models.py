@@ -2,6 +2,8 @@ from django.contrib.contenttypes.fields import GenericRelation
 from django.core.exceptions import ValidationError
 from django.db import models
 
+from core.image_storage import image_storage
+
 from .icons import normalize_icon_name
 
 
@@ -10,7 +12,7 @@ class Category(models.Model):
     slug = models.CharField("نامک", max_length=255, unique=True)
     legacy_id = models.PositiveIntegerField(null=True, blank=True, unique=True, editable=False)
     sort_order = models.PositiveIntegerField("ترتیب", default=0)
-    image = models.ImageField("تصویر", upload_to="categories/", null=True, blank=True)
+    image = models.ImageField("تصویر", upload_to="categories/", storage=image_storage, null=True, blank=True)
     icon = models.CharField(
         "نام آیکون Lucide", max_length=80, blank=True, default="paintbrush",
         validators=[normalize_icon_name],
@@ -32,7 +34,7 @@ class Brand(models.Model):
     name = models.CharField("نام", max_length=200, unique=True)
     slug = models.CharField("نامک", max_length=255, unique=True)
     sort_order = models.PositiveIntegerField("ترتیب", default=0)
-    image = models.ImageField("تصویر", upload_to="brands/", null=True, blank=True)
+    image = models.ImageField("تصویر", upload_to="brands/", storage=image_storage, null=True, blank=True)
 
     class Meta:
         ordering = ["sort_order", "name"]
@@ -149,7 +151,7 @@ class Product(models.Model):
 
 class ProductImage(models.Model):
     product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name="images")
-    image = models.ImageField("تصویر", upload_to="products/%Y/%m/")
+    image = models.ImageField("تصویر", upload_to="products/", storage=image_storage)
     alt = models.CharField("متن جایگزین", max_length=255, blank=True)
     sort_order = models.PositiveIntegerField("ترتیب", default=0)
 

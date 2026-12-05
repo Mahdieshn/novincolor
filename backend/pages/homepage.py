@@ -3,6 +3,8 @@ from urllib.parse import urlsplit
 from django.core.exceptions import ValidationError
 from django.db import models
 
+from core.image_storage import image_storage
+
 
 def validate_home_link(value):
     # Only local storefront routes: reject protocol-relative URLs, backslashes and script schemes.
@@ -82,9 +84,9 @@ class HomeItem(models.Model):
     note = models.CharField('متن تکمیلی', max_length=255, blank=True)
     link_label = models.CharField('متن دکمه', max_length=120, blank=True)
     link_url = models.CharField('پیوند دکمه', max_length=500, blank=True, validators=[validate_home_link])
-    image = models.ImageField('تصویر', upload_to='homepage/%Y/%m/', blank=True,
+    image = models.ImageField('تصویر', upload_to='homepage/', storage=image_storage, blank=True,
                               help_text='بنر: تصویر افقی ۱۵۳۶×۱۰۲۴؛ راهنمای مراقبت: تصویر مربع ۱۰۲۴×۱۰۲۴. فرمت WebP، JPEG یا PNG.')
-    mobile_image = models.ImageField('تصویر موبایل', upload_to='homepage/%Y/%m/', blank=True,
+    mobile_image = models.ImageField('تصویر موبایل', upload_to='homepage/', storage=image_storage, blank=True,
                                      help_text='اختیاری. اگر خالی باشد، تصویر دسکتاپ در موبایل هم نمایش داده می‌شود.')
     image_alt = models.CharField('توضیح تصویر', max_length=255, blank=True, help_text='شرح کوتاه تصویر برای دسترس‌پذیری.')
     icon = models.CharField('نماد', choices=Icon, max_length=20, blank=True)

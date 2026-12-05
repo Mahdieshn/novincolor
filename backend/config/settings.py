@@ -143,10 +143,11 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 MEDIA_URL = "media/"
 MEDIA_ROOT = BASE_DIR / "media"
 
-# Blog editor (CKEditor 5). Staff upload images into the article text; they go to MEDIA_ROOT/uploads/.
+# Blog editor (CKEditor 5). Staff upload images into the article text; they go to MEDIA_ROOT/posts/.
 # What the editor produces is cleaned again on save (post/sanitize.py).
+CKEDITOR_5_FILE_STORAGE = "post.storage.PostImageStorage"
 CKEDITOR_5_FILE_UPLOAD_PERMISSION = "staff"
-CKEDITOR_5_UPLOAD_FILE_TYPES = ["jpeg", "png", "gif", "webp"]  # no svg: it can carry scripts
+CKEDITOR_5_UPLOAD_FILE_TYPES = ["jpg", "jpeg", "png", "gif", "webp", "bmp", "tif", "tiff", "avif", "heic", "heif"]
 CKEDITOR_5_MAX_FILE_SIZE = 5  # MB
 CKEDITOR_5_USER_LANGUAGE = True
 CKEDITOR_5_CONFIGS = {
@@ -166,6 +167,7 @@ CKEDITOR_5_CONFIGS = {
             ]
         },
         "image": {
+            "upload": {"types": ["jpeg", "png", "gif", "webp", "bmp", "tiff", "avif", "heic", "heif"]},
             "toolbar": ["imageTextAlternative", "toggleImageCaption", "|", "imageStyle:inline", "imageStyle:block", "imageStyle:side"],
         },
         "table": {"contentToolbar": ["tableColumn", "tableRow", "mergeTableCells"]},

@@ -10,7 +10,6 @@ from zoneinfo import ZoneInfo
 
 from django.core.exceptions import ValidationError
 from django.core.files import File
-from django.core.files.storage import default_storage
 from django.core.management.base import BaseCommand, CommandError
 from django.db import connection, transaction
 from django.utils import timezone as django_timezone
@@ -20,6 +19,7 @@ from accounts.models import Address, User
 from accounts.phone import DIGIT_TABLE, normalize_phone
 from catalog.models import Brand, Category, Product, ProductImage
 from catalog.woocommerce_dump import load_dump
+from core.image_storage import image_storage
 from core.models import City
 from orders.models import Order, OrderItem, Payment
 from post.sanitize import clean_html
@@ -41,7 +41,6 @@ CONTACT_FIELDS = (
     "first_name", "last_name", "phone", "email", "address_1", "address_2",
     "city", "state", "postcode", "country", "district", "company",
 )
-RASTER_TYPES = {"JPEG": "jpg", "PNG": "png", "WEBP": "webp", "GIF": "gif", "AVIF": "avif"}
 TEHRAN = ZoneInfo("Asia/Tehran")
 
 
@@ -101,20 +100,21 @@ class Command(BaseCommand):
 
     def add_arguments(self, parser):
         parser.add_argument("dump", type=Path)
-        parser.add_argument("--uploads", type=Path, required=True)
+        parser.add_argument("--uploads", type=Path)
+        parser.add_argument("--skip-images", action="store_true", help="Import records without importing media files.")
         parser.add_argument("--prefix", default="won_")
         parser.add_argument("--dry-run", action="store_true", help="Roll back the database and skip writing media files.")
 
-    def handle(self, dump, uploads, prefix, dry_run, **options):
-        if not uploads.is_dir():
-            raise CommandError("The uploads directory does not exist.")
+    def handle(self, dump, uploads, prefix, dry_run, skip_images, **options):
+        if not skip_images and (uploads is None or not uploads.is_dir()):
+            raise CommandError("Provide the uploads directory with --uploads, or use --skip-images.")
         if not re.fullmatch(r"[a-zA-Z0-9_]+", prefix):
             raise CommandError("Invalid WordPress table prefix.")
         try:
             self.rows = load_dump(dump, prefix)
         except (OSError, ValueError) as exc:
             raise CommandError(str(exc)) from exc
-        self.uploads = uploads.resolve()
+        self.uploads = None if skip_images else uploads.resolve()
         self.dry_run = dry_run
         self.stats = Counter()
         self.missing_images = set()
@@ -158,28 +158,28 @@ class Command(BaseCommand):
             self.stdout.write("Dry run: database rolled back and media files untouched.")
         self.stdout.write(str(dict(sorted(self.stats.items()))))
 
-    def image_for(self, attachment_id):
-        if not attachment_id or attachment_id == "0":
+    def image_for(self, attachment_id, folder):
+        if self.uploads is None or not attachment_id or attachment_id == "0":
             return ""
-        if attachment_id in self.images:
-            return self.images[attachment_id]
+        cache_key = (folder, attachment_id)
+        if cache_key in self.images:
+            return self.images[cache_key]
         attached = self.meta[attachment_id].get("_wp_attached_file") or ""
         path = (self.uploads / unquote(attached)).resolve()
         try:
             if not path.is_relative_to(self.uploads):
                 raise ValueError("attachment is outside the uploads directory")
             with Image.open(path) as image:
-                extension = RASTER_TYPES[image.format]
                 image.verify()
         except (OSError, ValueError, KeyError, Image.DecompressionBombError):
             self.missing_images.add(attachment_id)
-            self.images[attachment_id] = ""
+            self.images[cache_key] = ""
             return ""
-        name = f"woocommerce/{int(attachment_id)}.{extension}"
-        if not self.dry_run and not default_storage.exists(name):
+        name = f"{folder}woocommerce-{int(attachment_id)}.webp"
+        if not self.dry_run and not image_storage.exists(name):
             with path.open("rb") as source:
-                name = default_storage.save(name, File(source))
-        self.images[attachment_id] = name
+                name = image_storage.save(name, File(source))
+        self.images[cache_key] = name
         return name
 
     def import_catalog(self):
@@ -214,7 +214,7 @@ class Command(BaseCommand):
                         category.legacy_id = term_id
                         category.save()
                     if not category.image:
-                        image = self.image_for(self.termmeta[term_id].get("thumbnail_id"))
+                        image = self.image_for(self.termmeta[term_id].get("thumbnail_id"), "categories/")
                         if image:
                             category.image = image
                             category.save(update_fields=["image"])
@@ -224,7 +224,7 @@ class Command(BaseCommand):
                     if candidate is None:
                         candidate = Brand.objects.create(name=name, slug=unique(slug, brand_slugs))
                     if not candidate.image:
-                        image = self.image_for(self.termmeta[term_id].get("thumbnail_id"))
+                        image = self.image_for(self.termmeta[term_id].get("thumbnail_id"), "brands/")
                         if image:
                             candidate.image = image
                             candidate.save(update_fields=["image"])
@@ -259,9 +259,13 @@ class Command(BaseCommand):
                 self.stats["products_created"] += 1
             self.products[wc_id] = product
             existing_images = {str(row.image): row for row in product.images.all()}
+            imported_attachments = {Path(name).stem.removeprefix("woocommerce-") for name in existing_images
+                                    if name.startswith(("woocommerce/", "products/woocommerce-"))}
             attachment_ids = dict.fromkeys([meta.get("_thumbnail_id"), *(meta.get("_product_image_gallery") or "").split(",")])
             for position, attachment_id in enumerate(filter(None, attachment_ids)):
-                image = self.image_for(attachment_id)
+                if attachment_id in imported_attachments:
+                    continue
+                image = self.image_for(attachment_id, "products/")
                 if image and image not in existing_images:
                     alt = self.meta[attachment_id].get("_wp_attachment_image_alt") or product.name
                     ProductImage.objects.create(product=product, image=image, alt=alt[:255], sort_order=position)

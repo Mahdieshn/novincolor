@@ -4,6 +4,8 @@ from django.db import models
 from django.utils import timezone
 from django_ckeditor_5.fields import CKEditor5Field
 
+from core.image_storage import image_storage
+
 from .sanitize import clean_html
 
 
@@ -52,7 +54,7 @@ class Post(models.Model):
     excerpt = models.TextField("خلاصه", blank=True, help_text="چند خط برای لیست مقاله‌ها")
     # HTML written in the CKEditor 5 editor (images can be uploaded into the text). Cleaned in save().
     content = CKEditor5Field("متن مقاله", config_name="post")
-    cover = models.ImageField("تصویر شاخص", upload_to="posts/%Y/%m/", blank=True)
+    cover = models.ImageField("تصویر شاخص", upload_to="posts/", storage=image_storage, blank=True)
     cover_alt = models.CharField("متن جایگزین تصویر", max_length=255, blank=True)
     category = models.ForeignKey(
         PostCategory, verbose_name="دسته", null=True, blank=True, on_delete=models.SET_NULL, related_name="posts"
