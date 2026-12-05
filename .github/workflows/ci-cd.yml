@@ -1,0 +1,126 @@
+name: CI/CD
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Django / PostgreSQL
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: novincolor
+          POSTGRES_USER: novincolor
+          POSTGRES_PASSWORD: ci-only
+        ports:
+          - "5432:5432"
+        options: >-
+          --health-cmd "pg_isready -U novincolor -d novincolor"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      DATABASE_URL: postgres://novincolor:ci-only@127.0.0.1:5432/novincolor
+      SECRET_KEY: ci-only-django-secret
+      ALLOWED_HOSTS: localhost,testserver
+      DEBUG: "False"
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            backend/requirements.txt
+            backend/requirements-production.txt
+      - run: python -m pip install -r requirements-production.txt
+      - run: python manage.py check
+      - run: python manage.py makemigrations --check --dry-run
+      - run: python manage.py test
+
+  frontend:
+    name: Nuxt production build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run build
+      - run: bash -n ../deploy/deploy.sh
+
+  deploy:
+    name: Deploy production
+    needs: [backend, frontend]
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'push' && vars.PRODUCTION_AUTO_DEPLOY == 'true'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: production
+    concurrency:
+      group: novincolor-production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Deploy the tested commit over SSH
+        shell: bash
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          SSH_HOST: ${{ vars.DEPLOY_HOST }}
+          SSH_USER: ${{ vars.DEPLOY_USER }}
+          SSH_PORT: ${{ vars.DEPLOY_PORT || '22' }}
+          DEPLOY_PATH: ${{ vars.DEPLOY_PATH }}
+          BACKEND_SERVICE: ${{ vars.DEPLOY_BACKEND_SERVICE }}
+          FRONTEND_SERVICE: ${{ vars.DEPLOY_FRONTEND_SERVICE }}
+          SITE_URL: ${{ vars.DEPLOY_SITE_URL }}
+          NODE_BIN_DIR: ${{ vars.DEPLOY_NODE_BIN_DIR }}
+        run: |
+          : "${SSH_PRIVATE_KEY:?Set DEPLOY_SSH_KEY}" "${SSH_KNOWN_HOSTS:?Set DEPLOY_KNOWN_HOSTS}"
+          : "${DEPLOY_PATH:?Set DEPLOY_PATH}" "${SITE_URL:?Set DEPLOY_SITE_URL}"
+          : "${BACKEND_SERVICE:?Set DEPLOY_BACKEND_SERVICE}" "${FRONTEND_SERVICE:?Set DEPLOY_FRONTEND_SERVICE}"
+          if [[ ! $SSH_HOST =~ ^[a-zA-Z0-9][a-zA-Z0-9.-]*$ ||
+                ! $SSH_USER =~ ^[a-zA-Z_][a-zA-Z0-9_-]*$ ||
+                ! $SSH_PORT =~ ^[0-9]{1,5}$ ]]; then
+            echo "Set a valid DEPLOY_HOST, DEPLOY_USER and DEPLOY_PORT" >&2
+            exit 1
+          fi
+          umask 077
+          ssh_dir=$(mktemp -d)
+          trap 'rm -rf -- "$ssh_dir"' EXIT
+          printf '%s\n' "$SSH_PRIVATE_KEY" > "$ssh_dir/key"
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > "$ssh_dir/known_hosts"
+          printf -v remote_command 'bash -s -- %q %q %q %q %q %q' \
+            "$DEPLOY_PATH" "$GITHUB_SHA" "$BACKEND_SERVICE" "$FRONTEND_SERVICE" "$SITE_URL" "$NODE_BIN_DIR"
+          ssh -T -p "$SSH_PORT" -l "$SSH_USER" -i "$ssh_dir/key" \
+            -o BatchMode=yes -o IdentitiesOnly=yes -o ConnectTimeout=15 \
+            -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$ssh_dir/known_hosts" \
+            "$SSH_HOST" "$remote_command" < deploy/deploy.sh

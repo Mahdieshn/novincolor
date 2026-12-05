@@ -1,0 +1,15 @@
+[Unit]
+Description=Novincolor Django (Gunicorn)
+After=network.target postgresql.service
+
+[Service]
+Type=simple
+User=www
+WorkingDirectory=/www/wwwroot/novincolor/backend
+RuntimeDirectory=novincolor-backend
+ExecStart=/www/wwwroot/novincolor/backend/.venv/bin/python -m gunicorn -c /www/wwwroot/novincolor/backend/gunicorn_conf.py --bind 127.0.0.1:5000 --pid /run/novincolor-backend/gunicorn.pid --access-logfile - --error-logfile - config.wsgi:application
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

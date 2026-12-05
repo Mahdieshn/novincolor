@@ -137,6 +137,7 @@ Type any valid Iranian mobile number (`09xxxxxxxxx`); the account is created on 
 
 ## Production environment
 
+- See [CI/CD setup](deploy/README.md) for GitHub Actions checks and deployment to the existing server.
 - Set a unique `SECRET_KEY` and a PostgreSQL `DATABASE_URL`. Set `DEBUG=False` and `ADMIN_GATE_ENABLED=True`.
 - Set `ALLOWED_HOSTS` to the shop's domain and `CSRF_TRUSTED_ORIGINS` to its HTTPS origin. Leave `CORS_ALLOWED_ORIGINS` empty when Nginx serves the storefront and API on the same origin. Set `USE_X_FORWARDED_FOR=True` only behind a trusted Nginx proxy that sets `X-Forwarded-For`.
 - Set `OTP_DEFAULT_CHANNEL=sms` and configure the sms.ir credentials below. Set `SITE_URL` to the public shop URL to include an order link in the paid SMS.
