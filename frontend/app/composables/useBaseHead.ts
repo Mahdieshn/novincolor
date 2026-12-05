@@ -4,8 +4,8 @@ export function useBaseHead() {
     htmlAttrs: { lang: 'fa', dir: 'rtl' },
     titleTemplate: (title) => (title ? `${title} | نوین‌کالر` : 'نوین‌کالر'),
     link: [
-      { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' },
-      { rel: 'icon', href: '/favicon.ico', sizes: 'any' },
+      { rel: 'icon', href: '/favicon.ico?v=2', sizes: '16x16 32x32 48x48' },
+      { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg?v=2', sizes: 'any' },
     ],
     meta: [
       { name: 'viewport', content: 'width=device-width, initial-scale=1, viewport-fit=cover' },
