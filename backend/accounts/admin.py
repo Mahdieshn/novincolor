@@ -42,11 +42,11 @@ class UserAdmin(BaseUserAdmin):
     list_filter = ("is_staff", "is_superuser", "is_active", "phone_verified")
     search_fields = ("phone", "first_name", "last_name", "email")
     ordering = ("-date_joined",)
-    readonly_fields = ("last_login", "date_joined")
+    readonly_fields = ("last_login", "date_joined", "legacy_id", "legacy_billing")
 
     fieldsets = (
         (None, {"fields": ("phone", "password")}),
-        ("اطلاعات شخصی", {"fields": ("first_name", "last_name", "email", "phone_verified")}),
+        ("اطلاعات شخصی", {"fields": ("first_name", "last_name", "email", "phone_verified", "legacy_id", "legacy_billing")}),
         ("دسترسی‌ها", {"fields": ("is_active", "is_staff", "is_superuser", "groups", "user_permissions")}),
         ("تاریخ‌ها", {"fields": ("last_login", "date_joined")}),
     )

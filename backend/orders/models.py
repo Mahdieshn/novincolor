@@ -87,6 +87,7 @@ class Order(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
     # WooCommerce order id, kept until the legacy shop is shut down.
     legacy_id = models.PositiveIntegerField(null=True, blank=True, unique=True, editable=False)
+    legacy_details = models.JSONField("جزئیات ووکامرس", default=dict, blank=True, editable=False)
 
     class Meta:
         verbose_name = "سفارش"

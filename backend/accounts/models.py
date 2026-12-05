@@ -44,6 +44,8 @@ class User(AbstractBaseUser, PermissionsMixin):
     is_active = models.BooleanField(default=True)
     is_staff = models.BooleanField(default=False)
     date_joined = models.DateTimeField(default=timezone.now)
+    legacy_id = models.PositiveIntegerField(null=True, blank=True, unique=True, editable=False)
+    legacy_billing = models.JSONField("اطلاعات مشتری در ووکامرس", default=dict, blank=True, editable=False)
 
     objects = UserManager()
 

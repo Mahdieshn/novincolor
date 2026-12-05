@@ -77,14 +77,14 @@ class PaymentAdmin(admin.ModelAdmin):
 class OrderAdmin(admin.ModelAdmin):
     list_display = ["number", "public_id", "status", "first_name", "last_name", "phone", "total", "created_at", "invoice_link"]
     list_filter = ["status", "created_at"]
-    search_fields = ["number", "public_id", "phone", "last_name", "payment_reference"]
+    search_fields = ["number", "public_id", "phone", "last_name", "payment_reference", "=legacy_id"]
     date_hierarchy = "created_at"
     inlines = [OrderItemInline, PaymentInline]
     # Money, identity and status are history: status changes go through the actions below so stock and
     # the allowed order of steps are respected. Staff can still correct the shipping details and note.
     readonly_fields = [
         "number", "public_id", "status", "user", "subtotal", "shipping_cost", "total", "payment_gateway",
-        "payment_reference", "paid_at", "created_at", "updated_at",
+        "payment_reference", "paid_at", "created_at", "updated_at", "legacy_id", "legacy_details",
     ]
     actions = ["mark_processing", "mark_shipped", "cancel_unpaid", "export_csv"]
 
