@@ -7,11 +7,20 @@ fail() {
 }
 
 check_url() {
-  local url=$1 status
-  status=$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' \
-    --connect-timeout 5 --max-time 15 --retry 5 --retry-delay 2 \
-    --retry-connrefused --header 'Cache-Control: no-cache' "$url")
-  [[ $status == 200 ]] || fail "Expected HTTP 200 from $url, got $status"
+  local url=$1 status attempt curl_exit
+  for attempt in {1..10}; do
+    curl_exit=0
+    status=$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' \
+      --connect-timeout 5 --max-time 15 --header 'Cache-Control: no-cache' "$url") ||
+      curl_exit=$?
+    if [[ $curl_exit == 0 && $status == 200 ]]; then
+      return 0
+    fi
+    if [[ $attempt -lt 10 ]]; then
+      sleep 2
+    fi
+  done
+  fail "Expected HTTP 200 from $url, got ${status:-none} (curl exit $curl_exit)"
 }
 
 main() {
