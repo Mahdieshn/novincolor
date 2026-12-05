@@ -195,6 +195,58 @@ class PaymentFlowTests(TestCase):
         self.assertEqual(self.order.payment_gateway, "saderat")
         self.assertEqual(self.order.status, Order.Status.PAID)
 
+    @override_settings(DEBUG=False, PAYMENT_GATEWAYS=["saderat", "dev"])
+    def test_production_simulation_is_private_and_never_settles_an_order(self):
+        owner = self.order.user
+        simulation_url = f"/api/payments/simulation/?order={self.order.public_id}"
+        gateways_url = "/api/payments/gateways/"
+
+        with override_settings(PAYMENT_DEV_USER_ID=owner.pk):
+            self.assertEqual(self.client.get(gateways_url).json(), [{"code": "saderat", "label": "بانک صادرات"}])
+            self.assertEqual(self.pay().status_code, 400)  # a valid guest token does not allow simulation
+            self.assertEqual(self.client.get(simulation_url).status_code, 404)
+
+            other = User.objects.create_user(phone="09123456780")
+            self.client.force_login(other)
+            self.assertEqual(self.client.get(gateways_url).json(), [{"code": "saderat", "label": "بانک صادرات"}])
+            self.assertEqual(self.client.get(simulation_url).status_code, 404)
+
+            self.client.force_login(owner)
+            self.assertEqual(self.client.get(gateways_url).json()[-1], {
+                "code": "dev", "label": "درگاه آزمایشی", "manual_only": True,
+            })
+            another_order = Order.objects.create(user=other, subtotal=100_000, total=100_000)
+            self.assertEqual(self.client.get("/api/payments/simulation/", {"order": another_order.public_id}).status_code, 404)
+            other_pay_url = f"/api/orders/{another_order.public_id}/pay/"
+            self.assertEqual(self.client.post(
+                other_pay_url, {"gateway": "dev", "access_token": another_order.issue_access_token()},
+                content_type="application/json",
+            ).status_code, 400)
+
+            response = self.pay()
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response.json(), {"method": "GET", "url": simulation_url, "fields": {}})
+            self.assertContains(self.client.get(simulation_url), "شبیه‌سازی پرداخت موفق")
+            self.assertContains(self.client.get(simulation_url + "&result=ok"), "پرداخت موفق شبیه‌سازی شد.")
+            self.assertContains(self.client.get(simulation_url + "&result=fail"), "پرداخت ناموفق شبیه‌سازی شد.")
+            self.assertEqual(self.client.get("/api/payments/callback/dev/").status_code, 404)
+
+        self.order.refresh_from_db()
+        self.assertEqual(self.order.status, Order.Status.PENDING_PAYMENT)
+        self.assertFalse(self.order.automatic_payment_gateway)
+        self.assertFalse(Payment.objects.exists())
+        self.assertEqual(self.client.get(simulation_url).status_code, 404)
+
+    @override_settings(DEBUG=False, PAYMENT_GATEWAYS=["dev", "saderat"])
+    def test_production_simulation_is_excluded_from_automatic_assignment(self):
+        self.client.force_login(self.order.user)
+        with override_settings(PAYMENT_DEV_USER_ID=self.order.user_id), patch.object(
+            REGISTRY["saderat"], "start", return_value=PayStart(method="POST", url="https://bank.example/pay"),
+        ):
+            response = self.client.post(self.pay_url, {}, content_type="application/json")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(Payment.objects.get().gateway, "saderat")
+
     def test_paid_order_is_not_payable_again(self):
         self.pay()
         r = self.callback(Payment.objects.get().pk, "ok")

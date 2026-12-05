@@ -1767,6 +1767,9 @@ components:
           type: string
         label:
           type: string
+        manual_only:
+          type: boolean
+          description: Select this gateway explicitly
       required:
       - code
       - label

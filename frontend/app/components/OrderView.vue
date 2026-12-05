@@ -12,6 +12,9 @@ const loading = ref(true)
 const loadError = ref('')
 const gateway = ref('')
 const gateways = ref<PaymentGateway[]>([])
+const hasAutomaticGateway = computed(() => gateways.value.some(({ manual_only }) => !manual_only))
+const selectedGateway = computed(() => gateway.value || (hasAutomaticGateway.value ? undefined : gateways.value[0]?.code))
+const simulating = computed(() => gateways.value.some(({ code, manual_only }) => code === selectedGateway.value && manual_only))
 const gatewaysLoading = ref(false)
 const gatewaysError = ref(false)
 const paying = ref(false)
@@ -57,7 +60,7 @@ async function startPayment() {
   if (paying.value || gatewaysLoading.value || gatewaysError.value || !gateways.value.length) return
   paying.value = true
   try {
-    redirectToGateway(await pay(number.value, gateway.value || undefined, token || undefined))
+    redirectToGateway(await pay(number.value, selectedGateway.value, token || undefined))
   } catch (e: any) {
     const status = e?.statusCode ?? e?.response?.status
     toast.error(status === 404
@@ -140,7 +143,7 @@ async function startPayment() {
         <template v-else>
           <fieldset v-if="gateways.length > 1" class="grid gap-2" :disabled="paying">
             <legend class="mb-1 text-sm text-muted-foreground">درگاه پرداخت</legend>
-            <label class="flex cursor-pointer items-center gap-2 text-sm">
+            <label v-if="hasAutomaticGateway" class="flex cursor-pointer items-center gap-2 text-sm">
               <input v-model="gateway" type="radio" name="gateway" value="" class="size-4 accent-primary">
               انتخاب خودکار
             </label>
@@ -151,7 +154,7 @@ async function startPayment() {
           </fieldset>
           <p v-else class="text-sm text-muted-foreground">{{ gateways[0]?.label }}</p>
           <Button class="mt-4 w-full sm:w-auto" size="lg" :disabled="paying" @click="startPayment">
-            {{ paying ? 'در حال انتقال به درگاه...' : 'پرداخت آنلاین' }}
+            {{ paying ? 'در حال انتقال به درگاه...' : simulating ? 'اجرای شبیه‌سازی' : 'پرداخت آنلاین' }}
           </Button>
         </template>
       </section>

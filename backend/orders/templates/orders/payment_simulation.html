@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>شبیه‌سازی پرداخت</title>
+<body style="font-family: sans-serif; max-width: 32rem; margin: 3rem auto; padding: 0 1rem; line-height: 1.8">
+  <h1>شبیه‌سازی پرداخت</h1>
+  <p>سفارش <bdi dir="ltr">{{ order.public_id }}</bdi> · {{ order.total }} تومان</p>
+  <p>این آزمایش پولی جابه‌جا نمی‌کند و وضعیت سفارش را تغییر نمی‌دهد.</p>
+  {% if result == 'ok' %}
+    <p role="status">پرداخت موفق شبیه‌سازی شد.</p>
+  {% elif result == 'fail' %}
+    <p role="status">پرداخت ناموفق شبیه‌سازی شد.</p>
+  {% else %}
+    <p>
+      <a href="?order={{ order.public_id|urlencode }}&amp;result=ok">شبیه‌سازی پرداخت موفق</a>
+      ·
+      <a href="?order={{ order.public_id|urlencode }}&amp;result=fail">شبیه‌سازی پرداخت ناموفق</a>
+    </p>
+  {% endif %}
+  <p><a href="/order/{{ order.public_id|urlencode }}/">بازگشت به سفارش</a></p>
+</body>
+</html>

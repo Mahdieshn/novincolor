@@ -19,6 +19,16 @@ def enabled_codes():
     return [code for code in codes if code in REGISTRY and (code != DevGateway.code or settings.DEBUG)]
 
 
+def can_simulate_payment(user):
+    return (
+        not settings.DEBUG
+        and user.is_authenticated
+        and user.is_active
+        and user.pk == settings.PAYMENT_DEV_USER_ID
+        and any(code.strip() == DevGateway.code for code in settings.PAYMENT_GATEWAYS)
+    )
+
+
 def get_callback_gateway(code):
     """Let payments already at a bank settle after the bank is disabled for new payments."""
     gateway = REGISTRY.get(code)

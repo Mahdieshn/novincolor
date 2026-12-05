@@ -246,6 +246,7 @@ ADMIN_GATE_MAX_FAILS = env.int("ADMIN_GATE_MAX_FAILS", default=5)
 # Online payment. PAYMENT_GATEWAYS is a comma-separated list of gateway codes (see orders/payments).
 # "dev" is a fake bank and is ignored unless DEBUG=True.
 PAYMENT_GATEWAYS = env.list("PAYMENT_GATEWAYS", default=["dev"] if DEBUG else [])
+PAYMENT_DEV_USER_ID = env.int("PAYMENT_DEV_USER_ID", default=0)
 # Public address of the site as the bank's browser redirect sees it (used to build callback URLs).
 SADERAT_HOST = env("SADERAT_HOST", default="sepehr.shaparak.ir")
 KISH_TERMINAL_ID = env("KISH_TERMINAL_ID", default="")

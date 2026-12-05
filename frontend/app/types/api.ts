@@ -173,6 +173,7 @@ export interface CheckoutResponse {
 export interface PaymentGateway {
   code: string
   label: string
+  manual_only?: boolean
 }
 
 export interface PayResponse {

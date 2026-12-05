@@ -4,6 +4,7 @@ Newest first. Every change to a response shape, a URL, a parameter or a status c
 
 ## 2026-12-05
 
+- The active gateway list can include a private `dev` simulator (`manual_only: true`) for the production account configured in `PAYMENT_DEV_USER_ID`. It is only selectable explicitly for that signed-in customer's own pending orders. Both simulated outcomes leave payment records and order status unchanged.
 - `GET /api/payments/gateways/` returns the active gateway codes and their display labels. `POST /api/orders/<number>/pay/` accepts an optional `gateway`. Omit it for round-robin assignment, which remains stable for each order while its assigned gateway stays active. An automatic request with zero active gateways returns `503`. Explicit gateway requests work as before.
 
 ## 2026-11-18 (search)

@@ -484,6 +484,8 @@ Paginated `OrderSummary`, newest first. `401` when signed out (a guest token doe
 
 Returns the currently active gateways as a public array of `{code, label}` objects. An empty array means online payment is unavailable. Use this list for the checkout UI.
 
+On production, the configured account can additionally receive the private `dev` simulator with `manual_only: true`. Offer it as an explicit choice. Django excludes it from automatic assignment and only accepts it for pending orders owned by that signed-in account. The simulation page shows success and failure outcomes and leaves payment records and order status unchanged.
+
 #### `POST /api/orders/<number>/pay/` (CSRF)
 
 Start paying an order. Send `gateway` to select an active bank explicitly, or omit it to let Django assign a gateway in round-robin order. Automatic retries reuse the order's assignment while the gateway is active. Guests must send `access_token` in the body. Signed-in owners use their session.

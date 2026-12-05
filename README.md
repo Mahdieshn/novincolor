@@ -154,9 +154,11 @@ Login codes use an sms.ir template (`SMSIR_API_KEY`, `SMSIR_OTP_TEMPLATE_ID`, `S
 
 ## Payment gateways
 
-Codes are listed in `PAYMENT_GATEWAYS` (comma separated). `dev` is a fake bank that only works with `DEBUG=True`. `saderat` needs `SADERAT_TERMINAL_ID` (8 digits from the bank) and `PUBLIC_BASE_URL` (the public site address, used to build the callback URL). `kish` (IranKish) needs `KISH_TERMINAL_ID`, `KISH_PASSWORD`, `KISH_ACCEPTOR_ID` and `KISH_PUBLIC_KEY` (the bank's RSA public key, PEM; in `.env` write it on one line with `\n` between lines). Adding a bank means one file in `backend/orders/payments/`.
+Codes are listed in `PAYMENT_GATEWAYS` (comma separated). With `DEBUG=True`, `dev` runs the local fake bank through the normal payment callback. `saderat` needs `SADERAT_TERMINAL_ID` (8 digits from the bank) and `PUBLIC_BASE_URL` (the public site address, used to build the callback URL). `kish` (IranKish) needs `KISH_TERMINAL_ID`, `KISH_PASSWORD`, `KISH_ACCEPTOR_ID` and `KISH_PUBLIC_KEY` (the bank's RSA public key, PEM; in `.env` write it on one line with `\n` between lines). Adding a bank means one file in `backend/orders/payments/`.
 
 Run `python manage.py migrate` on deployment to add the round-robin state. At payment, customers can choose a bank or use the default automatic option. Django assigns each order's first automatic payment in the order listed in `PAYMENT_GATEWAYS`. Automatic retries keep the assigned bank while it stays active. Keep the credentials for a bank available until its in-flight payments have settled.
+
+For a private simulation on the production shop, use `PAYMENT_GATEWAYS=saderat,kish,dev` and `PAYMENT_DEV_USER_ID=<Django user ID>` in `backend/.env`, with `DEBUG=False`. Find the numeric ID in the user's Django admin edit URL. The signed-in account can manually choose the simulator on its own pending orders. Simulating success or failure leaves the order and payment records unchanged. Remove `dev` or clear the user ID by setting it to `0` to disable the simulator.
 
 ## Tests
 
