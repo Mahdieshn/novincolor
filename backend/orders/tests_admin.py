@@ -6,6 +6,7 @@ from django.utils import timezone
 
 from accounts.models import User
 
+from .invoice import TEHRAN
 from .models import Order
 from .tests_checkout import make_order
 
@@ -121,9 +122,10 @@ class SalesReportTests(TestCase):
         self.paid.items.create(product=self.p2, name="قلم‌مو", unit_price=500, quantity=1)
         self.unpaid = make_order(customer, subtotal=1000, total=1000)
         self.unpaid.items.create(product=self.p1, name="اکریلیک", unit_price=1000, quantity=1)
+        Order.objects.filter(pk=self.unpaid.pk).update(created_at=self.paid.created_at)
 
     def run_report(self, **over):
-        day = timezone.localdate().isoformat()
+        day = timezone.localdate(self.paid.created_at, TEHRAN).isoformat()
         params = {"go": 1, "date_from": day, "date_to": day, "scope": "all", "status": "sold", **over}
         return self.client.get(self.URL, params)
 
