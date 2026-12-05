@@ -170,7 +170,11 @@ export interface CheckoutResponse {
   access_token: string // shown once, valid 24 hours
 }
 
-// DRAFT contract (docs/API_DRAFTS.md section 3): POST /api/orders/<number>/pay/ is not built yet.
+export interface PaymentGateway {
+  code: string
+  label: string
+}
+
 export interface PayResponse {
   method: 'GET' | 'POST'
   url: string

@@ -66,6 +66,7 @@ def authentication_envelope(public_key_text, terminal_id, password, amount_rial)
 
 class KishGateway(Gateway):
     code = "kish"
+    label = "ایران‌کیش"
 
     def _setting(self, name):
         value = getattr(settings, name)

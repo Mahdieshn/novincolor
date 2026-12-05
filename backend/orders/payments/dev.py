@@ -11,6 +11,7 @@ class DevGateway(Gateway):
     """
 
     code = "dev"
+    label = "درگاه آزمایشی (فقط محیط توسعه)"
 
     def start(self, payment, callback_url):
         query = urlencode({"payment": payment.pk, "callback": callback_url})

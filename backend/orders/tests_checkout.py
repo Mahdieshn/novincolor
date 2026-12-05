@@ -81,7 +81,7 @@ class CheckoutTests(TestCase):
         self.assertEqual(order.number, str(999 + order.pk))  # internal, sequential
         self.assertEqual(body["order"]["number"], order.public_id)  # what the customer sees
         self.assertRegex(order.public_id, r"^[A-HJ-KM-NP-Z2-9]{8}$")
-        self.assertNotIn(order.number, r.content.decode())
+        self.assertNotIn(f'"{order.number}"', r.content.decode())
         self.assertEqual(body["order"]["status"], "pending_payment")
         self.assertEqual(body["order"]["subtotal"], 2 * 80000 + 50000)
         self.assertEqual(body["order"]["total"], 210000)

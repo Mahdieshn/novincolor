@@ -480,9 +480,13 @@ Paginated `OrderSummary`, newest first. `401` when signed out (a guest token doe
 - `?token=<access_token>`: `OrderDetail` without `customer`, `shipping`, `note`, `payment`.
 - Anything else, including an expired token and another user's order: `404` (never `403`).
 
+#### `GET /api/payments/gateways/`
+
+Returns the currently active gateways as a public array of `{code, label}` objects. An empty array means online payment is unavailable. Use this list for the checkout UI.
+
 #### `POST /api/orders/<number>/pay/` (CSRF)
 
-Start paying an order. Body: `{ "gateway": "saderat", "access_token": "k3J9..." }`. `access_token` is needed only for guests; a signed-in owner uses the session. Enabled gateway codes are decided by the shop (`PAYMENT_GATEWAYS`; `saderat` is implemented, `kish` is implemented); in development only `"dev"` exists (a fake bank page, see below).
+Start paying an order. Send `gateway` to select an active bank explicitly, or omit it to let Django assign a gateway in round-robin order. Automatic retries reuse the order's assignment while the gateway is active. Guests must send `access_token` in the body. Signed-in owners use their session.
 
 `200`:
 
@@ -495,7 +499,11 @@ Banks differ, so handle the generic form:
 - `method: "GET"`: `window.location.href = url` (`fields` is empty).
 - `method: "POST"`: build a hidden `<form method="POST" action="url">` with one hidden input per entry in `fields`, and submit it.
 
-Errors: `404` unknown order or no access, `400` unknown or disabled gateway, `409` the order is not waiting for payment (already paid or cancelled), `502` the bank is unreachable (show the Persian `detail`, let the shopper retry).
+- `400` for an unknown or disabled gateway.
+- `404` for an unknown order or missing access.
+- `409` when the order is already paid or cancelled.
+- `502` when the bank is unreachable. Show the Persian `detail` and allow a retry.
+- `503` when automatic payment is requested and no gateway is active.
 
 **The return trip is not an API call.** The bank sends the browser to the backend (`/api/payments/callback/<gateway>/`), which verifies the payment with the bank, updates the order and redirects to the frontend:
 

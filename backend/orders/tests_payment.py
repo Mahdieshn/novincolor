@@ -1,5 +1,6 @@
 from datetime import timedelta
 from io import StringIO
+from unittest.mock import patch
 from urllib.parse import parse_qs, urlparse
 
 from django.core.cache import cache
@@ -144,6 +145,55 @@ class PaymentFlowTests(TestCase):
 
     def test_unknown_gateway_is_400(self):
         self.assertEqual(self.pay(gateway="saderat").status_code, 400)
+
+    @override_settings(DEBUG=False, PAYMENT_GATEWAYS=["saderat", " kish", "saderat", "dev", "unknown"])
+    def test_guest_can_list_active_gateways(self):
+        response = self.client.get("/api/payments/gateways/")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), [
+            {"code": "saderat", "label": "بانک صادرات"},
+            {"code": "kish", "label": "ایران‌کیش"},
+        ])
+        self.assertIn("no-store", response["Cache-Control"])
+
+    @override_settings(PAYMENT_GATEWAYS=[])
+    def test_automatic_payment_with_no_active_gateway(self):
+        self.assertEqual(self.client.get("/api/payments/gateways/").json(), [])
+        response = self.client.post(self.pay_url, {"access_token": self.token}, content_type="application/json")
+        self.assertEqual(response.status_code, 503)
+        self.assertFalse(Payment.objects.exists())
+
+    @override_settings(DEBUG=False, PAYMENT_GATEWAYS=["saderat", "kish"])
+    def test_automatic_gateway_rotates_per_order_and_allows_manual_override(self):
+        self.client.force_login(self.order.user)
+
+        def pay(order, **body):
+            response = self.client.post(f"/api/orders/{order.public_id}/pay/", body, content_type="application/json")
+            self.assertEqual(response.status_code, 200, response.content)
+            return order.payments.latest("id").gateway
+
+        def new_order():
+            return Order.objects.create(user=self.order.user, subtotal=100_000, total=100_000)
+
+        start = PayStart(method="POST", url="https://bank.example/pay")
+        with patch.object(REGISTRY["saderat"], "start", return_value=start), patch.object(REGISTRY["kish"], "start", return_value=start):
+            self.assertEqual(pay(self.order), "saderat")
+            self.assertEqual(pay(self.order, gateway="kish"), "kish")
+            self.assertEqual(pay(self.order), "saderat")
+            self.assertEqual(pay(new_order()), "kish")
+            self.assertEqual(pay(new_order()), "saderat")
+            with override_settings(PAYMENT_GATEWAYS=["kish"]):
+                self.assertEqual(pay(self.order), "kish")
+
+    @override_settings(DEBUG=False, PAYMENT_GATEWAYS=["kish"])
+    def test_existing_payment_can_settle_after_gateway_is_disabled(self):
+        payment = Payment.objects.create(order=self.order, gateway="saderat", amount=self.order.total)
+        with patch.object(REGISTRY["saderat"], "verify", return_value=VerifyResult(ok=True, reference="123")):
+            response = self.client.get("/api/payments/callback/saderat/", {"invoiceid": payment.pk})
+        self.assertEqual(response.status_code, 302)
+        self.order.refresh_from_db()
+        self.assertEqual(self.order.payment_gateway, "saderat")
+        self.assertEqual(self.order.status, Order.Status.PAID)
 
     def test_paid_order_is_not_payable_again(self):
         self.pay()

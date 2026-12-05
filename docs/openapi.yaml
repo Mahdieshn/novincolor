@@ -501,7 +501,8 @@ paths:
       description: 'Returns how to send the browser to the bank: for `GET` set `location.href
         = url`; for `POST` submit a hidden form to `url` with `fields`. The bank later
         returns the browser to the backend, which redirects to `/payment/result?order=&status=&token=`.
-        Owner (session) or `access_token` required.'
+        Owner (session) or `access_token` required. Omit `gateway` to assign a gateway
+        in round-robin order. Retries reuse that assignment while it is active.'
       summary: Start paying an order
       parameters:
       - in: path
@@ -522,7 +523,6 @@ paths:
           multipart/form-data:
             schema:
               $ref: '#/components/schemas/PayInRequest'
-        required: true
       security:
       - sessionCookie: []
       - {}
@@ -541,6 +541,8 @@ paths:
           description: Order is not waiting for payment
         '502':
           description: Gateway unreachable
+        '503':
+          description: No active gateways
   /api/orders/active/:
     get:
       operationId: orders_active_retrieve
@@ -585,6 +587,24 @@ paths:
           description: ''
         '404':
           description: Unknown page
+  /api/payments/gateways/:
+    get:
+      operationId: payments_gateways_list
+      summary: List active payment gateways
+      tags:
+      - payment
+      security:
+      - sessionCookie: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PaymentGateway'
+          description: ''
   /api/post-categories/:
     get:
       operationId: post_categories_list
@@ -1711,11 +1731,10 @@ components:
         gateway:
           type: string
           minLength: 1
+          description: Omit for automatic gateway assignment
         access_token:
           type: string
           description: Guests only
-      required:
-      - gateway
     PayStart:
       type: object
       properties:
@@ -1741,6 +1760,16 @@ components:
       required:
       - display
       - href
+    PaymentGateway:
+      type: object
+      properties:
+        code:
+          type: string
+        label:
+          type: string
+      required:
+      - code
+      - label
     PostCategory:
       type: object
       properties:

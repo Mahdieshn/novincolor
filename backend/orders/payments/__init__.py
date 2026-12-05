@@ -15,10 +15,13 @@ REGISTRY = {DevGateway.code: DevGateway, SaderatGateway.code: SaderatGateway, Ki
 
 
 def enabled_codes():
-    codes = [c for c in settings.PAYMENT_GATEWAYS if c in REGISTRY]
-    return [c for c in codes if not (c == DevGateway.code and not settings.DEBUG)]
+    codes = dict.fromkeys(code.strip() for code in settings.PAYMENT_GATEWAYS)
+    return [code for code in codes if code in REGISTRY and (code != DevGateway.code or settings.DEBUG)]
 
 
-def get_gateway(code):
-    """Returns a gateway instance, or None if the code is unknown or not enabled."""
-    return REGISTRY[code]() if code in enabled_codes() else None
+def get_callback_gateway(code):
+    """Let payments already at a bank settle after the bank is disabled for new payments."""
+    gateway = REGISTRY.get(code)
+    if gateway is None or (code == DevGateway.code and not settings.DEBUG):
+        return None
+    return gateway()

@@ -71,6 +71,7 @@ class Order(models.Model):
     shipping_cost = models.PositiveIntegerField("هزینه ارسال (تومان)", default=0)
     total = models.PositiveIntegerField("مبلغ نهایی (تومان)")
 
+    automatic_payment_gateway = models.CharField(max_length=20, blank=True, editable=False)
     payment_gateway = models.CharField("درگاه", max_length=20, blank=True)
     payment_reference = models.CharField("شناسه پرداخت", max_length=100, blank=True)
     paid_at = models.DateTimeField("زمان پرداخت", null=True, blank=True)
@@ -156,6 +157,12 @@ class OrderItem(models.Model):
     @property
     def image_url(self):
         return default_storage.url(self.image) if self.image else None
+
+
+class PaymentGatewayRotation(models.Model):
+    """The last automatically assigned gateway, shared by all backend workers."""
+
+    last_gateway = models.CharField(max_length=20, blank=True)
 
 
 class Payment(models.Model):

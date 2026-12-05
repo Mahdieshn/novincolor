@@ -24,6 +24,7 @@ class VerifyResult:
 
 class Gateway:
     code = ""
+    label = ""
 
     def start(self, payment, callback_url) -> PayStart:
         """Ask the bank for a payment session. `payment.amount` is in toman; convert with `core.money.toman_to_rial` if the bank wants rial."""

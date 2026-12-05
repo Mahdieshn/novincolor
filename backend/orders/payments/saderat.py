@@ -50,6 +50,7 @@ def _get(data, key):
 
 class SaderatGateway(Gateway):
     code = "saderat"
+    label = "بانک صادرات"
 
     @property
     def terminal_id(self):

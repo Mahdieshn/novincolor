@@ -1,28 +1,19 @@
 <script setup lang="ts">
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
-import type { OrderDetail } from '~/types/api'
+import type { OrderDetail, PaymentGateway } from '~/types/api'
 
 const props = defineProps<{ number: string }>()
 const number = computed(() => props.number)
-const { fetchOrder, pay, redirectToGateway } = useOrders()
-
-// Gateways the shop enables (runtimeConfig.public.paymentGateways, see nuxt.config.ts).
-const GATEWAY_LABELS: Record<string, string> = {
-  saderat: 'بانک صادرات',
-  kish: 'کیش',
-  dev: 'درگاه آزمایشی (فقط محیط توسعه)',
-}
-const GATEWAYS = useRuntimeConfig().public.paymentGateways
-  .split(',')
-  .map((code) => code.trim())
-  .filter(Boolean)
-  .map((code) => ({ value: code, label: GATEWAY_LABELS[code] ?? code }))
+const { fetchOrder, fetchPaymentGateways, pay, redirectToGateway } = useOrders()
 
 const order = ref<OrderDetail | null>(null)
 const loading = ref(true)
 const loadError = ref('')
-const gateway = ref(GATEWAYS[0]!.value)
+const gateway = ref('')
+const gateways = ref<PaymentGateway[]>([])
+const gatewaysLoading = ref(false)
+const gatewaysError = ref(false)
 const paying = ref(false)
 const toast = useToast()
 let token = ''
@@ -33,6 +24,7 @@ async function load() {
   loadError.value = ''
   try {
     order.value = await fetchOrder(number.value, token || undefined)
+    if (order.value.status === 'pending_payment') void loadGateways()
   } catch (e: any) {
     order.value = null
     loadError.value = (e?.statusCode ?? e?.response?.status) === 404
@@ -43,24 +35,38 @@ async function load() {
   }
 }
 
+async function loadGateways() {
+  gatewaysLoading.value = true
+  gatewaysError.value = false
+  try {
+    gateways.value = await fetchPaymentGateways()
+    if (!gateways.value.some(({ code }) => code === gateway.value)) gateway.value = ''
+  } catch {
+    gatewaysError.value = true
+  } finally {
+    gatewaysLoading.value = false
+  }
+}
+
 onMounted(() => {
   token = readOrderToken(number.value)
   load()
 })
 
 async function startPayment() {
-  if (paying.value) return
+  if (paying.value || gatewaysLoading.value || gatewaysError.value || !gateways.value.length) return
   paying.value = true
   try {
-    redirectToGateway(await pay(number.value, gateway.value, token || undefined))
+    redirectToGateway(await pay(number.value, gateway.value || undefined, token || undefined))
   } catch (e: any) {
     const status = e?.statusCode ?? e?.response?.status
     toast.error(status === 404
-      ? 'پرداخت آنلاین هنوز فعال نیست. سفارش شما ثبت شده است؛ لطفاً بعداً دوباره تلاش کنید.'
+      ? 'دسترسی به این سفارش ممکن نیست. صفحه را دوباره باز کنید یا وارد حساب خود شوید.'
       : status === 502
         ? 'اتصال به درگاه برقرار نشد. کمی بعد دوباره تلاش کنید.'
         : toApiError(e).message, 5000)
     paying.value = false
+    if (status === 400 || status === 503) void loadGateways()
   }
 }
 </script>
@@ -124,16 +130,30 @@ async function startPayment() {
 
       <section v-if="order.status === 'pending_payment'" class="rounded-xl border p-4">
         <h2 class="mb-3 font-bold">پرداخت</h2>
-        <fieldset class="grid gap-2">
-          <legend class="mb-1 text-sm text-muted-foreground">درگاه پرداخت</legend>
-          <label v-for="g in GATEWAYS" :key="g.value" class="flex cursor-pointer items-center gap-2 text-sm">
-            <input v-model="gateway" type="radio" name="gateway" :value="g.value" class="size-4 accent-primary">
-            {{ g.label }}
-          </label>
-        </fieldset>
-        <Button class="mt-4 w-full sm:w-auto" size="lg" :disabled="paying" @click="startPayment">
-          {{ paying ? 'در حال انتقال به درگاه...' : 'پرداخت آنلاین' }}
-        </Button>
+        <p v-if="gatewaysLoading" class="text-sm text-muted-foreground" role="status">در حال دریافت درگاه‌های پرداخت…</p>
+        <div v-else-if="gatewaysError || !gateways.length" role="status">
+          <p class="text-sm text-muted-foreground">
+            {{ gatewaysError ? 'دریافت فهرست درگاه‌ها ممکن نشد.' : 'پرداخت آنلاین در حال حاضر در دسترس نیست.' }}
+          </p>
+          <Button class="mt-3" variant="outline" size="sm" @click="loadGateways">تلاش دوباره</Button>
+        </div>
+        <template v-else>
+          <fieldset v-if="gateways.length > 1" class="grid gap-2" :disabled="paying">
+            <legend class="mb-1 text-sm text-muted-foreground">درگاه پرداخت</legend>
+            <label class="flex cursor-pointer items-center gap-2 text-sm">
+              <input v-model="gateway" type="radio" name="gateway" value="" class="size-4 accent-primary">
+              انتخاب خودکار
+            </label>
+            <label v-for="g in gateways" :key="g.code" class="flex cursor-pointer items-center gap-2 text-sm">
+              <input v-model="gateway" type="radio" name="gateway" :value="g.code" class="size-4 accent-primary">
+              {{ g.label }}
+            </label>
+          </fieldset>
+          <p v-else class="text-sm text-muted-foreground">{{ gateways[0]?.label }}</p>
+          <Button class="mt-4 w-full sm:w-auto" size="lg" :disabled="paying" @click="startPayment">
+            {{ paying ? 'در حال انتقال به درگاه...' : 'پرداخت آنلاین' }}
+          </Button>
+        </template>
       </section>
       <section v-else-if="order.status === 'paid'" class="rounded-xl border border-green-600/40 p-4 text-sm text-green-700 dark:text-green-400" role="status">
         پرداخت این سفارش با موفقیت انجام شده است.

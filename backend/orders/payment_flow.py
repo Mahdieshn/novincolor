@@ -7,8 +7,9 @@ from django.db import transaction
 from django.urls import reverse
 from django.utils import timezone
 
-from .models import Order, Payment
+from .models import Order, Payment, PaymentGatewayRotation
 from .notifications import notify_order
+from .payments import GatewayError, REGISTRY, enabled_codes
 
 log = logging.getLogger(__name__)
 
@@ -17,18 +18,54 @@ class NotPayable(Exception):
     pass
 
 
+class InvalidGateway(Exception):
+    pass
+
+
+class NoActiveGateways(Exception):
+    pass
+
+
 def callback_url(gateway_code):
     return settings.PUBLIC_BASE_URL + reverse("payment-callback", args=[gateway_code])
 
 
-def start_payment(order, gateway):
-    """Create a Payment and ask the gateway for a session. Raises NotPayable or GatewayError."""
+def _assign_gateway(order, codes):
+    if order.automatic_payment_gateway in codes:
+        return order.automatic_payment_gateway
+
+    code = codes[0]
+    if len(codes) > 1:
+        rotation, _ = PaymentGatewayRotation.objects.select_for_update().get_or_create(pk=1)
+        if rotation.last_gateway in codes:
+            code = codes[(codes.index(rotation.last_gateway) + 1) % len(codes)]
+        rotation.last_gateway = code
+        rotation.save(update_fields=["last_gateway"])
+
+    order.automatic_payment_gateway = code
+    order.save(update_fields=["automatic_payment_gateway"])
+    return code
+
+
+def start_payment(order, gateway_code=None):
+    """Create a Payment and ask the selected or automatically assigned gateway for a session."""
+    codes = enabled_codes()
+    if gateway_code is not None and gateway_code not in codes:
+        raise InvalidGateway
+    if not codes:
+        raise NoActiveGateways
+
     with transaction.atomic():
         order = Order.objects.select_for_update().get(pk=order.pk)
         if order.status != Order.Status.PENDING_PAYMENT:
             raise NotPayable
-        payment = Payment.objects.create(order=order, gateway=gateway.code, amount=order.total)
-    start = gateway.start(payment, callback_url(gateway.code))  # GatewayError: payment stays "initiated"
+        gateway_code = gateway_code or _assign_gateway(order, codes)
+        payment = Payment.objects.create(order=order, gateway=gateway_code, amount=order.total)
+    try:
+        start = REGISTRY[gateway_code]().start(payment, callback_url(gateway_code))
+    except GatewayError:
+        log.exception("Gateway %s failed to start payment for %s", gateway_code, order.number)
+        raise
     if start.token:
         Payment.objects.filter(pk=payment.pk).update(token=start.token)
     return start

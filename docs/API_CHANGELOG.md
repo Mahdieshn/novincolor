@@ -2,6 +2,10 @@
 
 Newest first. Every change to a response shape, a URL, a parameter or a status code is listed here, and `openapi.yaml` is regenerated in the same commit. Entries are marked **breaking** when existing frontend code must change.
 
+## 2026-12-05
+
+- `GET /api/payments/gateways/` returns the active gateway codes and their display labels. `POST /api/orders/<number>/pay/` accepts an optional `gateway`. Omit it for round-robin assignment, which remains stable for each order while its assigned gateway stays active. An automatic request with zero active gateways returns `503`. Explicit gateway requests work as before.
+
 ## 2026-11-18 (search)
 
 - `GET /api/products/?q=` is now a real search. The text is Persian-normalised (ي/ی, ك/ک, Persian/Arabic/Latin digits, ZWNJ and extra spaces are equal), split into words, and **every word must match** somewhere in the product's name, brand, SKU, categories, short description, description or attribute values, in any order; «تمیزکننده» also finds «تمیز کننده». HTML in descriptions is ignored. While `q` is set and `ordering` is not given, results are ordered by relevance (exact SKU, then title matches, then description-only matches) instead of the admin order; an explicit `ordering` still wins. Before, `q` was one substring of the name/brand plus an exact SKU.

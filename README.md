@@ -45,21 +45,9 @@ copy .env.example .env
 
 On macOS/Linux use `.venv/bin/pip`, `.venv/bin/python` and `cp` instead.
 
-Edit `backend/.env`:
+Replace the example `SECRET_KEY` in `backend/.env` with a generated key. Django reads `backend/.env` for this environment. Git tracks `backend/.env.example`, which provides local defaults and lists optional settings in comments. Keep real credentials in `backend/.env` or in the server's environment.
 
-```
-SECRET_KEY=any-long-random-string
-DEBUG=True
-ALLOWED_HOSTS=localhost,127.0.0.1
-CORS_ALLOWED_ORIGINS=http://localhost:3000
-CSRF_TRUSTED_ORIGINS=http://localhost:3000
-DATABASE_URL=postgres://novincolor:password@localhost:5432/novincolor
-OTP_DEFAULT_CHANNEL=console
-USE_X_FORWARDED_FOR=False
-ADMIN_GATE_ENABLED=False
-```
-
-`.env.example` describes **production** (`DEBUG=False`, SMS login codes). For local work use the values above: `OTP_DEFAULT_CHANNEL=console` prints login codes in the terminal and only works when `DEBUG=True`.
+The local defaults use SQLite, print login codes in the Django terminal, and enable the simulated payment gateway. CORS can stay empty because Nuxt proxies Django on the storefront's origin.
 
 Database options:
 
@@ -147,6 +135,13 @@ OTP for 09123456789: 123456
 
 Type any valid Iranian mobile number (`09xxxxxxxxx`); the account is created on first login.
 
+## Production environment
+
+- Set a unique `SECRET_KEY` and a PostgreSQL `DATABASE_URL`. Set `DEBUG=False` and `ADMIN_GATE_ENABLED=True`.
+- Set `ALLOWED_HOSTS` to the shop's domain and `CSRF_TRUSTED_ORIGINS` to its HTTPS origin. Leave `CORS_ALLOWED_ORIGINS` empty when Nginx serves the storefront and API on the same origin. Set `USE_X_FORWARDED_FOR=True` only behind a trusted Nginx proxy that sets `X-Forwarded-For`.
+- Set `OTP_DEFAULT_CHANNEL=sms` and configure the sms.ir credentials below. Set `SITE_URL` to the public shop URL to include an order link in the paid SMS.
+- Set `PUBLIC_BASE_URL` to the public HTTPS address for bank callbacks. Set `PAYMENT_GATEWAYS=saderat,kish` in `backend/.env` to offer both banks and fill in their credentials. Nuxt reads the active list from Django.
+
 ## Server jobs and staff accounts
 
 - Unpaid orders are cancelled (and stock returned) by `manage.py expire_orders --minutes 60`. On the server run it every 10 minutes with the systemd units in `deploy/systemd/` (copy both to `/etc/systemd/system/`, then `systemctl enable --now novincolor-expire-orders.timer`).
@@ -160,6 +155,8 @@ Login codes use an sms.ir template (`SMSIR_API_KEY`, `SMSIR_OTP_TEMPLATE_ID`, `S
 ## Payment gateways
 
 Codes are listed in `PAYMENT_GATEWAYS` (comma separated). `dev` is a fake bank that only works with `DEBUG=True`. `saderat` needs `SADERAT_TERMINAL_ID` (8 digits from the bank) and `PUBLIC_BASE_URL` (the public site address, used to build the callback URL). `kish` (IranKish) needs `KISH_TERMINAL_ID`, `KISH_PASSWORD`, `KISH_ACCEPTOR_ID` and `KISH_PUBLIC_KEY` (the bank's RSA public key, PEM; in `.env` write it on one line with `\n` between lines). Adding a bank means one file in `backend/orders/payments/`.
+
+Run `python manage.py migrate` on deployment to add the round-robin state. At payment, customers can choose a bank or use the default automatic option. Django assigns each order's first automatic payment in the order listed in `PAYMENT_GATEWAYS`. Automatic retries keep the assigned bank while it stays active. Keep the credentials for a bank available until its in-flight payments have settled.
 
 ## Tests
 
@@ -195,6 +192,6 @@ Regenerate `docs/openapi.yaml` and add an entry to `docs/API_CHANGELOG.md` whene
 
 ## Notes
 
-- `backend/.env` and `backend/media/` are not in Git. Create `.env` from `.env.example` on every machine.
+- Git ignores `backend/.env` and `backend/media/`.
 - Money is always an integer number of **toman**.
 - Do not open ports 3000 or 8000 on the production server. Only Nginx (80/443) is public.

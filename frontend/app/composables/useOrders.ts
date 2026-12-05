@@ -1,4 +1,4 @@
-import type { CheckoutRequest, CheckoutResponse, OrderDetail, PayResponse } from '~/types/api'
+import type { CheckoutRequest, CheckoutResponse, OrderDetail, PaymentGateway, PayResponse } from '~/types/api'
 
 // A guest reads their order with the one-time access_token returned by checkout. It is kept in
 // sessionStorage (never a cookie, never an indexed URL) until payment finishes.
@@ -43,11 +43,12 @@ export function useOrders() {
   const fetchOrder = (number: string, token?: string) =>
     $fetch<OrderDetail>(`/api/orders/${encodeURIComponent(number)}/`, { query: token ? { token } : undefined })
 
-  // DRAFT endpoint (docs/API_DRAFTS.md section 3): not live in the backend yet.
-  const pay = (number: string, gateway: string, token?: string) =>
+  const fetchPaymentGateways = () => $fetch<PaymentGateway[]>('/api/payments/gateways/')
+
+  const pay = (number: string, gateway?: string, token?: string) =>
     api<PayResponse>(`/api/orders/${encodeURIComponent(number)}/pay/`, {
       method: 'POST',
-      body: { gateway, ...(token ? { access_token: token } : {}) },
+      body: { gateway, access_token: token },
     })
 
   // Banks differ: a GET redirect, or a POST form with hidden fields.
@@ -73,5 +74,5 @@ export function useOrders() {
     form.submit()
   }
 
-  return { checkout, fetchOrder, pay, redirectToGateway }
+  return { checkout, fetchOrder, fetchPaymentGateways, pay, redirectToGateway }
 }
