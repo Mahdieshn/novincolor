@@ -12,6 +12,24 @@ const year = new Intl.DateTimeFormat('fa-IR-u-ca-persian', { year: 'numeric', ti
       <div class="grid content-start gap-3 lg:col-span-1">
         <BrandLogo variant="mark" class="h-16 w-[6.2rem] justify-self-start text-brand-ivory" />
         <p class="text-sm leading-7">فروشگاه اینترنتی رنگ و محصولات مراقبت از خودرو.</p>
+        <a
+          href="https://trustseal.enamad.ir/?id=221293&amp;Code=7r88wU3ukY8iMHwGKEGV"
+          target="_blank"
+          rel="noopener"
+          referrerpolicy="origin"
+          class="w-fit rounded-lg bg-white p-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-orange"
+        >
+          <img
+            src="https://trustseal.enamad.ir/logo.aspx?id=221293&amp;Code=7r88wU3ukY8iMHwGKEGV"
+            alt="استعلام نماد اعتماد الکترونیکی نوین‌کالر"
+            code="7r88wU3ukY8iMHwGKEGV"
+            referrerpolicy="origin"
+            width="88"
+            height="88"
+            loading="lazy"
+            class="size-[88px] object-contain"
+          >
+        </a>
       </div>
 
       <nav aria-label="دسته‌بندی‌ها">
