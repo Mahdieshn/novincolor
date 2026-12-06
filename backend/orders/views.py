@@ -15,7 +15,7 @@ from rest_framework.throttling import SimpleRateThrottle
 from accounts.views import client_ip
 
 from .cart import check_cart
-from .checkout import CartProblems, create_order, user_for_guest
+from .checkout import CartProblems, PaymentInProgress, cancel_order, create_order, user_for_guest
 from .models import Order
 from .serializers import (
     CartOutSerializer,
@@ -23,6 +23,7 @@ from .serializers import (
     CheckoutInSerializer,
     CheckoutOutSerializer,
     ActiveOrderSerializer,
+    OrderAccessSerializer,
     OrderDetailSerializer,
     OrderSummarySerializer,
     serialize_cart,
@@ -175,4 +176,38 @@ def order_detail(request, number):
     owner = request.user.is_authenticated and order.user_id == request.user.id
     if not owner and not order.token_is_valid(request.query_params.get("token")):
         raise Http404
+    return Response(OrderDetailSerializer(order, owner=owner).data)
+
+
+@extend_schema(
+    tags=["orders"],
+    summary="Cancel an unpaid order",
+    description="Requires the owner's session or a valid guest access token. Releases reserved stock.",
+    request=OrderAccessSerializer,
+    responses={
+        200: OrderDetailSerializer,
+        404: OpenApiResponse(description="Not found or no access"),
+        409: OpenApiResponse(description="Order cannot be cancelled or a payment is still open"),
+    },
+)
+@api_view(["POST"])
+@permission_classes([AllowAny])
+def order_cancel(request, number):
+    serializer = OrderAccessSerializer(data=request.data)
+    serializer.is_valid(raise_exception=True)
+    order = Order.objects.filter(public_id=number).first()
+    if order is None:
+        raise Http404
+    owner = request.user.is_authenticated and order.user_id == request.user.id
+    if not owner and not order.token_is_valid(serializer.validated_data.get("access_token")):
+        raise Http404
+    try:
+        order = cancel_order(order, by_customer=True)
+    except PaymentInProgress:
+        return Response(
+            {"detail": "نتیجهٔ پرداخت هنوز مشخص نشده است. بعد از مشخص شدن نتیجه دوباره تلاش کنید."},
+            status=status.HTTP_409_CONFLICT,
+        )
+    except ValueError:
+        return Response({"detail": "این سفارش دیگر قابل لغو نیست."}, status=status.HTTP_409_CONFLICT)
     return Response(OrderDetailSerializer(order, owner=owner).data)

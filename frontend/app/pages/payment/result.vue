@@ -61,6 +61,9 @@ const paid = computed(() => !!order.value && order.value.status !== 'pending_pay
         <p class="mt-2 text-sm">سفارش <bdi dir="ltr">{{ order.number }}</bdi> — {{ order.status_label }}</p>
         <p class="mt-1 text-sm text-muted-foreground">مبلغ: {{ formatToman(order.total) }}</p>
       </template>
+      <p v-else-if="order.status === 'cancelled'" class="text-lg font-bold text-destructive">
+        سفارش لغو شده است.
+      </p>
       <template v-else>
         <p class="text-lg font-bold text-destructive">پرداخت انجام نشد.</p>
         <p class="mt-2 text-sm text-muted-foreground">
@@ -71,7 +74,7 @@ const paid = computed(() => !!order.value && order.value.status !== 'pending_pay
         <Button as-child :variant="paid ? 'default' : 'outline'">
           <NuxtLink :to="`/order/${encodeURIComponent(order.number)}`">مشاهده سفارش</NuxtLink>
         </Button>
-        <Button v-if="!paid" as-child>
+        <Button v-if="order.status === 'pending_payment'" as-child>
           <NuxtLink :to="`/order/${encodeURIComponent(order.number)}`">تلاش دوباره برای پرداخت</NuxtLink>
         </Button>
         <Button as-child variant="ghost"><NuxtLink to="/">بازگشت به فروشگاه</NuxtLink></Button>

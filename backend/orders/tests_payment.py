@@ -66,6 +66,11 @@ class PaymentFlowTests(TestCase):
     def callback(self, payment_id, result):
         return self.client.get("/api/payments/callback/dev/", {"payment": payment_id, "result": result})
 
+    def cancel(self, token):
+        return self.client.post(
+            f"/api/orders/{self.order.public_id}/cancel/", {"access_token": token}, content_type="application/json"
+        )
+
     def test_pay_returns_redirect_instructions(self):
         r = self.pay()
         self.assertEqual(r.status_code, 200, r.content)
@@ -117,6 +122,19 @@ class PaymentFlowTests(TestCase):
         self.callback(second.pk, "ok")
         self.order.refresh_from_db()
         self.assertEqual(self.order.status, "paid")
+
+    def test_customer_can_cancel_only_after_open_payment_fails(self):
+        self.assertEqual(self.pay().status_code, 200)
+        self.assertEqual(self.cancel(self.token).status_code, 409)
+        self.product.refresh_from_db()
+        self.assertEqual(self.product.stock, 9)
+
+        response = self.callback(Payment.objects.get().pk, "fail")
+        token = parse_qs(urlparse(response["Location"]).query)["token"][0]
+        self.assertEqual(self.cancel(token).status_code, 200)
+        self.assertEqual(self.pay(access_token=token).status_code, 409)
+        self.product.refresh_from_db()
+        self.assertEqual(self.product.stock, 10)
 
     def test_callback_is_idempotent(self):
         self.pay()
@@ -282,6 +300,8 @@ class PaymentFlowTests(TestCase):
         self.addCleanup(REGISTRY.pop, "broken")
         with override_settings(PAYMENT_GATEWAYS=["broken"]):
             self.assertEqual(self.pay(gateway="broken").status_code, 502)
+        self.assertEqual(Payment.objects.get().status, Payment.Status.FAILED)
+        self.assertEqual(self.cancel(self.token).status_code, 200)
 
     def test_verify_error_leaves_payment_open(self):
         REGISTRY["broken"] = FailingGateway

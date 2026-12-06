@@ -13,7 +13,7 @@ from accounts.models import User
 from catalog.models import Product
 
 from .cart import check_cart
-from .models import Order, OrderItem
+from .models import Order, OrderItem, Payment
 from .notifications import notify_low_stock, notify_order
 
 
@@ -22,6 +22,10 @@ class CartProblems(Exception):
 
     def __init__(self, lines):
         self.lines = lines
+
+
+class PaymentInProgress(ValueError):
+    pass
 
 
 def shipping_cost_for(subtotal, shipping):
@@ -86,11 +90,16 @@ def create_order(*, items, user, customer, shipping, recipient=None, note=""):
 
 
 @transaction.atomic
-def cancel_order(order):
+def cancel_order(order, *, by_customer=False):
     """Cancel an unpaid order and return its stock. Paid orders need a human (refund)."""
     order = Order.objects.select_for_update().get(pk=order.pk)
+    if by_customer and order.status == Order.Status.CANCELLED:
+        return order
     if order.status != Order.Status.PENDING_PAYMENT:
         raise ValueError("Only orders waiting for payment can be cancelled automatically.")
+    # Payment creation takes the same order lock before opening a bank session.
+    if by_customer and order.payments.filter(status=Payment.Status.INITIATED).exists():
+        raise PaymentInProgress
     for item in order.items.exclude(product=None):
         Product.objects.filter(pk=item.product_id).update(stock=F("stock") + item.quantity)
     order.status = Order.Status.CANCELLED

@@ -1,11 +1,15 @@
 <script setup lang="ts">
+import {
+  AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
+  AlertDialogOverlay, AlertDialogPortal, AlertDialogRoot, AlertDialogTitle, AlertDialogTrigger,
+} from 'reka-ui'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import type { OrderDetail, PaymentGateway } from '~/types/api'
 
 const props = defineProps<{ number: string }>()
 const number = computed(() => props.number)
-const { fetchOrder, fetchPaymentGateways, pay, redirectToGateway } = useOrders()
+const { fetchOrder, fetchPaymentGateways, cancelOrder, pay, redirectToGateway } = useOrders()
 
 const order = ref<OrderDetail | null>(null)
 const loading = ref(true)
@@ -18,6 +22,7 @@ const simulating = computed(() => gateways.value.some(({ code, manual_only }) =>
 const gatewaysLoading = ref(false)
 const gatewaysError = ref(false)
 const paying = ref(false)
+const cancelling = ref(false)
 const toast = useToast()
 let token = ''
 
@@ -57,7 +62,7 @@ onMounted(() => {
 })
 
 async function startPayment() {
-  if (paying.value || gatewaysLoading.value || gatewaysError.value || !gateways.value.length) return
+  if (paying.value || cancelling.value || gatewaysLoading.value || gatewaysError.value || !gateways.value.length) return
   paying.value = true
   try {
     redirectToGateway(await pay(number.value, selectedGateway.value, token || undefined))
@@ -70,6 +75,22 @@ async function startPayment() {
         : toApiError(e).message, 5000)
     paying.value = false
     if (status === 400 || status === 503) void loadGateways()
+  }
+}
+
+async function confirmCancellation() {
+  if (paying.value || cancelling.value || order.value?.status !== 'pending_payment') return
+  cancelling.value = true
+  try {
+    order.value = await cancelOrder(number.value, token || undefined)
+  } catch (e: any) {
+    const status = e?.statusCode ?? e?.response?.status
+    toast.error(status === 404
+      ? 'دسترسی به این سفارش ممکن نیست. صفحه را دوباره باز کنید یا وارد حساب خود شوید.'
+      : toApiError(e).message, 5000)
+    if (status === 409) await load()
+  } finally {
+    cancelling.value = false
   }
 }
 </script>
@@ -93,7 +114,7 @@ async function startPayment() {
     <div v-else-if="order" class="grid gap-6">
       <section class="rounded-xl border p-4">
         <p class="text-sm text-muted-foreground">وضعیت سفارش</p>
-        <p class="text-lg font-bold">{{ order.status_label }}</p>
+        <p class="text-lg font-bold" aria-live="polite">{{ order.status_label }}</p>
       </section>
 
       <section class="rounded-xl border p-4">
@@ -141,7 +162,7 @@ async function startPayment() {
           <Button class="mt-3" variant="outline" size="sm" @click="loadGateways">تلاش دوباره</Button>
         </div>
         <template v-else>
-          <fieldset v-if="gateways.length > 1" class="grid gap-2" :disabled="paying">
+          <fieldset v-if="gateways.length > 1" class="grid gap-2" :disabled="paying || cancelling">
             <legend class="mb-1 text-sm text-muted-foreground">درگاه پرداخت</legend>
             <label v-if="hasAutomaticGateway" class="flex cursor-pointer items-center gap-2 text-sm">
               <input v-model="gateway" type="radio" name="gateway" value="" class="size-4 accent-primary">
@@ -153,10 +174,44 @@ async function startPayment() {
             </label>
           </fieldset>
           <p v-else class="text-sm text-muted-foreground">{{ gateways[0]?.label }}</p>
-          <Button class="mt-4 w-full sm:w-auto" size="lg" :disabled="paying" @click="startPayment">
+        </template>
+        <div class="mt-4 flex flex-col gap-2 sm:flex-row">
+          <Button
+            v-if="!gatewaysLoading && !gatewaysError && gateways.length"
+            size="lg"
+            :disabled="paying || cancelling"
+            @click="startPayment"
+          >
             {{ paying ? 'در حال انتقال به درگاه...' : simulating ? 'اجرای شبیه‌سازی' : 'پرداخت آنلاین' }}
           </Button>
-        </template>
+          <AlertDialogRoot>
+            <AlertDialogTrigger as-child>
+              <Button variant="outline" size="lg" class="text-destructive" :disabled="paying || cancelling">
+                {{ cancelling ? 'در حال لغو سفارش…' : 'لغو سفارش' }}
+              </Button>
+            </AlertDialogTrigger>
+            <AlertDialogPortal>
+              <AlertDialogOverlay class="fixed inset-0 z-50 bg-black/50" />
+              <AlertDialogContent
+                dir="rtl"
+                class="fixed top-1/2 left-1/2 z-50 w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 -translate-y-1/2 rounded-xl border bg-background p-5 shadow-lg"
+              >
+                <AlertDialogTitle class="text-lg font-bold">سفارش لغو شود؟</AlertDialogTitle>
+                <AlertDialogDescription class="mt-2 text-sm text-muted-foreground">
+                  با لغو، امکان پرداخت این سفارش از بین می‌رود.
+                </AlertDialogDescription>
+                <div class="mt-5 flex flex-wrap justify-end gap-2">
+                  <AlertDialogCancel as-child>
+                    <Button variant="outline">بازگشت</Button>
+                  </AlertDialogCancel>
+                  <AlertDialogAction as-child>
+                    <Button variant="destructive" @click="confirmCancellation">لغو سفارش</Button>
+                  </AlertDialogAction>
+                </div>
+              </AlertDialogContent>
+            </AlertDialogPortal>
+          </AlertDialogRoot>
+        </div>
       </section>
       <section v-else-if="order.status === 'paid'" class="rounded-xl border border-green-600/40 p-4 text-sm text-green-700 dark:text-green-400" role="status">
         پرداخت این سفارش با موفقیت انجام شده است.

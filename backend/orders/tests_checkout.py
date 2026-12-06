@@ -311,3 +311,55 @@ class OrderReadTests(TestCase):
     def test_token_is_not_stored_in_clear(self):
         self.assertNotEqual(self.order.access_token_hash, self.token)
         self.assertNotIn(self.token, str(list(Order.objects.values())))
+
+
+class OrderCancellationTests(TestCase):
+    def setUp(self):
+        cache.clear()
+        self.product = product("cancel", stock=10)
+        response = self.client.post(
+            CHECKOUT, payload([{"product": self.product.id, "quantity": 2}]), content_type="application/json"
+        )
+        self.order = Order.objects.get()
+        self.token = response.json()["access_token"]
+        self.url = f"/api/orders/{self.order.public_id}/cancel/"
+
+    def cancel(self, token=None):
+        data = {"access_token": token} if token else {}
+        return self.client.post(self.url, data, content_type="application/json")
+
+    def test_owner_cancellation_can_be_retried_without_restocking_twice(self):
+        self.client.force_login(self.order.user)
+        for _ in range(2):
+            response = self.cancel()
+            self.assertEqual(response.status_code, 200, response.content)
+            self.assertEqual(response.json()["status"], Order.Status.CANCELLED)
+        self.product.refresh_from_db()
+        self.assertEqual(self.product.stock, 10)
+
+    def test_guest_can_cancel_with_valid_token_without_receiving_private_details(self):
+        response = self.cancel(self.token)
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(response.json()["status"], Order.Status.CANCELLED)
+        self.assertNotIn("customer", response.json())
+
+    def test_guest_token_is_required_and_must_be_valid(self):
+        self.assertEqual(self.cancel().status_code, 404)
+        self.assertEqual(self.cancel("invalid").status_code, 404)
+        Order.objects.update(access_token_expires_at=timezone.now() - timedelta(seconds=1))
+        self.assertEqual(self.cancel(self.token).status_code, 404)
+        self.client.force_login(User.objects.create_user("09350000000", phone_verified=True))
+        self.assertEqual(self.cancel().status_code, 404)
+        self.product.refresh_from_db()
+        self.assertEqual(self.product.stock, 8)
+
+    def test_paid_order_cannot_be_cancelled(self):
+        Order.objects.update(status=Order.Status.PAID)
+        self.assertEqual(self.cancel(self.token).status_code, 409)
+        self.product.refresh_from_db()
+        self.assertEqual(self.product.stock, 8)
+
+    def test_cancellation_requires_csrf(self):
+        strict = Client(enforce_csrf_checks=True)
+        response = strict.post(self.url, {"access_token": self.token}, content_type="application/json")
+        self.assertEqual(response.status_code, 403)

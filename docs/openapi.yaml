@@ -495,6 +495,45 @@ paths:
           description: ''
         '404':
           description: Not found or no access
+  /api/orders/{number}/cancel/:
+    post:
+      operationId: orders_cancel_create
+      description: Requires the owner's session or a valid guest access token. Releases
+        reserved stock.
+      summary: Cancel an unpaid order
+      parameters:
+      - in: path
+        name: number
+        schema:
+          type: string
+        required: true
+      tags:
+      - orders
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrderAccessRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/OrderAccessRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/OrderAccessRequest'
+      security:
+      - sessionCookie: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderDetail'
+          description: ''
+        '404':
+          description: Not found or no access
+        '409':
+          description: Order cannot be cancelled or a payment is still open
   /api/orders/{number}/pay/:
     post:
       operationId: orders_pay_create
@@ -1481,6 +1520,12 @@ components:
       description: |-
         * `GET` - GET
         * `POST` - POST
+    OrderAccessRequest:
+      type: object
+      properties:
+        access_token:
+          type: string
+          description: Guest order access token
     OrderDetail:
       type: object
       description: '`customer`, `shipping`, `note` and `payment` are present only
@@ -1728,13 +1773,13 @@ components:
     PayInRequest:
       type: object
       properties:
+        access_token:
+          type: string
+          description: Guest order access token
         gateway:
           type: string
           minLength: 1
           description: Omit for automatic gateway assignment
-        access_token:
-          type: string
-          description: Guests only
     PayStart:
       type: object
       properties:

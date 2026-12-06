@@ -19,13 +19,13 @@ from .models import Order, Payment
 from .payment_flow import InvalidGateway, NoActiveGateways, NotPayable, settle_payment, start_payment
 from .payments import GatewayError, PayStart, REGISTRY, can_simulate_payment, enabled_codes, get_callback_gateway
 from .payments.dev import DevGateway
+from .serializers import OrderAccessSerializer
 
 log = logging.getLogger(__name__)
 
 
-class PayInSerializer(serializers.Serializer):
+class PayInSerializer(OrderAccessSerializer):
     gateway = serializers.CharField(required=False, help_text="Omit for automatic gateway assignment")
-    access_token = serializers.CharField(required=False, allow_blank=True, help_text="Guests only")
 
 
 PayOutSerializer = inline_serializer(
@@ -125,7 +125,7 @@ def _result_redirect(order, outcome):
     query = {"status": outcome}
     if order is not None:
         query["order"] = order.public_id
-        query["token"] = order.issue_access_token()  # fresh 24h read-only token for the result page
+        query["token"] = order.issue_access_token()  # fresh 24h guest access token for the result page
     return HttpResponseRedirect("/payment/result?" + urlencode(query))
 
 

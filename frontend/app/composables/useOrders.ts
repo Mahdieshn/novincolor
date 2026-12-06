@@ -45,6 +45,12 @@ export function useOrders() {
 
   const fetchPaymentGateways = () => $fetch<PaymentGateway[]>('/api/payments/gateways/')
 
+  const cancelOrder = (number: string, token?: string) =>
+    api<OrderDetail>(`/api/orders/${encodeURIComponent(number)}/cancel/`, {
+      method: 'POST',
+      body: { access_token: token },
+    })
+
   const pay = (number: string, gateway?: string, token?: string) =>
     api<PayResponse>(`/api/orders/${encodeURIComponent(number)}/pay/`, {
       method: 'POST',
@@ -74,5 +80,5 @@ export function useOrders() {
     form.submit()
   }
 
-  return { checkout, fetchOrder, fetchPaymentGateways, pay, redirectToGateway }
+  return { checkout, fetchOrder, fetchPaymentGateways, cancelOrder, pay, redirectToGateway }
 }

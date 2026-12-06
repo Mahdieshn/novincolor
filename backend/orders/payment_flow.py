@@ -64,6 +64,8 @@ def start_payment(order, gateway_code=None):
     try:
         start = REGISTRY[gateway_code]().start(payment, callback_url(gateway_code))
     except GatewayError:
+        # The browser never received a bank session for this attempt.
+        Payment.objects.filter(pk=payment.pk, status=Payment.Status.INITIATED).update(status=Payment.Status.FAILED)
         log.exception("Gateway %s failed to start payment for %s", gateway_code, order.number)
         raise
     if start.token:

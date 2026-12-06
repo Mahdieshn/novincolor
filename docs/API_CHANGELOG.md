@@ -2,6 +2,10 @@
 
 Newest first. Every change to a response shape, a URL, a parameter or a status code is listed here, and `openapi.yaml` is regenerated in the same commit. Entries are marked **breaking** when existing frontend code must change.
 
+## 2026-12-06
+
+- `POST /api/orders/<number>/cancel/` lets the signed-in owner or a guest with a valid `access_token` cancel an order awaiting payment and release its reserved stock. It returns updated order details and accepts retries of an already cancelled order. It returns `404` without access and `409` if the order has progressed or a payment attempt is still open.
+
 ## 2026-12-05
 
 - The active gateway list can include a private `dev` simulator (`manual_only: true`) for the production account configured in `PAYMENT_DEV_USER_ID`. It is only selectable explicitly for that signed-in customer's own pending orders. Both simulated outcomes leave payment records and order status unchanged.

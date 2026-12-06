@@ -11,6 +11,10 @@ from .cart import MAX_LINES, MAX_QUANTITY
 from .models import Order, OrderItem
 
 
+class OrderAccessSerializer(serializers.Serializer):
+    access_token = serializers.CharField(required=False, allow_blank=True, help_text="Guest order access token")
+
+
 class CartLineInSerializer(serializers.Serializer):
     product = serializers.IntegerField(min_value=1)
     quantity = serializers.IntegerField(min_value=1, max_value=MAX_QUANTITY)

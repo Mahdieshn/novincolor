@@ -8,6 +8,7 @@ urlpatterns = [
     path("orders/", views.OrderListView.as_view()),
     path("orders/active/", views.active_order),
     path("orders/<str:number>/", views.order_detail),
+    path("orders/<str:number>/cancel/", views.order_cancel),
     path("orders/<str:number>/pay/", payment_views.pay),
     path("payments/gateways/", payment_views.payment_gateways),
     path("payments/simulation/", payment_views.payment_simulation, name="payment-simulation"),
