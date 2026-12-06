@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import type { OrderDetail, PaymentGateway } from '~/types/api'
 
-const props = defineProps<{ number: string }>()
+const props = defineProps<{ number: string; ownerOnly?: boolean }>()
 const number = computed(() => props.number)
 const { fetchOrder, fetchPaymentGateways, cancelOrder, pay, redirectToGateway } = useOrders()
 
@@ -37,7 +37,9 @@ async function load() {
   } catch (e: any) {
     order.value = null
     loadError.value = (e?.statusCode ?? e?.response?.status) === 404
-      ? 'سفارش پیدا نشد. اگر بدون ورود سفارش داده‌اید، دسترسی از طریق این مرورگر فقط ۲۴ ساعت معتبر است؛ برای دیدن سفارش وارد حساب خود شوید.'
+      ? props.ownerOnly
+        ? 'این سفارش در حساب شما پیدا نشد.'
+        : 'سفارش پیدا نشد. اگر بدون ورود سفارش داده‌اید، دسترسی از طریق این مرورگر فقط ۲۴ ساعت معتبر است؛ برای دیدن سفارش وارد حساب خود شوید.'
       : toApiError(e).message
   } finally {
     loading.value = false
@@ -58,7 +60,7 @@ async function loadGateways() {
 }
 
 onMounted(() => {
-  token = readOrderToken(number.value)
+  if (!props.ownerOnly) token = readOrderToken(number.value)
   load()
 })
 

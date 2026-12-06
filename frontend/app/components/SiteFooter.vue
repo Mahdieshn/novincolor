@@ -47,6 +47,7 @@ const year = new Intl.DateTimeFormat('fa-IR-u-ca-persian', { year: 'numeric', ti
           <li><NuxtLink to="/about-us" class="hover:text-white">درباره ما</NuxtLink></li>
           <li><NuxtLink to="/contact-us" class="hover:text-white">تماس با ما</NuxtLink></li>
           <li><NuxtLink to="/faq" class="hover:text-white">سوالات متداول</NuxtLink></li>
+          <li><NuxtLink to="/track-order" class="hover:text-white">پیگیری سفارش</NuxtLink></li>
           <li><NuxtLink to="/terms" class="hover:text-white">قوانین فروشگاه</NuxtLink></li>
           <li><NuxtLink to="/privacy" class="hover:text-white">سیاست حفظ حریم خصوصی</NuxtLink></li>
         </ul>

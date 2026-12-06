@@ -186,7 +186,7 @@ REST_FRAMEWORK = {
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
     "DEFAULT_PAGINATION_CLASS": "core.pagination.StandardPagination",
     "PAGE_SIZE": 24,
-    "DEFAULT_THROTTLE_RATES": {"checkout": "20/hour", "comment": "10/hour"},
+    "DEFAULT_THROTTLE_RATES": {"checkout": "20/hour", "comment": "10/hour", "order_tracking": "30/min"},
 }
 
 SPECTACULAR_SETTINGS = {

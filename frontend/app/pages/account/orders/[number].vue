@@ -9,6 +9,6 @@ const route = useRoute()
     <NuxtLink to="/account/orders" class="mb-4 inline-block text-sm text-muted-foreground hover:text-foreground">
       ← سفارش‌های من
     </NuxtLink>
-    <OrderView :number="String(route.params.number)" />
+    <OrderView :number="String(route.params.number)" owner-only />
   </div>
 </template>

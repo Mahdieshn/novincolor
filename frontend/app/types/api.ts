@@ -114,10 +114,13 @@ export interface OrderItem {
   line_total: number
 }
 
-export interface OrderSummary {
-  number: string // "K3J9XQ2M"
+export interface OrderTracking {
   status: OrderStatus
   status_label: string // Persian text, show as is
+}
+
+export interface OrderSummary extends OrderTracking {
+  number: string // "K3J9XQ2M"
   created_at: string
   total: number
   items_count: number // sum of quantities

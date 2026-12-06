@@ -1,3 +1,5 @@
+import re
+
 from django.core.exceptions import ValidationError as DjangoValidationError
 from drf_spectacular.utils import extend_schema_field, inline_serializer
 from rest_framework import serializers
@@ -8,11 +10,29 @@ from core.models import City, Province
 from core.serializers import PostalCodeField
 
 from .cart import MAX_LINES, MAX_QUANTITY
-from .models import Order, OrderItem
+from .models import PUBLIC_ID_ALPHABET, PUBLIC_ID_LENGTH, Order, OrderItem
 
 
 class OrderAccessSerializer(serializers.Serializer):
     access_token = serializers.CharField(required=False, allow_blank=True, help_text="Guest order access token")
+
+
+class OrderTrackingQuerySerializer(serializers.Serializer):
+    number = serializers.CharField()
+
+    def validate_number(self, value):
+        number = value.translate(DIGIT_TABLE).upper()
+        if not re.fullmatch(rf"[{PUBLIC_ID_ALPHABET}]{{{PUBLIC_ID_LENGTH}}}", number):
+            raise serializers.ValidationError("کد سفارش را با قالب ۸ کاراکتری وارد کنید.")
+        return number
+
+
+class OrderTrackingSerializer(serializers.ModelSerializer):
+    status_label = serializers.CharField(read_only=True)
+
+    class Meta:
+        model = Order
+        fields = ["status", "status_label"]
 
 
 class CartLineInSerializer(serializers.Serializer):

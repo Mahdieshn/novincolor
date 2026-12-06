@@ -254,6 +254,35 @@ class OrderReadTests(TestCase):
         Order.objects.update(access_token_expires_at=timezone.now() - timedelta(seconds=1))
         self.assertEqual(self.client.get(self.url, {"token": self.token}).status_code, 404)
 
+    def test_public_tracking_only_returns_current_status(self):
+        self.order.public_id = "K3J9XQ2M"
+        self.order.save(update_fields=["public_id"])
+        url = "/api/orders/track/"
+        params = {"number": " k۳j٩xq۲m "}
+        response = self.client.get(url, params)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), {"status": "pending_payment", "status_label": "در انتظار پرداخت"})
+        self.assertIn("no-store", response["Cache-Control"])
+
+        Order.objects.filter(pk=self.order.pk).update(status=Order.Status.SHIPPED)
+        self.client.force_login(self.owner)
+        response = self.client.get(url, params)
+        self.assertEqual(response.json(), {"status": "shipped", "status_label": "ارسال‌شده"})
+
+    def test_public_tracking_rejects_invalid_and_unknown_codes(self):
+        url = "/api/orders/track/"
+        for params in ({}, {"number": self.order.number}, {"number": "00000000"}):
+            with self.subTest(params=params):
+                self.assertEqual(self.client.get(url, params).status_code, 400)
+        unknown = "ABCDEFGH" if self.order.public_id != "ABCDEFGH" else "HGFEDCBA"
+        self.assertEqual(self.client.get(url, {"number": unknown}).status_code, 404)
+
+    def test_public_tracking_throttles_repeated_requests(self):
+        url = "/api/orders/track/"
+        for _ in range(30):
+            self.assertEqual(self.client.get(url).status_code, 400)
+        self.assertEqual(self.client.get(url).status_code, 429)
+
     def test_owner_sees_full_order(self):
         self.client.force_login(self.owner)
         body = self.client.get(self.url).json()

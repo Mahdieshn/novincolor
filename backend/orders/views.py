@@ -2,6 +2,7 @@ from datetime import timedelta
 
 from django.db.models import Q
 from django.http import Http404
+from django.views.decorators.cache import never_cache
 from django.utils import timezone
 from drf_spectacular.utils import OpenApiParameter, OpenApiResponse, extend_schema, inline_serializer
 from rest_framework import serializers, status
@@ -27,6 +28,8 @@ from .serializers import (
     OrderDetailSerializer,
     OrderListItemSerializer,
     OrderSummarySerializer,
+    OrderTrackingQuerySerializer,
+    OrderTrackingSerializer,
     serialize_cart,
 )
 
@@ -155,6 +158,37 @@ def active_order(request):
         .first()
     )
     return Response({"order": OrderSummarySerializer(order).data if order else None})
+
+
+class OrderTrackingThrottle(SimpleRateThrottle):
+    scope = "order_tracking"
+
+    def get_cache_key(self, request, view):
+        return self.cache_format % {"scope": self.scope, "ident": client_ip(request)}
+
+
+@extend_schema(
+    tags=["orders"],
+    summary="Track an order by its customer-facing code",
+    parameters=[OrderTrackingQuerySerializer],
+    responses={
+        200: OrderTrackingSerializer,
+        400: OpenApiResponse(description="Invalid order code"),
+        404: OpenApiResponse(description="Order not found"),
+        429: OpenApiResponse(description="Too many tracking requests"),
+    },
+)
+@never_cache
+@api_view(["GET"])
+@permission_classes([AllowAny])
+@throttle_classes([OrderTrackingThrottle])
+def track_order(request):
+    query = OrderTrackingQuerySerializer(data=request.query_params)
+    query.is_valid(raise_exception=True)
+    order = Order.objects.only("status").filter(public_id=query.validated_data["number"]).first()
+    if order is None:
+        raise Http404
+    return Response(OrderTrackingSerializer(order).data)
 
 
 @extend_schema(
