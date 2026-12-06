@@ -275,6 +275,30 @@ class OrderReadTests(TestCase):
         self.assertEqual(data["count"], 1)
         self.assertEqual(data["results"][0]["number"], self.order.public_id)
         self.assertEqual(data["results"][0]["items_count"], 2)
+        self.assertEqual(data["results"][0]["items_preview"], [{"name": self.p.name, "image_url": None}])
+
+    def test_list_includes_previews_for_all_distinct_items(self):
+        first_item = self.order.items.get()
+        first_item.image = "products/example.webp"
+        first_item.save(update_fields=["image"])
+        self.order.items.create(product=self.p, name="duplicate", quantity=1, unit_price=1000)
+        self.order.items.create(name="legacy A", slug="legacy-a", quantity=1, unit_price=1000)
+        self.order.items.create(name="legacy A", slug="legacy-a", quantity=1, unit_price=1000)
+        self.order.items.create(name="legacy B", quantity=1, unit_price=1000)
+        self.order.items.create(name="legacy B", quantity=1, unit_price=1000)
+        self.order.items.create(name="legacy C", quantity=1, unit_price=1000)
+        self.order.items.create(name="legacy D", quantity=1, unit_price=1000)
+        self.client.force_login(self.owner)
+
+        summary = self.client.get("/api/orders/").json()["results"][0]
+        self.assertEqual(summary["items_count"], 9)
+        self.assertEqual(summary["items_preview"], [
+            {"name": self.p.name, "image_url": first_item.image_url},
+            {"name": "legacy A", "image_url": None},
+            {"name": "legacy B", "image_url": None},
+            {"name": "legacy C", "image_url": None},
+            {"name": "legacy D", "image_url": None},
+        ])
 
     def test_active_order_requires_login_and_returns_only_an_active_order(self):
         self.assertEqual(self.client.get(ACTIVE_ORDER).status_code, 401)

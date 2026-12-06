@@ -461,7 +461,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/PaginatedOrderSummaryList'
+                $ref: '#/components/schemas/PaginatedOrderListItemList'
           description: ''
   /api/orders/{number}/:
     get:
@@ -1635,6 +1635,54 @@ components:
       - name
       - quantity
       - unit_price
+    OrderListItem:
+      type: object
+      properties:
+        number:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/StatusEnum'
+          title: وضعیت
+        status_label:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+          title: تاریخ ثبت
+        total:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          title: مبلغ نهایی (تومان)
+        items_count:
+          type: integer
+          readOnly: true
+        items_preview:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderPreviewItem'
+          readOnly: true
+      required:
+      - created_at
+      - items_count
+      - items_preview
+      - number
+      - status_label
+      - total
+    OrderPreviewItem:
+      type: object
+      properties:
+        name:
+          type: string
+        image_url:
+          type: string
+          nullable: true
+      required:
+      - image_url
+      - name
     OrderSummary:
       type: object
       properties:
@@ -1683,7 +1731,7 @@ components:
       required:
       - created
       - user
-    PaginatedOrderSummaryList:
+    PaginatedOrderListItemList:
       type: object
       required:
       - count
@@ -1705,7 +1753,7 @@ components:
         results:
           type: array
           items:
-            $ref: '#/components/schemas/OrderSummary'
+            $ref: '#/components/schemas/OrderListItem'
     PaginatedPostListList:
       type: object
       required:

@@ -1,7 +1,8 @@
 <script setup lang="ts">
+import OrderThumbnails from '@/components/account/OrderThumbnails.vue'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
-import type { OrderSummary, Paginated } from '~/types/api'
+import type { OrderListItem, Paginated } from '~/types/api'
 
 useSeoMeta({ title: 'سفارش‌های من' })
 
@@ -12,7 +13,7 @@ const page = computed(() => Math.max(1, Number.parseInt(String(route.query.page 
 const requestFetch = useRequestFetch()
 const { data, status, error, refresh } = await useAsyncData(
   () => `account:orders:${page.value}`,
-  () => requestFetch<Paginated<OrderSummary>>('/api/orders/', { query: { page: page.value > 1 ? page.value : undefined } }),
+  () => requestFetch<Paginated<OrderListItem>>('/api/orders/', { query: { page: page.value > 1 ? page.value : undefined } }),
   { watch: [page] },
 )
 
@@ -44,7 +45,7 @@ function pageLocation(p: number) {
     </div>
 
     <div v-else-if="status === 'pending' && !data" class="grid gap-3">
-      <Skeleton v-for="n in 3" :key="n" class="h-24 rounded-xl" />
+      <Skeleton v-for="n in 3" :key="n" class="h-28 rounded-xl" />
     </div>
 
     <div v-else-if="data && data.results.length === 0" class="rounded-xl border p-10 text-center">
@@ -57,18 +58,43 @@ function pageLocation(p: number) {
         <li v-for="order in data.results" :key="order.number">
           <NuxtLink
             :to="`/account/orders/${encodeURIComponent(order.number)}`"
-            class="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-4 transition-shadow hover:shadow-md"
+            class="grid gap-3 rounded-xl border bg-card px-2.5 py-3 transition-shadow hover:shadow-md sm:p-4"
           >
-            <div class="grid gap-1">
-              <span class="font-bold"><bdi dir="ltr">{{ order.number }}</bdi></span>
-              <span class="text-sm text-muted-foreground">
-                {{ formatDate(order.created_at) }} · {{ formatNumber(order.items_count) }} کالا
-              </span>
-            </div>
-            <span class="rounded-full px-3 py-1 text-xs font-medium" :class="orderStatusClass[order.status] ?? 'bg-muted'">
-              {{ order.status_label }}
-            </span>
-            <span class="font-bold">{{ formatToman(order.total) }}</span>
+            <dl class="flex min-w-0 justify-between gap-0.5 whitespace-nowrap sm:justify-start sm:gap-6">
+              <div class="min-w-0">
+                <dt class="mb-1 truncate text-[0.625rem] leading-4 text-muted-foreground sm:text-xs">وضعیت</dt>
+                <dd class="flex h-6 items-center">
+                  <span
+                    class="truncate rounded-full px-1 py-1 text-[0.6875rem] leading-4 font-semibold sm:px-3 sm:text-xs"
+                    :class="orderStatusClass[order.status] ?? 'bg-muted'"
+                    :title="order.status_label"
+                  >
+                    {{ order.status_label }}
+                  </span>
+                </dd>
+              </div>
+              <div class="shrink-0">
+                <dt class="mb-1 text-[0.625rem] leading-4 text-muted-foreground sm:text-xs">مبلغ</dt>
+                <dd class="flex h-6 items-center text-[0.6875rem] leading-4 font-bold sm:text-sm">{{ formatToman(order.total) }}</dd>
+              </div>
+              <div class="shrink-0">
+                <dt class="mb-1 text-[0.625rem] leading-4 text-muted-foreground sm:text-xs">تاریخ</dt>
+                <dd class="flex h-6 items-center text-[0.6875rem] leading-4 sm:text-xs">
+                  <time :datetime="order.created_at">{{ formatDate(order.created_at, 'short') }}</time>
+                </dd>
+              </div>
+              <div class="shrink-0">
+                <dt class="mb-1 text-[0.625rem] leading-4 text-muted-foreground sm:text-xs">کد سفارش</dt>
+                <dd class="flex h-6 items-center text-[0.625rem] leading-4 sm:text-xs">
+                  <bdi dir="ltr">{{ order.number }}</bdi>
+                </dd>
+              </div>
+            </dl>
+            <OrderThumbnails
+              v-if="order.items_preview?.length"
+              :items="order.items_preview"
+              class="border-t pt-2.5"
+            />
           </NuxtLink>
         </li>
       </ul>

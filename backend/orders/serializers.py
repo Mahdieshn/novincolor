@@ -133,7 +133,6 @@ class CheckoutInSerializer(CartValidateInSerializer):
 
 # ---- orders --------------------------------------------------------------
 
-
 class OrderItemSerializer(serializers.ModelSerializer):
     image = serializers.SerializerMethodField()
     line_total = serializers.IntegerField()
@@ -160,6 +159,32 @@ class OrderSummarySerializer(serializers.ModelSerializer):
 
     def get_items_count(self, obj) -> int:
         return sum(i.quantity for i in obj.items.all())
+
+
+class OrderPreviewItemSerializer(serializers.Serializer):
+    name = serializers.CharField()
+    image_url = serializers.CharField(allow_null=True)
+
+
+class OrderListItemSerializer(OrderSummarySerializer):
+    items_preview = serializers.SerializerMethodField()
+
+    class Meta(OrderSummarySerializer.Meta):
+        fields = OrderSummarySerializer.Meta.fields + ["items_preview"]
+
+    @extend_schema_field(OrderPreviewItemSerializer(many=True))
+    def get_items_preview(self, obj):
+        distinct_items = {}
+        for item in obj.items.all():
+            if item.product_id is not None:
+                key = ("product", item.product_id)
+            elif item.slug:
+                key = ("slug", item.slug)
+            else:
+                key = ("name", item.name)
+            distinct_items.setdefault(key, item)
+
+        return OrderPreviewItemSerializer(distinct_items.values(), many=True).data
 
 
 class ActiveOrderSerializer(serializers.Serializer):

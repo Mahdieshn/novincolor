@@ -123,6 +123,10 @@ export interface OrderSummary {
   items_count: number // sum of quantities
 }
 
+export interface OrderListItem extends OrderSummary {
+  items_preview: { name: string; image_url: string | null }[]
+}
+
 export interface Person {
   first_name: string
   last_name: string

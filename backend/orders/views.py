@@ -25,6 +25,7 @@ from .serializers import (
     ActiveOrderSerializer,
     OrderAccessSerializer,
     OrderDetailSerializer,
+    OrderListItemSerializer,
     OrderSummarySerializer,
     serialize_cart,
 )
@@ -123,11 +124,11 @@ def checkout(request):
     tags=["orders"],
     summary="My orders",
     description="Signed-in customer's orders, newest first. Guests (even with a token) cannot list orders.",
-    responses={200: OrderSummarySerializer(many=True)},
+    responses={200: OrderListItemSerializer(many=True)},
 )
 class OrderListView(ListAPIView):
     permission_classes = [IsAuthenticated]
-    serializer_class = OrderSummarySerializer
+    serializer_class = OrderListItemSerializer
 
     def get_queryset(self):
         return Order.objects.filter(user=self.request.user).prefetch_related("items")
