@@ -4,7 +4,7 @@ Newest first. Every change to a response shape, a URL, a parameter or a status c
 
 ## 2026-12-06
 
-- `POST /api/orders/<number>/cancel/` lets the signed-in owner or a guest with a valid `access_token` cancel an order awaiting payment and release its reserved stock. It returns updated order details and accepts retries of an already cancelled order. It returns `404` without access and `409` if the order has progressed or a payment attempt is still open.
+- `POST /api/orders/<number>/cancel/` lets the signed-in owner or a guest with a valid `access_token` cancel an order awaiting payment and release its reserved stock. It returns updated order details and accepts retries of an already cancelled order. It returns `404` without access and `409` if the order has progressed. An unresolved payment attempt blocks cancellation for up to 60 minutes after it starts, and the `409` response includes the remaining time in seconds as `retry_after`.
 
 ## 2026-12-05
 

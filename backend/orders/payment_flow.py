@@ -80,9 +80,13 @@ def settle_payment(payment_id, gateway, params):
     "failed" only as a hint; the order status is the truth.
     """
     with transaction.atomic():
-        payment = Payment.objects.select_for_update().filter(pk=payment_id, gateway=gateway.code).first()
-        if payment is None:
+        payments = Payment.objects.filter(pk=payment_id, gateway=gateway.code)
+        order_id = payments.values_list("order_id", flat=True).first()
+        if order_id is None:
             return None
+        # Serialize verification with cancellation, even for an older bank session.
+        order = Order.objects.select_for_update().get(pk=order_id)
+        payment = payments.select_for_update().get()
         if payment.status != Payment.Status.INITIATED:
             return payment
         result = gateway.verify(payment, params)  # GatewayError: stays "initiated", the caller handles it
@@ -95,7 +99,6 @@ def settle_payment(payment_id, gateway, params):
         payment.status = Payment.Status.SUCCEEDED
         payment.reference = result.reference
         payment.save()
-        order = Order.objects.select_for_update().get(pk=payment.order_id)
         if order.status == Order.Status.PENDING_PAYMENT:
             order.status = Order.Status.PAID
             order.paid_at = payment.verified_at

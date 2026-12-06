@@ -1,9 +1,10 @@
 """Turning a validated cart into an Order.
 
-Stock is reserved (decremented) when the order is created, under row locks, so two
-shoppers can never buy the last unit. `cancel_order` gives it back. Unpaid orders
-holding stock forever is a known gap: expiring them is planned with payments.
+Stock is reserved under row locks when the order is created. `cancel_order` gives it back.
 """
+
+from datetime import timedelta
+from math import ceil
 
 from django.db import transaction
 from django.db.models import F
@@ -16,6 +17,8 @@ from .cart import check_cart
 from .models import Order, OrderItem, Payment
 from .notifications import notify_low_stock, notify_order
 
+UNPAID_ORDER_EXPIRY_MINUTES = 60
+
 
 class CartProblems(Exception):
     """Raised when some line can't be ordered. `lines` are the failing CartLine objects."""
@@ -25,7 +28,8 @@ class CartProblems(Exception):
 
 
 class PaymentInProgress(ValueError):
-    pass
+    def __init__(self, retry_after):
+        self.retry_after = retry_after
 
 
 def shipping_cost_for(subtotal, shipping):
@@ -97,9 +101,18 @@ def cancel_order(order, *, by_customer=False):
         return order
     if order.status != Order.Status.PENDING_PAYMENT:
         raise ValueError("Only orders waiting for payment can be cancelled automatically.")
-    # Payment creation takes the same order lock before opening a bank session.
-    if by_customer and order.payments.filter(status=Payment.Status.INITIATED).exists():
-        raise PaymentInProgress
+    if by_customer:
+        # Starting and verifying a payment also take this order lock.
+        now = timezone.now()
+        grace_period = timedelta(minutes=UNPAID_ORDER_EXPIRY_MINUTES)
+        latest_attempt = (
+            order.payments.filter(status=Payment.Status.INITIATED, created_at__gt=now - grace_period)
+            .order_by("-created_at")
+            .values_list("created_at", flat=True)
+            .first()
+        )
+        if latest_attempt is not None:
+            raise PaymentInProgress(ceil((latest_attempt + grace_period - now).total_seconds()))
     for item in order.items.exclude(product=None):
         Product.objects.filter(pk=item.product_id).update(stock=F("stock") + item.quantity)
     order.status = Order.Status.CANCELLED

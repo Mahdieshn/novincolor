@@ -123,9 +123,11 @@ class PaymentFlowTests(TestCase):
         self.order.refresh_from_db()
         self.assertEqual(self.order.status, "paid")
 
-    def test_customer_can_cancel_only_after_open_payment_fails(self):
+    def test_customer_can_cancel_immediately_after_open_payment_fails(self):
         self.assertEqual(self.pay().status_code, 200)
-        self.assertEqual(self.cancel(self.token).status_code, 409)
+        blocked = self.cancel(self.token)
+        self.assertEqual(blocked.status_code, 409)
+        self.assertGreater(blocked.json()["retry_after"], 0)
         self.product.refresh_from_db()
         self.assertEqual(self.product.stock, 9)
 
@@ -135,6 +137,25 @@ class PaymentFlowTests(TestCase):
         self.assertEqual(self.pay(access_token=token).status_code, 409)
         self.product.refresh_from_db()
         self.assertEqual(self.product.stock, 10)
+
+    def test_customer_can_cancel_old_open_payment_without_waiting_for_the_timer(self):
+        self.assertEqual(self.pay().status_code, 200)
+        Payment.objects.update(created_at=timezone.now() - timedelta(minutes=59))
+        blocked = self.cancel(self.token)
+        self.assertEqual(blocked.status_code, 409)
+        self.assertLessEqual(blocked.json()["retry_after"], 60)
+
+        Payment.objects.update(created_at=timezone.now() - timedelta(minutes=61))
+        self.assertEqual(self.cancel(self.token).status_code, 200)
+        self.product.refresh_from_db()
+        self.assertEqual(self.product.stock, 10)
+
+        payment = Payment.objects.get()
+        self.callback(payment.pk, "ok")
+        payment.refresh_from_db()
+        self.order.refresh_from_db()
+        self.assertTrue(payment.needs_refund)
+        self.assertEqual(self.order.status, Order.Status.CANCELLED)
 
     def test_callback_is_idempotent(self):
         self.pay()

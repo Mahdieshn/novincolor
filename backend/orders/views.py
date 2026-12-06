@@ -3,8 +3,8 @@ from datetime import timedelta
 from django.db.models import Q
 from django.http import Http404
 from django.utils import timezone
-from drf_spectacular.utils import OpenApiParameter, OpenApiResponse, extend_schema
-from rest_framework import status
+from drf_spectacular.utils import OpenApiParameter, OpenApiResponse, extend_schema, inline_serializer
+from rest_framework import serializers, status
 from rest_framework.decorators import api_view, permission_classes, throttle_classes
 from rest_framework.exceptions import Throttled
 from rest_framework.generics import ListAPIView
@@ -187,7 +187,16 @@ def order_detail(request, number):
     responses={
         200: OrderDetailSerializer,
         404: OpenApiResponse(description="Not found or no access"),
-        409: OpenApiResponse(description="Order cannot be cancelled or a payment is still open"),
+        409: OpenApiResponse(
+            response=inline_serializer(
+                "OrderCancelConflict",
+                {
+                    "detail": serializers.CharField(),
+                    "retry_after": serializers.IntegerField(required=False, help_text="Seconds until cancellation can be retried"),
+                },
+            ),
+            description="Order cannot be cancelled or a payment attempt is within the waiting period",
+        ),
     },
 )
 @api_view(["POST"])
@@ -203,9 +212,9 @@ def order_cancel(request, number):
         raise Http404
     try:
         order = cancel_order(order, by_customer=True)
-    except PaymentInProgress:
+    except PaymentInProgress as exc:
         return Response(
-            {"detail": "نتیجهٔ پرداخت هنوز مشخص نشده است. بعد از مشخص شدن نتیجه دوباره تلاش کنید."},
+            {"detail": "نتیجهٔ پرداخت هنوز مشخص نشده است.", "retry_after": exc.retry_after},
             status=status.HTTP_409_CONFLICT,
         )
     except ValueError:

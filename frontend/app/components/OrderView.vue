@@ -23,6 +23,7 @@ const gatewaysLoading = ref(false)
 const gatewaysError = ref(false)
 const paying = ref(false)
 const cancelling = ref(false)
+const cancellationRetryTime = ref('')
 const toast = useToast()
 let token = ''
 
@@ -81,13 +82,22 @@ async function startPayment() {
 async function confirmCancellation() {
   if (paying.value || cancelling.value || order.value?.status !== 'pending_payment') return
   cancelling.value = true
+  cancellationRetryTime.value = ''
   try {
     order.value = await cancelOrder(number.value, token || undefined)
   } catch (e: any) {
     const status = e?.statusCode ?? e?.response?.status
+    const { message, retryAfter } = toApiError(e)
+    if (status === 409 && retryAfter) {
+      const retryAt = Math.ceil((Date.now() + retryAfter * 1000) / 60_000) * 60_000
+      cancellationRetryTime.value = new Intl.DateTimeFormat('fa-IR', {
+        hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Tehran',
+      }).format(retryAt)
+      return
+    }
     toast.error(status === 404
       ? 'دسترسی به این سفارش ممکن نیست. صفحه را دوباره باز کنید یا وارد حساب خود شوید.'
-      : toApiError(e).message, 5000)
+      : message, 5000)
     if (status === 409) await load()
   } finally {
     cancelling.value = false
@@ -212,6 +222,10 @@ async function confirmCancellation() {
             </AlertDialogPortal>
           </AlertDialogRoot>
         </div>
+        <p v-if="cancellationRetryTime" class="mt-3 text-sm text-muted-foreground" role="status">
+          نتیجهٔ پرداخت هنوز مشخص نشده است. اگر درگاه را بدون تکمیل پرداخت بسته‌اید،
+          از ساعت <bdi>{{ cancellationRetryTime }}</bdi>  دوباره لغو سفارش را امتحان کنید.
+        </p>
       </section>
       <section v-else-if="order.status === 'paid'" class="rounded-xl border border-green-600/40 p-4 text-sm text-green-700 dark:text-green-400" role="status">
         پرداخت این سفارش با موفقیت انجام شده است.

@@ -533,7 +533,12 @@ paths:
         '404':
           description: Not found or no access
         '409':
-          description: Order cannot be cancelled or a payment is still open
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderCancelConflict'
+          description: Order cannot be cancelled or a payment attempt is within the
+            waiting period
   /api/orders/{number}/pay/:
     post:
       operationId: orders_pay_create
@@ -1526,6 +1531,16 @@ components:
         access_token:
           type: string
           description: Guest order access token
+    OrderCancelConflict:
+      type: object
+      properties:
+        detail:
+          type: string
+        retry_after:
+          type: integer
+          description: Seconds until cancellation can be retried
+      required:
+      - detail
     OrderDetail:
       type: object
       description: '`customer`, `shipping`, `note` and `payment` are present only

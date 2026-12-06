@@ -12,7 +12,7 @@ from datetime import timedelta
 from django.core.management.base import BaseCommand
 from django.utils import timezone
 
-from orders.checkout import cancel_order
+from orders.checkout import UNPAID_ORDER_EXPIRY_MINUTES, cancel_order
 from orders.models import Order
 
 
@@ -20,7 +20,7 @@ class Command(BaseCommand):
     help = "Cancel unpaid orders older than N minutes and release their stock."
 
     def add_arguments(self, parser):
-        parser.add_argument("--minutes", type=int, default=60)
+        parser.add_argument("--minutes", type=int, default=UNPAID_ORDER_EXPIRY_MINUTES)
 
     def handle(self, minutes, **options):
         cutoff = timezone.now() - timedelta(minutes=minutes)
